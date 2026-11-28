@@ -10,6 +10,7 @@
 package dev.copperbench.generator.project;
 
 import com.google.gson.JsonObject;
+import dev.copperbench.core.contract.UiCore.Operation;
 import dev.copperbench.core.workspace.WorkspaceFiles;
 import dev.copperbench.core.workspace.WorkspaceState;
 import dev.copperbench.core.workspace.project.GradleProjectDetector;
@@ -108,6 +109,49 @@ final class GradleProjectBackend implements GradleWorkspaceBackend {
 		return GameTestSupport.ADOPTED_DIRECTORY;
 	}
 
+	/** The starter goes into the mod module's own folder (ADR-0021 decision 2). */
+	@Override public String gameTestDirectory(Path root) {
+		return prefix(root) + GameTestSupport.ADOPTED_DIRECTORY;
+	}
+
+	@Override public Path artifactDirectory(Path root) {
+		return root.resolve(prefix(root) + "build/libs");
+	}
+
+	@Override public String archiveProject(Path root) {
+		String module = module(root);
+		return module == null ? ":" : module;
+	}
+
+	/** A mod module's tasks run by their path, such as {@code :mod:build}, so helper modules build only as its dependencies. */
+	@Override public List<String> gradleArguments(Operation operation, Path root) {
+		String module = module(root);
+		List<String> arguments = gradleArguments(operation);
+		return module == null ? arguments : arguments.stream().map(argument -> argument.startsWith("-") ? argument : module + ":" + argument).toList();
+	}
+
+	@Override public boolean buildOutputAvailable(Path targetRoot) {
+		return Files.isDirectory(artifactDirectory(targetRoot));
+	}
+
+	@Override public Path serverRunDirectory(Path targetRoot) {
+		return targetRoot.resolve(prefix(targetRoot) + "run");
+	}
+
+	/** The module the files at {@code root} make the mod; {@code null} for the root project or files that are not one. */
+	static String module(Path root) {
+		try {
+			return GradleProjectDetector.inspect(root).module();
+		} catch (IOException unreadable) {
+			return null;
+		}
+	}
+
+	private static String prefix(Path root) {
+		String module = module(root);
+		return module == null ? "" : module.substring(1).replace(':', '/') + "/";
+	}
+
 	/** The pinned host plugins need the track's Gradle version, which the project's own wrapper may not provide. */
 	@Override public void installHostWrapper(Path snapshot, Path host) throws IOException {
 		PluginWorkspaceLayout.ensureGradleRuntime(host, distribution, pinnedGradle());
@@ -115,7 +159,7 @@ final class GradleProjectBackend implements GradleWorkspaceBackend {
 
 	@Override public boolean hostSharesProjectCache(Path snapshot) throws IOException {
 		return profile instanceof Fabric1211Generator.Profile fabric
-				&& LoomVersion.declared(snapshot).filter(fabric.loomVersion()::equals).isPresent();
+				&& LoomVersion.declared(snapshot, prefix(snapshot)).filter(fabric.loomVersion()::equals).isPresent();
 	}
 
 	@Override public List<String> archiveTaskNames() {
@@ -129,7 +173,7 @@ final class GradleProjectBackend implements GradleWorkspaceBackend {
 	 */
 	@Override public void prepareServerRun(Path targetRoot) throws IOException {
 		for (String directory : List.of("run", "runs/server")) {
-			Path run = WorkspaceFiles.canonicalPath(targetRoot.resolve(directory));
+			Path run = WorkspaceFiles.canonicalPath(targetRoot.resolve(prefix(targetRoot) + directory));
 			Files.createDirectories(run);
 			Files.writeString(run.resolve("eula.txt"), "eula=true\n", StandardCharsets.UTF_8);
 			Files.writeString(run.resolve("server.properties"), "server-ip=127.0.0.1\nserver-port=0\n", StandardCharsets.UTF_8);
@@ -158,8 +202,18 @@ final class GradleProjectBackend implements GradleWorkspaceBackend {
 		}
 
 		static Optional<String> declared(Path root) throws IOException {
+			return declared(root, "");
+		}
+
+		/** The root script's declaration, else the mod module's ({@code module} is its folder with a trailing slash). */
+		static Optional<String> declared(Path root, String module) throws IOException {
+			Optional<String> declared = declaredIn(root, "");
+			return declared.isPresent() || module.isEmpty() ? declared : declaredIn(root, module);
+		}
+
+		private static Optional<String> declaredIn(Path root, String module) throws IOException {
 			for (String name : List.of("build.gradle", "build.gradle.kts")) {
-				Path script = root.resolve(name);
+				Path script = root.resolve(module + name);
 				if (!Files.isRegularFile(script, LinkOption.NOFOLLOW_LINKS) || Files.size(script) > 1024 * 1024) continue;
 				// A commented-out or second declaration makes the effective version unknown.
 				List<String> declared = PLUGIN.matcher(Files.readString(script)).results().map(match -> match.group(1)).distinct().toList();

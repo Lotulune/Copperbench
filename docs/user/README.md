@@ -19,7 +19,7 @@
 
 ### 打开已有的 Gradle 工程
 
-当前源码的启动页提供「打开文件夹」，也可以把文件夹拖进启动页。文件夹里只有一个 `.mcreator` 时按工作区打开；否则 Copperbench 按单模块的 Fabric 或 NeoForge Gradle 工程识别，并在单独的窗口中打开。识别结果、不能构建的原因和支持范围见[ADR-0020](../adr/0020-adopt-existing-gradle-projects.md)。
+当前源码的启动页提供「打开文件夹」，也可以把文件夹拖进启动页。文件夹里只有一个 `.mcreator` 时按工作区打开；否则 Copperbench 按 Fabric 或 NeoForge Gradle 工程识别，并在单独的窗口中打开。模组可以是根工程，也可以是 `settings.gradle` 包含的某一个模块，其他模块作为它的辅助模块一起构建；总览页的「模组模块」显示识别出的模块。识别结果、不能构建的原因和支持范围见 [ADR-0020](../adr/0020-adopt-existing-gradle-projects.md) 与 [ADR-0021](../adr/0021-adopted-projects-dependencies-and-modules.md)。
 
 - Copperbench 不生成也不改写这类工程的文件，构建使用工程自己的 Gradle Wrapper；自己的数据只写在工程的 `.copperbench/` 中。
 - 可以浏览和编辑源码、管理资产、使用本地历史、构建、运行、GameTest 验收和导出，并通过 AI 与 MCP、Python 工作台让 Agent 工作。模组元素、Procedure、变量与数据、版本迁移和插件中心不可用，工作台固定为专业模式。

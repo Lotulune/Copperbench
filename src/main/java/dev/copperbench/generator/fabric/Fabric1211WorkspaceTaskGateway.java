@@ -58,7 +58,8 @@ public final class Fabric1211WorkspaceTaskGateway implements WorkspaceTaskGatewa
 	public static List<String> headlessBuildArgs(List<String> args) {
 		// Loom 1.17.19 skips dependency *sources* download/remapping in CI mode. The binary remap,
 		// project sources JAR and tests still run. Do not set CI globally or change the IDE project.
-		if (args.size() == 1 && (args.getFirst().equals("build") || args.getFirst().equals("runGameTest")))
+		String task = args.size() == 1 ? args.getFirst().substring(args.getFirst().lastIndexOf(':') + 1) : "";
+		if (args.size() == 1 && (task.equals("build") || task.equals("runGameTest")))
 			return List.of("-Dfabric.loom.ci=true", args.getFirst());
 		return args;
 	}

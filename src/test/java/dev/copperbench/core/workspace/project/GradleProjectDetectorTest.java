@@ -147,16 +147,58 @@ class GradleProjectDetectorTest {
 		fabric("1.21.1");
 		write("settings.gradle", "includeBuild('build-logic')\n// include ':old'\n");
 		assertEquals(List.of(), codes(GradleProjectDetector.inspect(root)));
-		write("settings.gradle", "include(':common', ':fabric')\n");
-		assertEquals(List.of(GradleProjectDetector.MULTI_MODULE), codes(GradleProjectDetector.inspect(root)));
-		write("settings.gradle", "include ':common'\n");
-		assertEquals(List.of(GradleProjectDetector.MULTI_MODULE), codes(GradleProjectDetector.inspect(root)));
+		// The root project is the mod; included helper modules carry no mod metadata.
+		write("settings.gradle", "include(':common', ':tools')\n");
+		GradleProjectIdentity helpers = GradleProjectDetector.inspect(root);
+		assertEquals(List.of(), codes(helpers));
+		assertNull(helpers.module());
+		for (String unreadable : List.of("include(*listOf(\"a\", \"b\"))\n", "include \"${name}-core\"\n", "includeFlat 'sibling'\n",
+				"include 'core'\nproject(':core').projectDir = file('../core')\n", "rootDir.eachDir { include it.name }\n"))  {
+			write("settings.gradle", unreadable);
+			assertEquals(List.of(GradleProjectDetector.MULTI_MODULE), codes(GradleProjectDetector.inspect(root)), unreadable);
+		}
 
 		write("settings.gradle", "rootProject.name = 'both'\n");
 		write("src/main/resources/META-INF/neoforge.mods.toml", "[[mods]]\nmodId=\"emberkit\"\n");
 		GradleProjectIdentity both = GradleProjectDetector.inspect(root);
 		assertEquals(List.of(GradleProjectDetector.MULTI_LOADER), codes(both));
 		assertEquals(GradleProjectIdentity.UNKNOWN, both.loader());
+	}
+
+	/** A root that only applies plugins, a plain Java helper module and the mod module (ADR-0021 decision 2). */
+	@Test void aModThatIsOneIncludedModuleIsIdentifiedWithItsModule() throws Exception {
+		wrapper();
+		write("settings.gradle", "rootProject.name = 'emberkit-multi'\ninclude 'lib',\n        ':mod'\n");
+		write("build.gradle", "plugins { id 'net.fabricmc.fabric-loom-remap' version \"${loom_version}\" apply false }\n");
+		write("gradle.properties", "minecraft_version=1.21.1\nloom_version=1.17.19\n");
+		write("lib/build.gradle", "plugins { id 'java-library' }\n");
+		write("mod/build.gradle", "plugins { id 'net.fabricmc.fabric-loom-remap' }\n");
+		write("mod/gradle.properties", "mod_name=Ember Kit Multi\n");
+		write("mod/src/main/resources/fabric.mod.json", "{\"id\":\"emberkit\",\"name\":\"${mod_name}\"}");
+		GradleProjectIdentity identity = GradleProjectDetector.inspect(root);
+		assertEquals(new GradleProjectIdentity("Ember Kit Multi", "emberkit", "fabric", "1.21.1", "fabric-1.21.1", ":mod", List.of()), identity);
+		assertEquals("mod", identity.moduleDirectory());
+
+		// The module's own build script may name the version; a nested module path maps to nested folders.
+		write("gradle.properties", "loom_version=1.17.19\n");
+		write("settings.gradle", "include(\":lib\", \":platform:fabric\")\n");
+		write("platform/fabric/build.gradle", "dependencies { minecraft 'com.mojang:minecraft:1.21.1' }\n");
+		write("platform/fabric/src/main/resources/fabric.mod.json", "{\"id\":\"emberkit\"}");
+		GradleProjectIdentity nested = GradleProjectDetector.inspect(root);
+		assertEquals(List.of(), codes(nested));
+		assertEquals(":platform:fabric", nested.module());
+		assertEquals("platform/fabric", nested.moduleDirectory());
+		assertEquals("1.21.1", nested.minecraftVersion());
+
+		// Two Fabric modules, or one module per loader, are not one mod module.
+		write("settings.gradle", "include ':mod', ':platform:fabric'\n");
+		write("gradle.properties", "minecraft_version=1.21.1\n");
+		GradleProjectIdentity two = GradleProjectDetector.inspect(root);
+		assertEquals(List.of(GradleProjectDetector.MULTI_MODULE), codes(two));
+		assertTrue(two.problems().getFirst().message().contains(":mod Fabric"), two.problems().getFirst().message());
+		Files.delete(root.resolve("platform/fabric/src/main/resources/fabric.mod.json"));
+		write("platform/fabric/src/main/resources/META-INF/neoforge.mods.toml", "[[mods]]\nmodId=\"emberkit\"\n");
+		assertEquals(List.of(GradleProjectDetector.MULTI_LOADER), codes(GradleProjectDetector.inspect(root)));
 	}
 
 	@Test void missingWrapperAndUnresolvedModIdAreReported() throws Exception {
