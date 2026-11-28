@@ -292,6 +292,9 @@ class GradleProjectTaskGatewayTest {
 			JsonObject host = execution.getAsJsonObject("testing").getAsJsonObject("host");
 			assertEquals("1.17.19", host.get("loomVersion").getAsString());
 			assertEquals("gradle-9.7.0-bin.zip", host.get("gradleDistribution").getAsString());
+			assertEquals("hostMods", host.getAsJsonObject("hostMods").get("configurationField").getAsString(),
+					"the brief says where mods the host should also load are listed");
+			assertFalse(host.getAsJsonObject("hostMods").get("transitive").getAsBoolean());
 		}
 		write("gradle.properties", "minecraft_version=1.21.4\n");
 		try (var session = open()) {

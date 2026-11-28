@@ -30,8 +30,22 @@ public final class GameTestSupport {
         public String code() { return code; }
     }
     public record Configuration(String mode, String task, String reportPath, String sourceDirectory,
-            String resourceDirectory, List<String> entrypoints, int minimumTests) {}
-    public record Host(Path root, Path report, Path jar, String jarSha256) {}
+            String resourceDirectory, List<String> entrypoints, int minimumTests, List<GameTestHostMods.Entry> hostMods) {
+        public Configuration {
+            entrypoints = List.copyOf(entrypoints);
+            hostMods = List.copyOf(hostMods);
+        }
+        public Configuration(String mode, String task, String reportPath, String sourceDirectory,
+                String resourceDirectory, List<String> entrypoints, int minimumTests) {
+            this(mode, task, reportPath, sourceDirectory, resourceDirectory, entrypoints, minimumTests, List.of());
+        }
+    }
+    /** {@code mods} are the configured host mods beside the tested JAR, in the order {@code copperbench-tests.json} lists them. */
+    public record Host(Path root, Path report, Path jar, String jarSha256, List<GameTestHostMods.Deployed> mods) {
+        public Host {
+            mods = List.copyOf(mods);
+        }
+    }
 
     /** Puts the Gradle Wrapper a new host builds with into its directory. */
     @FunctionalInterface public interface HostWrapper { void install(Path host) throws IOException; }
@@ -67,7 +81,11 @@ public final class GameTestSupport {
                 throw new IllegalArgumentException("Provide qualified test entrypoint class names");
             int minimum = value.has("minimumTests") ? value.get("minimumTests").getAsInt() : 1;
             if (minimum < 1 || minimum > 10_000) throw new IllegalArgumentException("minimumTests must be between 1 and 10000");
-            return new Configuration(mode, task, report, source, resources, entrypoints, minimum);
+            List<GameTestHostMods.Entry> hostMods = value.has(GameTestHostMods.FIELD)
+                    ? GameTestHostMods.parse(root, value.get(GameTestHostMods.FIELD)) : List.of();
+            if (!hostMods.isEmpty() && !mode.equals("packaged_jar"))
+                throw new IllegalArgumentException("hostMods apply to the packaged_jar mode; in workspace mode the project's own test task loads its dependencies");
+            return new Configuration(mode, task, report, source, resources, entrypoints, minimum, hostMods);
         } catch (RuntimeException exception) {
             throw new TestSetupException("GAMETEST_CONFIGURATION_INVALID", exception.getMessage());
         }
@@ -82,6 +100,7 @@ public final class GameTestSupport {
             Configuration configuration = configuration(root);
             value.addProperty("state", Files.isRegularFile(root.resolve(CONFIG_FILE)) ? "configured" : "not_configured");
             value.addProperty("mode", configuration.mode()); value.addProperty("minimumTests", configuration.minimumTests());
+            if (!configuration.hostMods().isEmpty()) value.addProperty("hostMods", configuration.hostMods().size());
         } catch (IOException exception) { value.addProperty("state", "invalid_configuration"); value.addProperty("detail", exception.getMessage()); }
         return value;
     }
@@ -130,12 +149,24 @@ public final class GameTestSupport {
 
     public static Host host(Path snapshot, Path host, Configuration configuration, JsonObject environment, HostWrapper wrapper)
             throws IOException {
+        try {
+            return host(snapshot, host, configuration, environment, wrapper, GameTestHostMods.system(), ignored -> {});
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new java.io.InterruptedIOException("Host mod download was interrupted");
+        }
+    }
+
+    /** Resolves the configured host mods before the host exists, so a failed download leaves no partial host. */
+    public static Host host(Path snapshot, Path host, Configuration configuration, JsonObject environment, HostWrapper wrapper,
+            GameTestHostMods hostMods, java.util.function.Consumer<String> log) throws IOException, InterruptedException {
         requireSupported(environment);
         String loader = environment.get("loader").getAsString(), version = environment.get("minecraftVersion").getAsString();
         boolean oldNeo = loader.equals("neoforge") && version.equals("1.20.1");
         WorkspaceExecutionSnapshot.rejectLinks(host);
         if (Files.exists(host)) throw new TestSetupException("GAMETEST_HOST_EXISTS", "Test host must be new for each run");
         Path artifact = artifact(snapshot, loader);
+        var resolved = hostMods.resolve(snapshot, configuration.hostMods(), loader, log);
         Path report = host.resolve("run/gametest-results.xml");
         Files.createDirectories(report.getParent());
         wrapper.install(host);
@@ -145,6 +176,8 @@ public final class GameTestSupport {
         Files.copy(artifact, deployed);
         String fingerprint = WorkspaceExecutionSnapshot.sha256(artifact);
         if (!fingerprint.equals(WorkspaceExecutionSnapshot.sha256(deployed))) throw new IOException("Deployed artifact differs from built artifact");
+        // The host compiles against everything in run/mods, so the tests can use these mods' types too.
+        var mods = GameTestHostMods.deploy(resolved, deployed.getParent());
         String repo = loader.equals("fabric") ? "https://maven.fabricmc.net/" : "https://maven.neoforged.net/releases";
         writeNew(host.resolve("settings.gradle"), "pluginManagement { repositories { maven { url = " + quote(repo)
                 + " }; mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'copperbench-gametest-host'\n", new ArrayList<>());
@@ -152,7 +185,7 @@ public final class GameTestSupport {
                 + (oldNeo ? "net.neoforged.gradle.caching.enabled=false\n" : ""), new ArrayList<>());
         writeNew(host.resolve("build.gradle"), hostBuild(environment, report), new ArrayList<>());
         writeMetadata(host, loader, version, configuration.entrypoints());
-        return new Host(host, report, deployed, fingerprint);
+        return new Host(host, report, deployed, fingerprint, mods);
     }
 
     /** Uses the tested workspace's own wrapper for its host. */

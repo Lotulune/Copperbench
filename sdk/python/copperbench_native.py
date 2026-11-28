@@ -714,7 +714,9 @@ class Workspace:
         for disposable scripts, receipts and import sources. This call does not create it.
         No inventory scan or retry is implicit. A project Copperbench did not create also
         reports ``gameTestSources`` and ``gameTestHost``: its tests compile with Mojang mappings
-        against the host's pinned versions, whatever the project itself uses.
+        against the host's pinned versions, whatever the project itself uses. The host loads
+        only the mod's JAR and the loader API unless ``copperbench-tests.json`` lists other mods
+        under ``hostMods`` (``gameTestHost['hostMods']`` gives the entry shapes).
         """
         env = self.get_workspace_environment(field_contracts="summary")["data"]
         execution = env.get("execution", {})

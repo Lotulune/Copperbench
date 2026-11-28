@@ -443,8 +443,12 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 				job.log("info", line); job.captureJavaCompileDiagnostic(snapshot, line);
 			});
 			if (build.exitCode() != 0) throw new GameTestSupport.TestSetupException("GAMETEST_BUILD_FAILED", "Tested mod build exited " + build.exitCode());
+			if (!configuration.hostMods().isEmpty())
+				job.progress(0.55, "task.run_gametest.host_mods", "Preparing the mods the acceptance host loads");
 			var host = GameTestSupport.host(snapshot, snapshot.resolveSibling("host"), configuration, backend.gameTestEnvironment(),
-					target -> backend.installHostWrapper(snapshot, target));
+					target -> backend.installHostWrapper(snapshot, target),
+					GameTestHostMods.system(() -> WorkspaceExecutionEnvironment.taskGradleUserHome(workspaceRoots.apply(state.id()))),
+					line -> job.log("info", line));
 			// A generated workspace's host declares the same Minecraft, mappings and loader dependencies as the frozen build.
 			if (backend.hostSharesProjectCache(snapshot))
 				GradleProjectCacheSeed.seedAndLog(snapshot, host.root(), "frozen workspace build", job::cancellationRequested,
@@ -454,8 +458,15 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			runRoot = host.root(); report = host.report(); arguments = List.of("runGameTest");
 			verification.addProperty("artifactPath", host.jar().toString());
 			verification.addProperty("artifactSha256", host.jarSha256());
+			if (!host.mods().isEmpty()) {
+				JsonArray mods = new JsonArray();
+				host.mods().forEach(mod -> mods.add(mod.toJson()));
+				verification.add("hostMods", mods);
+			}
 			job.record("verification", verification);
 			job.log("info", "Testing packaged JAR SHA-256 " + host.jarSha256());
+			for (var mod : host.mods())
+				job.log("info", "Host mod " + mod.entry().label() + " SHA-256 " + mod.sha256());
 		}
 		// A report present before this invocation cannot be acceptance evidence.
 		if (Files.exists(report)) throw new GameTestSupport.TestSetupException("GAMETEST_REPORT_STALE", "Report already exists before test execution");
@@ -477,8 +488,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 		verification.addProperty("completedAt", clock.instant().toString());
 		verification.addProperty("processExitCode", process.exitCode());
 		if (process.exitCode() != 0) GameTestReport.reason(verification, "GAMETEST_PROCESS_EXITED");
-		if (configuration.mode().equals("packaged_jar") && !verification.get("artifactSha256").getAsString()
-				.equals(WorkspaceExecutionSnapshot.sha256(Path.of(verification.get("artifactPath").getAsString()))))
+		if (configuration.mode().equals("packaged_jar") && !deployedJarsUnchanged(verification))
 			GameTestReport.reason(verification, "GAMETEST_ARTIFACT_CHANGED");
 		boolean sourceCurrent = store.read(state.id()).map(current -> current.revision() == state.revision()).orElse(false)
 				&& job.task().getAsJsonObject("sourceSnapshot").get("sha256").getAsString().equals(
@@ -504,6 +514,20 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 		}
 		job.log("info", "GameTest: " + verification.get("passed") + " passed, " + verification.get("failed")
 				+ " failed, " + verification.get("skipped") + " skipped");
+		return true;
+	}
+
+	/** The tested JAR and every host mod still have the content recorded when they were copied into the host. */
+	private static boolean deployedJarsUnchanged(JsonObject verification) throws java.io.IOException {
+		Path artifact = Path.of(verification.get("artifactPath").getAsString());
+		if (!verification.get("artifactSha256").getAsString().equals(WorkspaceExecutionSnapshot.sha256(artifact))) return false;
+		if (!verification.has("hostMods")) return true;
+		for (JsonElement element : verification.getAsJsonArray("hostMods")) {
+			JsonObject mod = element.getAsJsonObject();
+			Path deployed = artifact.resolveSibling(mod.get("fileName").getAsString());
+			if (!Files.isRegularFile(deployed) || !mod.get("sha256").getAsString().equals(WorkspaceExecutionSnapshot.sha256(deployed)))
+				return false;
+		}
 		return true;
 	}
 
