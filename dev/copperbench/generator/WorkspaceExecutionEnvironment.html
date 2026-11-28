@@ -61,6 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#fabric(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.fabric.Fabric1211Generator.Profile)" tabindex="0">fabric(Path, Path, Fabric1211Generator.Profile)</a></li>
 <li><a href="#neoForge(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.neoforge.NeoForge1211Generator.Profile)" tabindex="0">neoForge(Path, Path, NeoForge1211Generator.Profile)</a></li>
 <li><a href="#adoptedProject(java.nio.file.Path,java.nio.file.Path,java.lang.String)" tabindex="0">adoptedProject(Path, Path, String)</a></li>
+<li><a href="#taskGradleUserHome(java.nio.file.Path)" tabindex="0">taskGradleUserHome(Path)</a></li>
 <li><a href="#gradleHome(java.util.Map,java.nio.file.Path)" tabindex="0">gradleHome(Map, Path)</a></li>
 </ol>
 </li>
@@ -137,6 +138,12 @@ the isolated acceptance host uses the track's pinned coordinates.</div>
  <a href="neoforge/NeoForge1211Generator.Profile.html" title="class in dev.copperbench.generator.neoforge">NeoForge1211Generator.Profile</a>&nbsp;profile)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Describes the NeoForge profile used by the actual task backend.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#taskGradleUserHome(java.nio.file.Path)" class="member-name-link">taskGradleUserHome</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;root)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">The Gradle user home this workspace's tasks run with: the product's, or the environment's for an adopted project
+that chose it (ADR-0020 decision 8).</div>
 </div>
 </div>
 </div>
@@ -218,6 +225,16 @@ the isolated acceptance host uses the track's pinned coordinates.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;generator)</span></div>
 <div class="block">Describes an adopted Gradle project's execution (ADR-0020): its own wrapper and dependencies build it, and only
 the isolated acceptance host uses the track's pinned coordinates.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="taskGradleUserHome(java.nio.file.Path)">
+<h3>taskGradleUserHome</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name">taskGradleUserHome</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;root)</span></div>
+<div class="block">The Gradle user home this workspace's tasks run with: the product's, or the environment's for an adopted project
+that chose it (ADR-0020 decision 8).</div>
 </div>
 </section>
 </li>
