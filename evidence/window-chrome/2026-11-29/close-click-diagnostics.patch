@@ -1,0 +1,53 @@
+diff --git a/src/main/java/dev/copperbench/bridge/JcefWindowBridgeTransport.java b/src/main/java/dev/copperbench/bridge/JcefWindowBridgeTransport.java
+index b48714477..4420788e7 100644
+--- a/src/main/java/dev/copperbench/bridge/JcefWindowBridgeTransport.java
++++ b/src/main/java/dev/copperbench/bridge/JcefWindowBridgeTransport.java
+@@ -121,6 +121,20 @@ public final class JcefWindowBridgeTransport extends CefMessageRouterHandlerAdap
+ 			boolean nativeChrome = nativeChromeActive();
+ 			webView.executeScriptAsync(generateLocaleBootstrapScript(UiLocalePreferences.read())
+ 					+ generateBootstrapScript(!nativeChrome, nativeChrome, unsavedSourceConsumer != null));
++			if (Boolean.getBoolean("copperbench.diag.closeClick")) webView.executeScriptAsync("""
++					(function(){ if (window.__cbDiag) return; window.__cbDiag = true;
++					function d(e){ var el=e.target; if (!el || el.nodeType!==1) return String(el && el.nodeName);
++					  var b=el.closest('[data-testid]'); return el.tagName + (b ? '@' + b.getAttribute('data-testid') : ''); }
++					['pointerdown','pointerup','pointercancel','mousedown','mouseup','click','gotpointercapture','lostpointercapture','pointerover','pointerout'].forEach(function(n){
++					  window.addEventListener(n, function(e){ if ((n==='pointerover'||n==='pointerout') && !(e.target && e.target.closest && e.target.closest('[data-testid=window-close-btn]'))) return;
++					    console.log('[cbdiag] '+n+' t='+Math.round(performance.now())+' target='+d(e)+' xy='+e.clientX+','+e.clientY
++					    +' btn='+e.button+'/'+e.buttons+' trusted='+e.isTrusted+' hasFocus='+document.hasFocus()); }, true); });
++					window.addEventListener('focus', function(e){ if (e.target===window) console.log('[cbdiag] window-focus t='+Math.round(performance.now())); }, true);
++					window.addEventListener('blur', function(e){ if (e.target===window) console.log('[cbdiag] window-blur t='+Math.round(performance.now())); }, true);
++					document.addEventListener('visibilitychange', function(){ console.log('[cbdiag] visibility='+document.visibilityState); });
++					console.log('[cbdiag] installed hasFocus='+document.hasFocus());
++					})();
++					""");
+ 			publishWindowState();
+ 			publishUpdateState();
+ 		}
+@@ -257,6 +271,8 @@ public final class JcefWindowBridgeTransport extends CefMessageRouterHandlerAdap
+ 			return true;
+ 		}
+ 		callback.success("{}");
++		if (Boolean.getBoolean("copperbench.diag.closeClick"))
++			org.apache.logging.log4j.LogManager.getLogger("cbdiag").info("[cbdiag] bridge action {}", action);
+ 		SwingUtilities.invokeLater(() -> perform(action));
+ 		return true;
+ 	}
+diff --git a/src/main/java/dev/copperbench/window/WindowsWindowChromeController.java b/src/main/java/dev/copperbench/window/WindowsWindowChromeController.java
+index c93f82103..25c8be8f5 100644
+--- a/src/main/java/dev/copperbench/window/WindowsWindowChromeController.java
++++ b/src/main/java/dev/copperbench/window/WindowsWindowChromeController.java
+@@ -320,7 +320,14 @@ public final class WindowsWindowChromeController implements AutoCloseable {
+ 			SwingUtilities.invokeLater(fallback);
+ 	}
+ 
++	private static final boolean DIAG = Boolean.getBoolean("copperbench.diag.closeClick");
++
+ 	private long windowProc(Pointer callbackHwnd, int message, long wParam, long lParam) {
++		if (DIAG && (message == 0x0006 || message == 0x0086 || message == 0x001C || message == 0x0007
++				|| message == 0x0008 || message == 0x0021 || message == 0x0210 || message == 0x0215
++				|| message == WM_NCLBUTTONDOWN || message == WM_SYSCOMMAND))
++			LOG.info("[cbdiag] frame msg=0x{} wParam=0x{} lParam=0x{}", Integer.toHexString(message),
++					Long.toHexString(wParam), Long.toHexString(lParam));
+ 		try {
+ 			return switch (message) {
+ 				// AWT's undecorated-frame procedure does not own the custom non-client area.
