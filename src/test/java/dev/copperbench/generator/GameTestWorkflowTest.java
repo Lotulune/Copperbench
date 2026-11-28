@@ -116,6 +116,48 @@ class GameTestWorkflowTest {
         }
     }
 
+    @ParameterizedTest @ValueSource(strings = {"pass", "host_mod_changed"})
+    void hostModsAreLoadedBesideTheTestedJarAndBoundToTheVerification(String outcome) throws Exception {
+        Path root = temp.resolve("dependent-project");
+        write(root.resolve("native.mcreator"), "{}");
+        write(root.resolve("src/main/resources/fabric.mod.json"), "{\"id\":\"native_mod\"}");
+        write(root.resolve("build.gradle"), "// native build configuration");
+        jar(root.resolve("libs/config-lib.jar"), "config library");
+        GameTestSupport.prepare(root, new Fabric1211Generator(Path.of(".")).gameTestEnvironment(), "native_mod");
+        JsonObject config = JsonParser.parseString(Files.readString(root.resolve(GameTestSupport.CONFIG_FILE))).getAsJsonObject();
+        config.add("hostMods", JsonParser.parseString("[{\"path\":\"libs/config-lib.jar\"}]"));
+        Files.writeString(root.resolve(GameTestSupport.CONFIG_FILE), config.toString());
+        UUID id = UUID.randomUUID();
+        RevisionedWorkspaceStore store = new RevisionedWorkspaceStore();
+        JsonObject generator = new JsonObject(); generator.addProperty("id", "fabric-1.21.1");
+        store.register(new WorkspaceState(id, "native_mod", "mod", 0, false, generator, new JsonObject(), List.of()));
+        Fabric1211ProcessRunner runner = (working, args, timeout, output) -> {
+            if (args.equals(List.of("build"))) jar(working.resolve("build/libs/native_mod.jar"), "fresh packaged implementation");
+            else {
+                Path mods = working.resolve("run/mods");
+                try (var listed = Files.list(mods)) {
+                    assertEquals(List.of("config-lib.jar", "native_mod.jar"), listed.map(path -> path.getFileName().toString()).sorted().toList());
+                }
+                assertEquals(WorkspaceExecutionSnapshot.sha256(root.resolve("libs/config-lib.jar")), WorkspaceExecutionSnapshot.sha256(mods.resolve("config-lib.jar")));
+                write(working.resolve("run/gametest-results.xml"), "<testsuite><testcase name=\"scenario\" classname=\"Behavior\"/></testsuite>");
+                if (outcome.equals("host_mod_changed")) jar(mods.resolve("config-lib.jar"), "replaced during the run");
+            }
+            return new Fabric1211ProcessRunner.ProcessResult(0, false);
+        };
+        try (var gateway = new Fabric1211WorkspaceTaskGateway(store, ignored -> root, Path.of("."), Clock.systemUTC(), UUID::randomUUID, runner)) {
+            JsonObject started = gateway.start(id, Operation.RUN_GAMETEST, new JsonObject());
+            JsonObject task = await(gateway, id, UUID.fromString(started.get("id").getAsString()));
+            var report = task.getAsJsonObject("verification");
+            var hostMods = report.getAsJsonArray("hostMods");
+            assertEquals(1, hostMods.size(), report.toString());
+            assertEquals("project", hostMods.get(0).getAsJsonObject().get("source").getAsString());
+            assertEquals("libs/config-lib.jar", hostMods.get(0).getAsJsonObject().get("path").getAsString());
+            assertEquals(WorkspaceExecutionSnapshot.sha256(root.resolve("libs/config-lib.jar")), hostMods.get(0).getAsJsonObject().get("sha256").getAsString());
+            assertEquals(outcome.equals("pass") ? "passed" : "failed", report.get("status").getAsString(), report.toString());
+            if (outcome.equals("host_mod_changed")) assertEquals("GAMETEST_ARTIFACT_CHANGED", report.get("reasonCode").getAsString());
+        }
+    }
+
     @Test void scaffoldsEveryJavaTrackAndKeepsAuthoredTestsOnRepeatedPreparation() throws Exception {
         List<JsonObject> environments = new ArrayList<>();
         for (var profile : List.of(Fabric1211Generator.Profile.FABRIC_1201, Fabric1211Generator.Profile.FABRIC_1211,

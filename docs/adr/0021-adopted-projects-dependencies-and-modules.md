@@ -75,6 +75,32 @@ ADR-0020 的第一阶段已经实现，完成标准也已满足：对照实验�
 - **在构建脚本中加入测试依赖或产品插件。** 违反 ADR-0020 决定 2。
 - **一个会话同时以两个加载器为目标。** 任务、诊断、环境和验收证据都要成对处理。在需求得到确认之前，成本过高。
 
+## 实施进展
+
+**决定 1（2026-11-29）。** `copperbench-tests.json` 的 `hostMods` 已实现，格式与错误码见[验收说明](../ai/task-authorization-and-acceptance.md)：
+
+- Maven 条目先读该版本的 Gradle 模块元数据（`.module`），按 Gradle 的规则选出运行时 JAR：`java-runtime` 用途，优先 `external` 打包而不是 shadow 副本。下载后核对元数据中的 SHA-256。没有元数据时取 Maven 布局的主 JAR。
+  - 原因：Loom 发布的模组常把运行时 JAR 带上分类器（如 Cloth Config 的 `cloth-config-fabric-15.0.140-fabric.jar`），只按坐标拼出的地址不存在。
+- 下载经 Gradle 用户目录 `gradle.properties` 中的 HTTPS 代理，与工程自己的构建走同一条路。文件保存在产品缓存中，之后不再联网。
+- 工程内的 JAR 从冻结副本中取。每项都必须是该加载器的模组 JAR，文件名不能与被测 JAR 冲突。
+- 宿主编译和运行都使用这些模组。验收记录的 `hostMods` 给出来源、文件名和 SHA-256，运行结束后再次核对。
+- 内置对话指令和开工摘要（`gameTestHost.hostMods`）说明了这个字段。
+
+检验用的工程是对照实验裸工程（Fabric 1.21.1）的副本，加入 Cloth Config 15.0.140：
+
+- 构建脚本用 `modApi` 引入 Cloth Config，模组初始化时用 AutoConfig 注册配置，`fabric.mod.json` 声明依赖 `cloth-config`；
+- 两个用例分别断言 Cloth Config 已加载，以及配置按默认值注册并写入 `config/emberkit.json`。
+
+结果（本地证据 `D:\cbx\adr21`，不入库）：
+
+- 不列 `hostMods` 时，工程构建成功，验收以 `GAMETEST_PROCESS_EXITED` 失败，Fabric Loader 报告 `emberkit` 缺少 `cloth-config`。
+- 列出后，两个用例都通过。验收记录中 Cloth Config 的 SHA-256 与 `.module` 给出的一致，已验证导出成功，工程原有文件没有改动。
+- 验收任务用时 56 秒，其中包含首次下载。
+
+同一任务上的 Agent 成本与验证深度尚未测量。
+
+**决定 2：** 尚未开始。
+
 ## 确认记录
 
 2026-11-29，项目所有者按建议确认：
