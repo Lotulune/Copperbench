@@ -485,6 +485,10 @@
             "null"
           ]
         },
+        "module": {
+          "type": "string",
+          "pattern": "^(:[A-Za-z0-9_][A-Za-z0-9_.-]*)+$"
+        },
         "problems": {
           "type": "array",
           "items": {

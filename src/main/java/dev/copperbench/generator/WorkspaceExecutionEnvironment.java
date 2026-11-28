@@ -94,6 +94,14 @@ public final class WorkspaceExecutionEnvironment {
         JsonObject tasks = gradle.getAsJsonObject("tasks");
         tasks.remove("runDatagen");
         tasks.remove("runGameTest");
+        String module = null;
+        try { module = dev.copperbench.core.workspace.project.GradleProjectDetector.inspect(root).module(); }
+        catch (IOException unreadable) { }
+        if (module != null) {
+            value.addProperty("module", module);
+            for (String task : List.copyOf(tasks.keySet())) tasks.addProperty(task, module + ":" + task);
+        }
+        String modulePrefix = module == null ? "" : module.substring(1).replace(':', '/') + "/";
         // The host loads only the tested JAR and the loader API; the project's other mods are listed explicitly (ADR-0021).
         JsonObject hostMods = new JsonObject();
         hostMods.addProperty("configurationField", GameTestHostMods.FIELD);
@@ -112,7 +120,7 @@ public final class WorkspaceExecutionEnvironment {
             // Preparing creates the packaged-JAR setup; the generated workspaces' default task does not apply.
             testing.remove("mode");
             testing.remove("minimumTests");
-            testing.addProperty("sourceDirectory", GameTestSupport.ADOPTED_DIRECTORY + "/java");
+            testing.addProperty("sourceDirectory", modulePrefix + GameTestSupport.ADOPTED_DIRECTORY + "/java");
         }
         return value;
     }

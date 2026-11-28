@@ -108,6 +108,42 @@ class GradleProjectTaskGatewayTest {
 		};
 	}
 
+	/** The mod is the :mod module: its tasks run by path, its tests live in its folder, and its JAR is the one tested. */
+	@Test void aModModuleBuildsAndIsTestedByItsGradlePath() throws Exception {
+		common("emberkit-multi", "gradle-9.7.0-bin.zip");
+		write("settings.gradle", "rootProject.name = 'emberkit-multi'\ninclude 'lib', 'mod'\n");
+		write("build.gradle", "plugins { id 'fabric-loom' version \"${loom_version}\" apply false }\n");
+		write("gradle.properties", "minecraft_version=1.21.1\nloom_version=1.7.4\n");
+		write("lib/build.gradle", "plugins { id 'java-library' }\n");
+		write("mod/build.gradle", "plugins { id 'fabric-loom' }\n");
+		write("mod/src/main/resources/fabric.mod.json", "{\"schemaVersion\":1,\"id\":\"emberkit\"}\n");
+		jar(root.resolve("mod/build/libs/emberkit-0.9.jar"), "fabric.mod.json");
+		write("mod/run/world/level.dat", "player world");
+		behavior = (directory, arguments, timeout, output) -> {
+			if (directory.getFileName().toString().equals("host")) write(directory.resolve("run/gametest-results.xml"), PASSED);
+			else {
+				assertFalse(Files.exists(directory.resolve("mod/build")), "a module's earlier build output is not an input");
+				assertFalse(Files.exists(directory.resolve("mod/run")), "nor is its run folder with player worlds");
+				jar(directory.resolve("mod/build/libs/emberkit-1.0.jar"), "fabric.mod.json");
+			}
+			return new ProcessResult(0, false);
+		};
+		try (var session = open()) {
+			JsonObject prepared = run(session, Operation.PREPARE_GAME_TESTS, new JsonObject());
+			assertEquals("succeeded", prepared.get("state").getAsString(), prepared.toString());
+			assertTrue(Files.isRegularFile(root.resolve("mod/src/copperbenchTest/java/copperbench/acceptance/AcceptanceTests.java")));
+			JsonObject tested = run(session, Operation.RUN_GAMETEST, new JsonObject());
+			assertEquals("succeeded", tested.get("state").getAsString(), tested.toString());
+			assertTrue(tested.getAsJsonObject("verification").get("artifactPath").getAsString().endsWith("emberkit-1.0.jar"));
+			JsonObject execution = session.uiEntry().query(Query.of(UUID.randomUUID(), session.workspaceId(),
+					Operation.GET_WORKSPACE_ENVIRONMENT, new JsonObject())).data().getAsJsonObject().getAsJsonObject("execution");
+			assertEquals(":mod", execution.get("module").getAsString());
+			assertEquals(":mod:build", execution.getAsJsonObject("gradle").getAsJsonObject("tasks").get("build").getAsString());
+		}
+		assertEquals(List.of("fabric-1.21.1 workspace [:mod:build]", "fabric-1.21.1 host [runGameTest]"), processes);
+		assertEquals("player world", Files.readString(root.resolve("mod/run/world/level.dat")));
+	}
+
 	@Test void buildingUsesTheProjectAsItIsAndGeneratesNothing() throws Exception {
 		fabric("1.7.4", "gradle-8.8-bin.zip");
 		var before = projectFiles();
@@ -255,7 +291,7 @@ class GradleProjectTaskGatewayTest {
 			assertEquals(List.of(GradleProjectBackend.TARGET_CHANGED), codes(session, run(session, Operation.BUILD_WORKSPACE, new JsonObject())));
 			write("gradle.properties", "minecraft_version=1.21.4\n");
 			assertEquals(List.of(GradleProjectDetector.VERSION_UNSUPPORTED), codes(session, run(session, Operation.RUN_CLIENT, new JsonObject())));
-			write("settings.gradle", "include ':common'\n");
+			write("settings.gradle", "includeFlat 'common'\n");
 			assertTrue(codes(session, run(session, Operation.VALIDATE_WORKSPACE, new JsonObject())).contains(GradleProjectDetector.MULTI_MODULE));
 			assertEquals(List.of(), processes);
 		}

@@ -726,11 +726,16 @@ class Workspace:
                  "minecraftVersion": generator.get("minecraftVersion"),
                  "sourceRoot": execution.get("sourceRoot"), "resourceRoot": execution.get("resourceRoot"),
                  "gameTests": execution.get("testing", {}).get("state")}
+        # A project whose mod is an included module keeps its manifest, build script and sources in that module.
+        module_dir = ""
         if env.get("workspaceKind") == "gradle_project":
             project = env.get("gradleProject") or {}
             testing = execution.get("testing", {})
             brief.update(workspaceKind="gradle_project", modId=project.get("modId"),
                          gameTestSources=testing.get("sourceDirectory"), gameTestHost=testing.get("host"))
+            if execution.get("module"):
+                brief["module"] = execution["module"]
+                module_dir = execution["module"].lstrip(":").replace(":", "/") + "/"
             if project.get("problems"):
                 return {**brief, "reason": "project_unsupported", "problems": project["problems"]}
         if execution.get("loader") != "fabric":
@@ -747,7 +752,7 @@ class Workspace:
                 brief.update(reason=error.code, path=path, detail=str(error))
                 return None
 
-        manifest_path = "src/main/resources/fabric.mod.json"
+        manifest_path = module_dir + "src/main/resources/fabric.mod.json"
         manifest_file = read(manifest_path)
         if manifest_file is None:
             return brief
@@ -763,15 +768,15 @@ class Workspace:
         if not isinstance(manifest.get("id"), str) or not manifest["id"]:
             return {**brief, "reason": "missing_mod_id", "path": manifest_path}
         brief["modId"] = manifest["id"]
-        build = read("build.gradle")
+        build = read(module_dir + "build.gradle")
         if build is None:
             return brief
         # Quote simple declarations as evidence; never infer mappings from the loader version.
         lines = [line.strip() for line in build["content"].splitlines()]
         mappings = [line for line in lines if re.match(r"^mappings(?:\s|\()", line)]
         if mappings != ["mappings loom.officialMojangMappings()"]:
-            return {**brief, "reason": "inspect_build_mappings", "path": "build.gradle"}
-        source = read("src/main/java/" + mains[0].replace(".", "/") + ".java")
+            return {**brief, "reason": "inspect_build_mappings", "path": module_dir + "build.gradle"}
+        source = read(module_dir + "src/main/java/" + mains[0].replace(".", "/") + ".java")
         if source is None:
             return brief
         if "workspaceKind" not in brief:

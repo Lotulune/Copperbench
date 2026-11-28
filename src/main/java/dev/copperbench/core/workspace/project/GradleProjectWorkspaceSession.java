@@ -168,6 +168,7 @@ public final class GradleProjectWorkspaceSession implements dev.copperbench.core
 			problems.add(item);
 		}
 		JsonObject project = new JsonObject();
+		if (identity.module() != null) project.addProperty("module", identity.module());
 		project.add("problems", problems);
 		document.add("gradleProject", project);
 		return new WorkspaceState(workspaceId, identity.name(), GradleProjectOperations.KIND, revision, false, generator,

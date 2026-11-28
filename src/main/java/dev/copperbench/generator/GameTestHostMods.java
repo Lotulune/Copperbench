@@ -364,7 +364,7 @@ public final class GameTestHostMods {
 	private static String projectPath(Path root, String path) throws IOException {
 		Path resolved = GameTestSupport.safePath(root, path);
 		if (!path.toLowerCase(Locale.ROOT).endsWith(".jar")) throw new IllegalArgumentException("hostMods path " + path + " is not a .jar file");
-		if (WorkspaceExecutionSnapshot.excluded(root.toAbsolutePath().normalize().relativize(resolved)))
+		if (WorkspaceExecutionSnapshot.excluded(root.toAbsolutePath().normalize(), root.toAbsolutePath().normalize().relativize(resolved)))
 			throw new IllegalArgumentException("hostMods path " + path + " is in a folder the frozen build does not copy (such as build, run or .gradle)");
 		return path;
 	}

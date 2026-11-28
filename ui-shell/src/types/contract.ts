@@ -149,6 +149,8 @@ export interface WorkspaceLock {
 
 export interface GradleProjectSummary {
   modId: string | null;
+  /** Gradle path of the included module that is the mod, such as ":mod"; absent when the root project is the mod. */
+  module?: string;
   problems: { code: string; message: string }[];
 }
 

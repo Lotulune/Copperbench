@@ -37,6 +37,7 @@ export function GradleProjectPanel({ workspace }: { workspace: WorkspaceSummary 
     <dl className="overview-project-facts">
       <div><dt>{uiText('目标', 'Target')}</dt><dd data-testid="gradle-project-target">{workspace.generator.displayName}</dd></div>
       <div><dt>{uiText('模组 ID', 'Mod ID')}</dt><dd><code>{workspace.gradleProject?.modId ?? uiText('未识别', 'Not identified')}</code></dd></div>
+      {workspace.gradleProject?.module && <div><dt>{uiText('模组模块', 'Mod module')}</dt><dd><code data-testid="gradle-project-module">{workspace.gradleProject.module}</code></dd></div>}
       {status && <div className="overview-project-root"><dt>{uiText('文件夹', 'Folder')}</dt><dd><code>{status.projectRoot}</code></dd></div>}
     </dl>
     <p className="overview-project-note">{uiText(

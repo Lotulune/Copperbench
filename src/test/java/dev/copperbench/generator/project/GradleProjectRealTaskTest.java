@@ -52,8 +52,12 @@ class GradleProjectRealTaskTest {
 			succeeded(Operation.BUILD_WORKSPACE, new JsonObject());
 			succeeded(Operation.PREPARE_GAME_TESTS, new JsonObject());
 			String tests = System.getenv("COPPERBENCH_ADOPTED_TESTS");
-			if (tests != null && !tests.isBlank())
-				Files.writeString(root.resolve("src/copperbenchTest/java/copperbench/acceptance/AcceptanceTests.java"), Files.readString(Path.of(tests)));
+			if (tests != null && !tests.isBlank()) {
+				// A mod that is an included module keeps its tests in that module's folder.
+				String sources = com.google.gson.JsonParser.parseString(Files.readString(root.resolve(dev.copperbench.generator.GameTestSupport.CONFIG_FILE)))
+						.getAsJsonObject().get("sourceDirectory").getAsString();
+				Files.writeString(root.resolve(sources + "/copperbench/acceptance/AcceptanceTests.java"), Files.readString(Path.of(tests)));
+			}
 			String hostMods = System.getenv("COPPERBENCH_ADOPTED_HOST_MODS");
 			if (hostMods != null && !hostMods.isBlank()) {
 				Path config = root.resolve(dev.copperbench.generator.GameTestSupport.CONFIG_FILE);

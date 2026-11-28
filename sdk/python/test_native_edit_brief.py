@@ -63,6 +63,15 @@ class NativeEditBriefTest(unittest.TestCase):
                          (unsupported['status'], unsupported['reason'], unsupported['problems']))
         self.ws.read_file.assert_not_called()
 
+    def test_a_mod_module_is_read_from_its_own_folder(self):
+        self.env.update(workspaceKind='gradle_project', gradleProject={'modId': 'river', 'problems': []})
+        self.env['execution'].update(module=':mod', testing={'state': 'not_configured', 'sourceDirectory': 'mod/src/copperbenchTest/java'})
+        self.files = {'mod/' + path: dict(value, relativePath='mod/' + path) if 'relativePath' in value else value
+                      for path, value in self.files.items()}
+        brief = self.ws.native_edit_brief()
+        self.assertEqual(('ready', ':mod', 'mod/' + MAIN), (brief['status'], brief['module'], brief['main']))
+        self.assertEqual([call('mod/' + MANIFEST), call('mod/build.gradle'), call('mod/' + MAIN)], self.ws.read_file.call_args_list)
+
     def test_custom_mappings_and_missing_files_are_distinct_from_denied_reads(self):
         self.files['build.gradle']['content'] += 'mappings project.otherMappings\n'
         self.assertEqual('inspect_build_mappings', self.ws.native_edit_brief()['reason'])

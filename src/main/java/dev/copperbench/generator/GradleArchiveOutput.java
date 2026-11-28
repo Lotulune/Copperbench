@@ -19,7 +19,8 @@ final class GradleArchiveOutput {
 
     record Artifact(Path path, String sha256) {}
 
-    record Request(Path root, UUID taskId, List<String> archiveTasks, Path script, Path receipt) {
+    /** {@code project} is the Gradle path of the project whose archive task builds the mod; {@code :} is the root. */
+    record Request(Path root, UUID taskId, List<String> archiveTasks, String project, Path script, Path receipt) {
         List<String> arguments(List<String> buildArguments) {
             List<String> result = new ArrayList<>(buildArguments);
             // Each export inspects live task state and writes a task-specific receipt. The init
@@ -27,6 +28,11 @@ final class GradleArchiveOutput {
             result.add("--no-configuration-cache");
             result.add("--init-script"); result.add(script.toString());
             return List.copyOf(result);
+        }
+
+        /** The build folder of {@link #project()}, under which its archive must be. */
+        Path buildDirectory() {
+            return root.resolve(project.equals(":") ? "build" : project.substring(1).replace(':', '/') + "/build");
         }
 
         Artifact artifact() throws IOException {
@@ -38,14 +44,15 @@ final class GradleArchiveOutput {
                 JsonObject value = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
                 if (!"1.0".equals(value.get("schemaVersion").getAsString())
                         || !taskId.toString().equals(value.get("taskId").getAsString())
-                        || archiveTasks.stream().noneMatch(name -> (":" + name).equals(value.get("archiveTask").getAsString())))
+                        || archiveTasks.stream().noneMatch(name -> ((project.equals(":") ? "" : project) + ":" + name)
+                                .equals(value.get("archiveTask").getAsString())))
                     throw new IOException("The artifact receipt does not identify this build's archive task");
                 Path artifact = Path.of(value.get("artifactPath").getAsString()).toAbsolutePath().normalize();
                 WorkspaceExecutionSnapshot.rejectLinks(artifact);
                 // Gradle emits canonical paths. Windows may supply the workspace through an 8.3
                 // alias, so compare physical locations and return the caller's workspace spelling.
                 Path realRoot = root.toRealPath(), realArtifact = artifact.toRealPath();
-                if (!realArtifact.startsWith(realRoot.resolve("build")) || !Files.isRegularFile(realArtifact)
+                if (!realArtifact.startsWith(realRoot.resolve(root.relativize(buildDirectory()))) || !Files.isRegularFile(realArtifact)
                         || !realArtifact.getFileName().toString().endsWith(".jar"))
                     throw new IOException("The declared build archive is not a workspace build JAR");
                 artifact = root.resolve(realRoot.relativize(realArtifact));
@@ -59,9 +66,15 @@ final class GradleArchiveOutput {
     }
 
     static Request prepare(Path workspaceRoot, UUID taskId, List<String> archiveTasks) throws IOException {
+        return prepare(workspaceRoot, taskId, archiveTasks, ":");
+    }
+
+    /** {@code project} is the Gradle path whose archive task builds the mod, such as {@code :mod}; {@code :} is the root. */
+    static Request prepare(Path workspaceRoot, UUID taskId, List<String> archiveTasks, String project) throws IOException {
         Path root = workspaceRoot.toAbsolutePath().normalize();
         if (archiveTasks.isEmpty() || archiveTasks.stream().anyMatch(name -> !name.matches("[A-Za-z][A-Za-z0-9]*")))
             throw new IllegalArgumentException("Select declared root archive task names");
+        if (!project.matches(":|(:[A-Za-z0-9_][A-Za-z0-9_.-]*)+")) throw new IllegalArgumentException("Select a Gradle project path");
         Path directory = root.resolve(".copperbench/task-runs/export").resolve(taskId.toString());
         WorkspaceExecutionSnapshot.rejectLinks(directory);
         Files.createDirectories(directory);
@@ -74,7 +87,7 @@ final class GradleArchiveOutput {
                 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 
                 gradle.projectsEvaluated {
-                    def project = gradle.rootProject
+                    def project = gradle.rootProject.project(%s)
                     project.tasks.named('build').configure { buildTask ->
                         buildTask.doLast {
                             def archive = [%s].collect { project.tasks.findByName(it) }.find { it != null }
@@ -99,9 +112,9 @@ final class GradleArchiveOutput {
                         }
                     }
                 }
-                """.formatted(names, literal(receipt.toString()), literal(taskId.toString()));
+                """.formatted(literal(project), names, literal(receipt.toString()), literal(taskId.toString()));
         Files.writeString(script, source, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
-        return new Request(root, taskId, List.copyOf(archiveTasks), script, receipt);
+        return new Request(root, taskId, List.copyOf(archiveTasks), project, script, receipt);
     }
 
     private static String literal(String value) {

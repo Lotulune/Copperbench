@@ -98,7 +98,7 @@ Linux 的 `launcher` 使用发行包内的 `copperbench.sh`。省略时，从 `C
 
 ### 打开现有的 Gradle 工程
 
-`Workspace.open`、`Workspace.attach` 和 `Workspace.connect` 也接受文件夹：其中恰好有一个 `.mcreator` 文件时打开该工作区；没有时，把含 `build.gradle` 或 `build.gradle.kts` 的文件夹作为不是由 Copperbench 创建的单模块 Fabric/NeoForge 工程打开。
+`Workspace.open`、`Workspace.attach` 和 `Workspace.connect` 也接受文件夹：其中恰好有一个 `.mcreator` 文件时打开该工作区；没有时，把含 `build.gradle` 或 `build.gradle.kts` 的文件夹作为不是由 Copperbench 创建的 Fabric/NeoForge 工程打开；模组可以是根工程或 `settings.gradle` 包含的某一个模块。
 
 ```python
 with Workspace.attach(r"D:\ModProjects\emberkit", launcher=r"D:\Apps\Copperbench\copperbench.exe") as project:

@@ -195,7 +195,7 @@ class GradleProjectWorkspaceSessionTest {
 
 	@Test void unsupportedProjectsStayReadableAndEditable() throws Exception {
 		write("gradle.properties", "minecraft_version=1.21.4\n");
-		write("settings.gradle", "include ':common'\n");
+		write("settings.gradle", "includeFlat 'common'\n");
 		try (var session = open()) {
 			JsonObject workspace = workspace(session);
 			assertEquals("incompatible", workspace.getAsJsonObject("generator").get("state").getAsString());

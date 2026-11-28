@@ -40,7 +40,7 @@ public final class WorkspaceTaskInputIdentity {
                 int[] directories = {0};
                 Files.walkFileTree(root, new SimpleFileVisitor<>() {
                     @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) throws IOException {
-                        if (!directory.equals(root) && WorkspaceExecutionSnapshot.excluded(root.relativize(directory))) return FileVisitResult.SKIP_SUBTREE;
+                        if (!directory.equals(root) && WorkspaceExecutionSnapshot.excluded(root, root.relativize(directory))) return FileVisitResult.SKIP_SUBTREE;
                         if (directory.equals(root)) WorkspaceExecutionSnapshot.rejectLinks(directory);
                         else WorkspaceExecutionSnapshot.rejectLinkedEntry(directory, attributes);
                         if (++directories[0] > 100_000) throw new IOException("Input event observation exceeds 100,000 directories");
@@ -62,7 +62,7 @@ public final class WorkspaceTaskInputIdentity {
                     if (event.kind() == StandardWatchEventKinds.OVERFLOW) throw new IOException("Input event observation overflowed; input stability is unknown");
                     Path input = directory.resolve((Path) event.context());
                     if (event.kind() == StandardWatchEventKinds.ENTRY_MODIFY && Files.isDirectory(input, java.nio.file.LinkOption.NOFOLLOW_LINKS)) continue;
-                    if (!WorkspaceExecutionSnapshot.excluded(root.relativize(input))
+                    if (!WorkspaceExecutionSnapshot.excluded(root, root.relativize(input))
                             && !publishedOutputs.contains(input.toAbsolutePath().normalize())) changed = true;
                 }
                 if (!key.reset()) changed = true;

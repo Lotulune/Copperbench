@@ -150,22 +150,27 @@ public final class GameTestSupport {
     public static Host host(Path snapshot, Path host, Configuration configuration, JsonObject environment, HostWrapper wrapper)
             throws IOException {
         try {
-            return host(snapshot, host, configuration, environment, wrapper, GameTestHostMods.system(), ignored -> {});
+            return host(snapshot, host, configuration, environment, wrapper, snapshot.resolve("build/libs"), GameTestHostMods.system(), ignored -> {});
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new java.io.InterruptedIOException("Host mod download was interrupted");
         }
     }
 
-    /** Resolves the configured host mods before the host exists, so a failed download leaves no partial host. */
+    /**
+     * Takes the mod JAR from {@code artifactDirectory}, which is a module's {@code build/libs} when the mod is an included
+     * module, and resolves the configured host mods before the host exists, so a failed download leaves no partial host.
+     */
     public static Host host(Path snapshot, Path host, Configuration configuration, JsonObject environment, HostWrapper wrapper,
-            GameTestHostMods hostMods, java.util.function.Consumer<String> log) throws IOException, InterruptedException {
+            Path artifactDirectory, GameTestHostMods hostMods, java.util.function.Consumer<String> log) throws IOException, InterruptedException {
         requireSupported(environment);
         String loader = environment.get("loader").getAsString(), version = environment.get("minecraftVersion").getAsString();
         boolean oldNeo = loader.equals("neoforge") && version.equals("1.20.1");
         WorkspaceExecutionSnapshot.rejectLinks(host);
         if (Files.exists(host)) throw new TestSetupException("GAMETEST_HOST_EXISTS", "Test host must be new for each run");
-        Path artifact = artifact(snapshot, loader);
+        Path libs = artifactDirectory.toAbsolutePath().normalize();
+        if (!libs.startsWith(snapshot.toAbsolutePath().normalize())) throw new TestSetupException("GAMETEST_UNSAFE_PATH", "The artifact folder is outside the workspace");
+        Path artifact = artifactIn(libs, loader);
         var resolved = hostMods.resolve(snapshot, configuration.hostMods(), loader, log);
         Path report = host.resolve("run/gametest-results.xml");
         Files.createDirectories(report.getParent());
@@ -209,7 +214,11 @@ public final class GameTestSupport {
     }
 
     static Path artifact(Path snapshot, String loader) throws IOException {
-        Path libs = safePath(snapshot, "build/libs");
+        return artifactIn(safePath(snapshot, "build/libs"), loader);
+    }
+
+    private static Path artifactIn(Path libs, String loader) throws IOException {
+        WorkspaceExecutionSnapshot.rejectLinks(libs);
         if (!Files.isDirectory(libs)) throw new TestSetupException("GAMETEST_ARTIFACT_MISSING", "Build did not create a mod JAR");
         List<Path> candidates = new ArrayList<>();
         try (var stream = Files.list(libs)) {
