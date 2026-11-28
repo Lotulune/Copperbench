@@ -170,7 +170,7 @@ public final class AssetImportService {
 		if (!target.startsWith(assets.workspaceRoot()) || target.startsWith(assets.workspaceRoot().resolve(".copperbench")))
 			throw new AssetImportException("ASSET_IMPORT_TARGET_INVALID", "Target asset path escapes the workspace");
 		String normalized = assets.workspaceRoot().relativize(target).toString().replace('\\', '/');
-		if (!isAssetRoot(normalized))
+		if (!assets.isKnownAssetPath(normalized))
 			throw new AssetImportException("ASSET_IMPORT_TARGET_INVALID", "Target path is outside known asset roots");
 		if (!SUPPORTED_EXTENSIONS.contains(extension(normalized)))
 			throw new AssetImportException("ASSET_IMPORT_TYPE_UNSUPPORTED", "Target asset extension is unsupported");
@@ -202,14 +202,6 @@ public final class AssetImportService {
 			throw new AssetImportException("ASSET_IMPORT_TARGET_INVALID", "Target asset parent is unavailable",
 					exception);
 		}
-	}
-
-	private static boolean isAssetRoot(String relative) {
-		return relative.startsWith("assets/") || relative.startsWith("models/") || relative.startsWith("resourcepacks/")
-				|| relative.startsWith("src/main/resources/assets/") || relative.startsWith("src/main/assets/")
-				|| relative.equals("pack.mcmeta") || relative.equals("pack.png")
-				|| relative.equals("src/main/pack.mcmeta") || relative.equals("src/main/pack.png")
-				|| AssetWorkspaceService.isDataAsset(relative);
 	}
 
 	private static boolean sameSnapshot(AssetImportPlan expected, AssetImportPlan current) {

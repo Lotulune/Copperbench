@@ -23,15 +23,18 @@ public final class BlockbenchImportService {
 		public void commit() {}
 		public void rollback() {}
 	};
-	private static final Pattern OUTPUT = Pattern.compile("(?:src/main/resources/|src/main/)?assets/([a-z0-9_.-]+)/(models|textures|blockstates|items)/([a-z0-9_./-]+)\\.(json|png)");
 	private final Path root;
 	private final BlockbenchModelingService tasks;
 	private final LocalHistoryService history;
 	private final AssetWorkspaceService assets;
+	/** A game export under one of the workspace's resource roots, including an adopted project's mod module. */
+	private final Pattern exportTarget;
 
 	public BlockbenchImportService(Path root, UUID workspaceId, LocalHistoryService history, Clock clock) {
 		assets = new AssetWorkspaceService(root);
 		this.root = assets.workspaceRoot();
+		exportTarget = Pattern.compile("(?:" + String.join("|", assets.resourceRoots().stream().filter(prefix -> !prefix.isEmpty())
+				.map(Pattern::quote).toList()) + ")?assets/([a-z0-9_.-]+)/(models|textures|blockstates|items)/([a-z0-9_./-]+)\\.(json|png)");
 		tasks = new BlockbenchModelingService(root, workspaceId, history, clock);
 		this.history = history;
 	}
@@ -73,7 +76,7 @@ public final class BlockbenchImportService {
 			if (source.contains("..") || source.contains(":") || source.contains("\\") || source.startsWith("/")) throw fail("MODEL_OUTPUT_PATH", "Export sources must be inside the task edit directory");
 			Path input = tasks.safe(edit.resolve(source));
 			if (!input.startsWith(edit)) throw fail("MODEL_OUTPUT_PATH", "Export source escapes its edit directory");
-			var match = OUTPUT.matcher(destination);
+			var match = exportTarget.matcher(destination);
 			if (!match.matches() || destination.contains("..") || destination.contains("//") || !destinations.add(destination))
 				throw fail("MODEL_OUTPUT_PATH", "Use unique lowercase game-resource paths under an assets namespace");
 			Path destinationPath = tasks.safe(root.resolve(destination));
@@ -100,7 +103,7 @@ public final class BlockbenchImportService {
 			requests.add(new AssetImportBatchService.Request(input, destination));
 		}
 		if (models.isEmpty()) throw fail("MODEL_GAME_EXPORT_REQUIRED", "Include a Minecraft game model JSON; the bbmodel source is not a game export");
-		MinecraftModelResolver resolver = new MinecraftModelResolver(root, LocalResourceIndex.discover(root), assets.list(), models, textures);
+		MinecraftModelResolver resolver = new MinecraftModelResolver(assets, LocalResourceIndex.discover(root), assets.list(), models, textures);
 		for (var model : models.entrySet()) validateModel(model.getKey(), model.getValue(), models, resolver);
 		for (JsonObject definition : references) validateModelLinks(definition, models, resolver);
 		AssetImportBatchPlan batch = new AssetImportBatchService(assets, history).preview(requests);
@@ -130,16 +133,17 @@ public final class BlockbenchImportService {
 		if (models.size() != 1) throw fail("MODEL_EXPORT_AMBIGUOUS", "Export exactly one game model JSON or supply explicit mappings; found " + models.size());
 		var model = models.entrySet().iterator().next();
 		JsonArray outputs = new JsonArray();
+		String resources = assets.modResourceRoot() + "assets/" + namespace + "/";
 		outputs.add(output(edit.relativize(model.getKey()).toString().replace('\\', '/'),
-				"src/main/resources/assets/" + namespace + "/models/custom/" + elementName + ".json"));
+				resources + "models/custom/" + elementName + ".json"));
 		Set<String> textures = new LinkedHashSet<>();
-		MinecraftModelResolver resolver = new MinecraftModelResolver(root, LocalResourceIndex.discover(root), assets.list());
+		MinecraftModelResolver resolver = new MinecraftModelResolver(assets, LocalResourceIndex.discover(root), assets.list());
 		if (model.getValue().has("textures")) for (var entry : model.getValue().getAsJsonObject("textures").entrySet()) {
 			String raw = entry.getValue().getAsString();
 			if (raw.startsWith("#")) continue;
 			String id = resource(raw);
 			if (id.startsWith("minecraft:")) {
-				requireAvailable(resolver.lookup("textures", id, "src/main/resources/assets/" + namespace + "/models/custom/" + elementName + ".json"), "textures");
+				requireAvailable(resolver.lookup("textures", id, resources + "models/custom/" + elementName + ".json"), "textures");
 				continue;
 			}
 			if (!id.startsWith(namespace + ":")) throw fail("MODEL_NAMESPACE_MISMATCH", "Exported texture namespace differs from the selected element: " + id);
@@ -153,7 +157,7 @@ public final class BlockbenchImportService {
 					.filter(file -> file.getFileName().toString().equals(Path.of(relative).getFileName().toString())).toList() : exact;
 			if (candidates.size() != 1) throw fail("MODEL_TEXTURE_AMBIGUOUS", "Expected one PNG for " + texture + "; found " + candidates.size());
 			outputs.add(output(edit.relativize(candidates.getFirst()).toString().replace('\\', '/'),
-					"src/main/resources/assets/" + namespace + "/textures/" + relative));
+					resources + "textures/" + relative));
 		}
 		return outputs;
 	}
@@ -256,7 +260,7 @@ public final class BlockbenchImportService {
 		replay(taskId, task.get("importToken").getAsString());
 		List<String> resources = new ArrayList<>();
 		for (JsonElement raw : task.getAsJsonArray("importFiles")) {
-			var match = OUTPUT.matcher(raw.getAsJsonObject().get("targetRelativePath").getAsString());
+			var match = exportTarget.matcher(raw.getAsJsonObject().get("targetRelativePath").getAsString());
 			if (match.matches() && match.group(2).equals("models")) resources.add(match.group(1) + ":" + match.group(3));
 		}
 		return List.copyOf(resources);
@@ -310,7 +314,7 @@ public final class BlockbenchImportService {
 
 	private Path journalTarget(JsonObject item) {
 		String path = item.get("targetRelativePath").getAsString();
-		if (path.contains("..") || !(OUTPUT.matcher(path).matches() || path.matches("(?:models/|assets/|src/main/resources/assets/)[a-z0-9_./-]+\\.bbmodel")))
+		if (path.contains("..") || !(exportTarget.matcher(path).matches() || assets.isBbmodelPath(path)))
 			throw fail("MODEL_JOURNAL_INVALID", "The import journal has an invalid destination");
 		return tasks.safe(root.resolve(path));
 	}
@@ -321,7 +325,7 @@ public final class BlockbenchImportService {
 	}
 
 	private void validateModel(String id, JsonObject model, Map<String, JsonObject> models, MinecraftModelResolver resolver) {
-		String path = "src/main/resources/assets/" + id.substring(0, id.indexOf(':')) + "/models/" + id.substring(id.indexOf(':') + 1) + ".json";
+		String path = assets.modResourceRoot() + "assets/" + id.substring(0, id.indexOf(':')) + "/models/" + id.substring(id.indexOf(':') + 1) + ".json";
 		var inspection = resolver.inspect(id, model, path, true);
 		for (var issue : inspection.issues()) {
 			String code = switch (issue.code()) {
@@ -388,7 +392,7 @@ public final class BlockbenchImportService {
 		if (value.isJsonObject()) for (var entry : value.getAsJsonObject().entrySet()) {
 			if (entry.getKey().equals("model") && entry.getValue().isJsonPrimitive()) {
 				String id = resource(entry.getValue().getAsString());
-				if (!models.containsKey(id)) requireAvailable(resolver.lookup("models", id, "src/main/resources/assets/"
+				if (!models.containsKey(id)) requireAvailable(resolver.lookup("models", id, assets.modResourceRoot() + "assets/"
 						+ models.keySet().iterator().next().split(":")[0] + "/blockstates/import.json"), "models");
 			} else validateModelLinks(entry.getValue(), models, resolver);
 		}
