@@ -169,6 +169,26 @@ public final class GradleProjectDetector {
 	}
 
 	/**
+	 * Folders of the modules a Gradle project's settings script includes literally, such as {@code lib} and
+	 * {@code platform/fabric}. Empty for a {@code .mcreator} workspace, a folder without a build script, or settings
+	 * Copperbench cannot read without running Gradle.
+	 */
+	public static List<String> moduleDirectories(Path folder) {
+		try {
+			Path root = WorkspaceFiles.requireDirectory(folder);
+			try (var entries = Files.list(root)) {
+				if (entries.anyMatch(entry -> entry.getFileName().toString().endsWith(".mcreator"))) return List.of();
+			}
+			if (firstText(root, "build.gradle", "build.gradle.kts") == null) return List.of();
+			List<Problem> problems = new ArrayList<>();
+			List<String> modules = modules(firstText(root, "settings.gradle", "settings.gradle.kts"), problems);
+			return problems.isEmpty() ? modules.stream().map(module -> module.substring(1).replace(':', '/')).toList() : List.of();
+		} catch (IOException | RuntimeException unreadable) {
+			return List.of();
+		}
+	}
+
+	/**
 	 * The Gradle paths the settings script includes, such as {@code :mod}. Anything Copperbench cannot read without
 	 * running Gradle, such as computed names, {@code includeFlat} or a moved {@code projectDir}, is a problem instead.
 	 */

@@ -269,6 +269,32 @@ class WorkspaceSourceServiceTest {
 		assertTrue(service.index().get("truncated").getAsBoolean());
 	}
 
+	/** ADR-0021: an adopted project's included modules keep their sources and build files in their own folders. */
+	@Test void includedModulesExposeTheirSourcesAndBuildFilesButNotTheirOutputs() throws Exception {
+		write("build.gradle", "plugins { id 'base' }\n");
+		write("settings.gradle", "include 'lib', ':mod'\n");
+		write("mod/build.gradle", "plugins { id 'fabric-loom' }\n");
+		write("mod/src/main/resources/fabric.mod.json", "{\"id\":\"emberkit\"}");
+		write("lib/src/main/java/com/example/EmberMath.java", "class EmberMath {}");
+		write("mod/build/generated/Hidden.java", "ignored");
+		write("other/src/main/java/Other.java", "not an included module");
+		WorkspaceSourceService service = new WorkspaceSourceService(root, Map.of(), true);
+		assertEquals("{\"id\":\"emberkit\"}", service.read("mod/src/main/resources/fabric.mod.json").get("content").getAsString());
+		assertEquals("plugins { id 'fabric-loom' }\n", service.read("mod/build.gradle").get("content").getAsString());
+		JsonObject library = service.read("lib/src/main/java/com/example/EmberMath.java");
+		service.apply(service.prepare("lib/src/main/java/com/example/EmberMath.java", "class EmberMath { int x; }",
+				library.get("sha256").getAsString()), () -> { });
+		assertEquals("class EmberMath { int x; }", Files.readString(root.resolve("lib/src/main/java/com/example/EmberMath.java")));
+		service.apply(service.prepareCreate("mod/src/main/java/com/example/Shard.java", "class Shard {}"), () -> { });
+		JsonArray listed = service.list("", 0, 200).getAsJsonArray("files");
+		java.util.List<String> paths = listed.asList().stream().map(file -> file.getAsJsonObject().get("relativePath").getAsString()).toList();
+		assertTrue(paths.containsAll(java.util.List.of("mod/build.gradle", "mod/src/main/resources/fabric.mod.json",
+				"mod/src/main/java/com/example/Shard.java", "lib/src/main/java/com/example/EmberMath.java")), paths.toString());
+		for (String refused : java.util.List.of("mod/build/generated/Hidden.java", "other/src/main/java/Other.java", "mod/settings.gradle"))
+			assertEquals("WORKSPACE_SOURCE_PATH_INVALID", assertThrows(WorkspaceSourceService.SourceFailure.class, () -> service.read(refused)).code, refused);
+		assertFalse(paths.contains("other/src/main/java/Other.java"));
+	}
+
 	private void write(String relative, String content) throws IOException {
 		Path path = root.resolve(relative); Files.createDirectories(path.getParent()); Files.writeString(path, content, StandardCharsets.UTF_8);
 	}
