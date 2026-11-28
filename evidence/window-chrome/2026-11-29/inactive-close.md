@@ -5,13 +5,13 @@ including the foreground states from the original report. No product code was ch
 
 ## Report under investigation
 
-During the ADR-0020 step 4 desktop check on 2026-11-28, a Gradle project window needed a second click on the
-title-bar close button twice: at 21:31, right after one click inside the page, and at 21:34:53, after
-`open_application("Java")` (computer use) had brought the freshly launched window forward. Both times the second
-click closed the window and nothing was logged for the first. A foreground probe that printed at 21:35:06 showed a
-`java` window with an empty title, but it printed after the second click, so it does not show the state before the
-first one. That build was the same source as commit `2ea896fc0`; nothing on the paths below changed between it and
-the tested commit.
+During the ADR-0020 step 4 desktop check on 2026-11-28, one close click was lost, at 21:34:53. The Gradle project
+window had just been launched, and `open_application("Java")` (computer use) was the only step that brought it
+forward; it had received no click inside. A second click closed the window. Nothing was logged for the first. In an
+earlier run (21:31:15), the window had just received a click inside the page, and the close button worked on the first
+click. A foreground probe that printed at 21:35:06 showed a `java` window with an empty title, but it printed after
+the second click, so it does not show the state before the first one. That build was the same source as commit
+`2ea896fc0`; nothing on the paths below changed between it and the tested commit.
 
 ## How the close click is handled
 
@@ -81,7 +81,10 @@ Trial 9 showed the title-bar press taking and releasing pointer capture (`gotpoi
 
 - Only synthetic input from computer use (`SendInput`) was used; a physical mouse was not tested.
 - The report's state just before its first click cannot be rebuilt: there is no foreground reading between
-  `open_application` and that click, and its build logged no input events.
+  `open_application` and that click, and its build logged no input events. In trials 7–8 `open_application`
+  activated the project frame itself (checked with `window-tree.ps1`); whether it did so in the report is unknown.
+- A project argument does not create a second native window: the start page is constructed but stays
+  non-displayable, and the window trees showed no other `SunAwtFrame`.
 
 ## If it happens again
 
