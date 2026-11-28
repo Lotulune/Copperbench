@@ -73,6 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#inspect(java.nio.file.Path)" tabindex="0">inspect(Path)</a></li>
+<li><a href="#moduleDirectories(java.nio.file.Path)" tabindex="0">moduleDirectories(Path)</a></li>
 </ol>
 </li>
 </ol>
@@ -90,8 +91,9 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">GradleProjectDetector</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Identifies a single-module Fabric or NeoForge Gradle project from its files (ADR-0020). It never runs Gradle, never
-writes, and reports an unsupported project instead of guessing a version from a range.</div>
+<div class="block">Identifies a Fabric or NeoForge Gradle project from its files (ADR-0020, ADR-0021). The mod is either the root
+project or exactly one included module; other modules are helpers. It never runs Gradle, never writes, and reports
+an unsupported project instead of guessing a version from a range.</div>
 </div>
 </section>
 <section class="summary">
@@ -170,6 +172,12 @@ writes, and reports an unsupported project instead of guessing a version from a 
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#inspect(java.nio.file.Path)" class="member-name-link">inspect</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;folder)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Reads the project's identity; throws only when the folder is not a Gradle project to adopt.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#moduleDirectories(java.nio.file.Path)" class="member-name-link">moduleDirectories</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;folder)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Folders of the modules a Gradle project's settings script includes literally, such as <code>lib</code> and
+<code>platform/fabric</code>.</div>
 </div>
 </div>
 </div>
@@ -367,6 +375,17 @@ writes, and reports an unsupported project instead of guessing a version from a 
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="moduleDirectories(java.nio.file.Path)">
+<h3>moduleDirectories</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">moduleDirectories</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;folder)</span></div>
+<div class="block">Folders of the modules a Gradle project's settings script includes literally, such as <code>lib</code> and
+<code>platform/fabric</code>. Empty for a <code>.mcreator</code> workspace, a folder without a build script, or settings
+Copperbench cannot read without running Gradle.</div>
 </div>
 </section>
 </li>

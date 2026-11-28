@@ -71,7 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#prepare(java.nio.file.Path,com.google.gson.JsonObject,java.lang.String,java.lang.String)" tabindex="0">prepare(Path, JsonObject, String, String)</a></li>
 <li><a href="#host(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.GameTestSupport.Configuration,com.google.gson.JsonObject)" tabindex="0">host(Path, Path, GameTestSupport.Configuration, JsonObject)</a></li>
 <li><a href="#host(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.GameTestSupport.Configuration,com.google.gson.JsonObject,dev.copperbench.generator.GameTestSupport.HostWrapper)" tabindex="0">host(Path, Path, GameTestSupport.Configuration, JsonObject, GameTestSupport.HostWrapper)</a></li>
-<li><a href="#host(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.GameTestSupport.Configuration,com.google.gson.JsonObject,dev.copperbench.generator.GameTestSupport.HostWrapper,dev.copperbench.generator.GameTestHostMods,java.util.function.Consumer)" tabindex="0">host(Path, Path, GameTestSupport.Configuration, JsonObject, GameTestSupport.HostWrapper, GameTestHostMods, Consumer)</a></li>
+<li><a href="#host(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.GameTestSupport.Configuration,com.google.gson.JsonObject,dev.copperbench.generator.GameTestSupport.HostWrapper,java.nio.file.Path,dev.copperbench.generator.GameTestHostMods,java.util.function.Consumer)" tabindex="0">host(Path, Path, GameTestSupport.Configuration, JsonObject, GameTestSupport.HostWrapper, Path, GameTestHostMods, Consumer)</a></li>
 <li><a href="#requiresServerEula(com.google.gson.JsonObject)" tabindex="0">requiresServerEula(JsonObject)</a></li>
 <li><a href="#requireServerAuthorization(com.google.gson.JsonObject,boolean)" tabindex="0">requireServerAuthorization(JsonObject, boolean)</a></li>
 <li><a href="#safePath(java.nio.file.Path,java.lang.String)" tabindex="0">safePath(Path, String)</a></li>
@@ -180,15 +180,17 @@ loadScripts(document, 'script');</script>
  <a href="GameTestSupport.HostWrapper.html" title="interface in dev.copperbench.generator">GameTestSupport.HostWrapper</a>&nbsp;wrapper)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="GameTestSupport.Host.html" title="class in dev.copperbench.generator">GameTestSupport.Host</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#host(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.GameTestSupport.Configuration,com.google.gson.JsonObject,dev.copperbench.generator.GameTestSupport.HostWrapper,dev.copperbench.generator.GameTestHostMods,java.util.function.Consumer)" class="member-name-link">host</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;snapshot,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#host(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.GameTestSupport.Configuration,com.google.gson.JsonObject,dev.copperbench.generator.GameTestSupport.HostWrapper,java.nio.file.Path,dev.copperbench.generator.GameTestHostMods,java.util.function.Consumer)" class="member-name-link">host</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;snapshot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;host,
  <a href="GameTestSupport.Configuration.html" title="class in dev.copperbench.generator">GameTestSupport.Configuration</a>&nbsp;configuration,
  com.google.gson.JsonObject&nbsp;environment,
  <a href="GameTestSupport.HostWrapper.html" title="interface in dev.copperbench.generator">GameTestSupport.HostWrapper</a>&nbsp;wrapper,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;artifactDirectory,
  <a href="GameTestHostMods.html" title="class in dev.copperbench.generator">GameTestHostMods</a>&nbsp;hostMods,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;log)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Resolves the configured host mods before the host exists, so a failed download leaves no partial host.</div>
+<div class="block">Takes the mod JAR from <code>artifactDirectory</code>, which is a module's <code>build/libs</code> when the mod is an included
+module, and resolves the configured host mods before the host exists, so a failed download leaves no partial host.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.google.gson.JsonObject</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#prepare(java.nio.file.Path,com.google.gson.JsonObject,java.lang.String)" class="member-name-link">prepare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;root,
@@ -376,7 +378,7 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="host(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.GameTestSupport.Configuration,com.google.gson.JsonObject,dev.copperbench.generator.GameTestSupport.HostWrapper,dev.copperbench.generator.GameTestHostMods,java.util.function.Consumer)">
+<section class="detail" id="host(java.nio.file.Path,java.nio.file.Path,dev.copperbench.generator.GameTestSupport.Configuration,com.google.gson.JsonObject,dev.copperbench.generator.GameTestSupport.HostWrapper,java.nio.file.Path,dev.copperbench.generator.GameTestHostMods,java.util.function.Consumer)">
 <h3>host</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="GameTestSupport.Host.html" title="class in dev.copperbench.generator">GameTestSupport.Host</a></span>&nbsp;<span class="element-name">host</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;snapshot,
@@ -384,11 +386,13 @@ loadScripts(document, 'script');</script>
  <a href="GameTestSupport.Configuration.html" title="class in dev.copperbench.generator">GameTestSupport.Configuration</a>&nbsp;configuration,
  com.google.gson.JsonObject&nbsp;environment,
  <a href="GameTestSupport.HostWrapper.html" title="interface in dev.copperbench.generator">GameTestSupport.HostWrapper</a>&nbsp;wrapper,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;artifactDirectory,
  <a href="GameTestHostMods.html" title="class in dev.copperbench.generator">GameTestHostMods</a>&nbsp;hostMods,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;log)</span>
                                  throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a>,
 <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/InterruptedException.html" title="class or interface in java.lang" class="external-link">InterruptedException</a></span></div>
-<div class="block">Resolves the configured host mods before the host exists, so a failed download leaves no partial host.</div>
+<div class="block">Takes the mod JAR from <code>artifactDirectory</code>, which is a module's <code>build/libs</code> when the mod is an included
+module, and resolves the configured host mods before the host exists, so a failed download leaves no partial host.</div>
 <dl class="notes">
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
