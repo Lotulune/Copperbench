@@ -63,6 +63,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#workspaceRoot()" tabindex="0">workspaceRoot()</a></li>
+<li><a href="#modModuleDirectory()" tabindex="0">modModuleDirectory()</a></li>
+<li><a href="#modResourceRoot()" tabindex="0">modResourceRoot()</a></li>
 <li><a href="#list()" tabindex="0">list()</a></li>
 <li><a href="#assets()" tabindex="0">assets()</a></li>
 <li><a href="#search(java.lang.String,dev.copperbench.assets.AssetCategory)" tabindex="0">search(String, AssetCategory)</a></li>
@@ -90,7 +92,9 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">AssetWorkspaceService</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Read-only asset catalog and reference graph service for a workspace.</div>
+<div class="block">Read-only asset catalog and reference graph service for a workspace. In an adopted Gradle project whose mod is an
+included module (ADR-0021), that module's <code>src/main/resources/assets</code> and <code>src/main/resources/data</code> are
+asset roots as well as the root project's folders.</div>
 </div>
 </section>
 <section class="summary">
@@ -137,6 +141,17 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#list()" class="member-name-link">list</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Lists supported files from known asset roots in deterministic workspace-relative path order.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#modModuleDirectory()" class="member-name-link">modModuleDirectory</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">The folder of the adopted project's included module that is the mod, such as <code>mod</code> (ADR-0021); empty
+when the root project is the mod and for generated workspaces.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#modResourceRoot()" class="member-name-link">modResourceRoot</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Where the mod's own game resources live: <code>src/main/resources/</code>, under the mod module when there is one.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AssetReferenceGraph.html" title="class in dev.copperbench.assets">AssetReferenceGraph</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#referenceGraph()" class="member-name-link">referenceGraph</a>()</code></div>
@@ -197,6 +212,25 @@ loadScripts(document, 'script');</script>
 <h3>workspaceRoot</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name">workspaceRoot</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="modModuleDirectory()">
+<h3>modModuleDirectory</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">modModuleDirectory</span>()</div>
+<div class="block">The folder of the adopted project's included module that is the mod, such as <code>mod</code> (ADR-0021); empty
+when the root project is the mod and for generated workspaces.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="modResourceRoot()">
+<h3>modResourceRoot</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">modResourceRoot</span>()</div>
+<div class="block">Where the mod's own game resources live: <code>src/main/resources/</code>, under the mod module when there is one.</div>
 </div>
 </section>
 </li>
