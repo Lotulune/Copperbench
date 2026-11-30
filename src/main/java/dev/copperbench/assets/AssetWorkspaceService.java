@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.copperbench.core.workspace.project.GradleProjectWorkspaceSession;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,11 +24,17 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Read-only asset catalog and reference graph service for a workspace. */
+/**
+ * Read-only asset catalog and reference graph service for a workspace. In an adopted Gradle project whose mod is an
+ * included module (ADR-0021), that module's {@code src/main/resources/assets} and {@code src/main/resources/data} are
+ * asset roots as well as the root project's folders.
+ */
 public final class AssetWorkspaceService {
+	private static final String RESOURCES = "src/main/resources/";
 	private static final List<Path> ASSET_ROOTS = List.of(Path.of("assets"), Path.of("models"),
 			Path.of("resourcepacks"), Path.of("src/main/resources/assets"), Path.of("src/main/assets"),
 			Path.of("src/main/resources/data"), Path.of("src/main/data"));
+	private static final Pattern BBMODEL = Pattern.compile("(?:models/|assets/|src/main/resources/assets/)[a-z0-9_./-]+\\.bbmodel");
 	private static final Set<String> RESOURCE_PREFIXES = Set.of("textures/", "models/", "animations/", "sounds/",
 			"lang/", "blockstates/", "items/", "font/", "shaders/");
 	private static final Set<String> KNOWN_EXTENSIONS = Set.of(".json", ".png", ".jpg", ".jpeg", ".ogg", ".wav",
@@ -35,6 +42,9 @@ public final class AssetWorkspaceService {
 	private static final Pattern URI = Pattern.compile("^[a-z][a-z0-9+.-]*://.*$", Pattern.CASE_INSENSITIVE);
 
 	private final Path root;
+	/** The mod module's folder with a trailing slash, such as {@code mod/}; empty when the root project is the mod. */
+	private final String module;
+	private final List<Path> assetRoots;
 
 	public AssetWorkspaceService(Path workspaceRoot) {
 		Objects.requireNonNull(workspaceRoot, "workspaceRoot");
@@ -45,10 +55,53 @@ public final class AssetWorkspaceService {
 		}
 		if (!Files.isDirectory(root))
 			throw new AssetPathViolationException("Asset workspace is not a directory: " + workspaceRoot);
+		String directory = GradleProjectWorkspaceSession.modModuleDirectory(root);
+		module = directory.isEmpty() ? "" : directory + "/";
+		List<Path> roots = new ArrayList<>(ASSET_ROOTS);
+		if (!module.isEmpty()) {
+			roots.add(Path.of(module + RESOURCES + "assets"));
+			roots.add(Path.of(module + RESOURCES + "data"));
+		}
+		assetRoots = List.copyOf(roots);
 	}
 
 	public Path workspaceRoot() {
 		return root;
+	}
+
+	/**
+	 * The folder of the adopted project's included module that is the mod, such as {@code mod} (ADR-0021); empty
+	 * when the root project is the mod and for generated workspaces.
+	 */
+	public String modModuleDirectory() {
+		return module.isEmpty() ? "" : module.substring(0, module.length() - 1);
+	}
+
+	/** Where the mod's own game resources live: {@code src/main/resources/}, under the mod module when there is one. */
+	public String modResourceRoot() {
+		return module + RESOURCES;
+	}
+
+	/** Folders whose {@code assets/} tree supplies namespaced resources, searched after the referring file's own folder. */
+	List<String> resourceRoots() {
+		return module.isEmpty() ? List.of(RESOURCES, "src/main/", "") : List.of(module + RESOURCES, RESOURCES, "src/main/", "");
+	}
+
+	/** Whether a normalized workspace-relative path is inside an asset root, so the asset tools may index, import or move it. */
+	boolean isKnownAssetPath(String relative) {
+		return relative.startsWith("assets/") || relative.startsWith("models/")
+				|| relative.startsWith("resourcepacks/") || relative.startsWith("src/main/resources/assets/")
+				|| relative.startsWith("src/main/assets/") || relative.equals("pack.mcmeta")
+				|| relative.equals("pack.png") || relative.equals("src/main/pack.mcmeta")
+				|| relative.equals("src/main/pack.png") || isDataAsset(relative)
+				|| !module.isEmpty() && (relative.startsWith(module + RESOURCES + "assets/")
+						|| relative.startsWith(module + RESOURCES + "data/") && relative.toLowerCase(Locale.ROOT).endsWith(".nbt"));
+	}
+
+	/** Whether a Blockbench project may be kept at this path: under {@code models/}, {@code assets/} or a resources assets folder. */
+	boolean isBbmodelPath(String relative) {
+		String path = !module.isEmpty() && relative.startsWith(module + RESOURCES + "assets/") ? relative.substring(module.length()) : relative;
+		return BBMODEL.matcher(path).matches();
 	}
 
 	/** Lists supported files from known asset roots in deterministic workspace-relative path order. */
@@ -58,7 +111,7 @@ public final class AssetWorkspaceService {
 			Files.walkFileTree(root, new SimpleFileVisitor<>() {
 				@Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
 					Path relative = root.relativize(directory);
-					return directory.equals(root) || ASSET_ROOTS.stream().anyMatch(assetRoot ->
+					return directory.equals(root) || assetRoots.stream().anyMatch(assetRoot ->
 							assetRoot.startsWith(relative) || relative.startsWith(assetRoot))
 							? FileVisitResult.CONTINUE : FileVisitResult.SKIP_SUBTREE;
 				}
@@ -74,15 +127,13 @@ public final class AssetWorkspaceService {
 	}
 
 	private boolean isAssetPath(Path path) {
-		String relative = root.relativize(path).toString().replace('\\', '/');
-		return relative.startsWith("assets/") || relative.startsWith("models/")
-				|| relative.startsWith("resourcepacks/") || relative.startsWith("src/main/resources/assets/")
-				|| relative.startsWith("src/main/assets/") || relative.equals("pack.mcmeta")
-				|| relative.equals("pack.png") || relative.equals("src/main/pack.mcmeta")
-				|| relative.equals("src/main/pack.png") || isDataAsset(relative);
+		return isKnownAssetPath(root.relativize(path).toString().replace('\\', '/'));
 	}
 
-	/** Structure templates are the binary data files that have no editor of their own; data JSON stays source. */
+	/**
+	 * Structure templates are the binary data files that have no editor of their own; data JSON stays source.
+	 * This covers the root folders; {@link #isKnownAssetPath} adds the mod module's.
+	 */
 	static boolean isDataAsset(String relative) {
 		return (relative.startsWith("src/main/resources/data/") || relative.startsWith("src/main/data/"))
 				&& relative.toLowerCase(Locale.ROOT).endsWith(".nbt");
@@ -148,7 +199,7 @@ public final class AssetWorkspaceService {
 	public AssetReferenceGraph referenceGraph() {
 		LocalResourceIndex externalResources = LocalResourceIndex.discover(root);
 		List<AssetDescriptor> assets = list();
-		MinecraftModelResolver modelResolver = new MinecraftModelResolver(root, externalResources, assets);
+		MinecraftModelResolver modelResolver = new MinecraftModelResolver(this, externalResources, assets);
 		Map<String, JsonObject> models = new HashMap<>();
 		Map<String, AssetDescriptor> byPath = new HashMap<>();
 		for (AssetDescriptor asset : assets)

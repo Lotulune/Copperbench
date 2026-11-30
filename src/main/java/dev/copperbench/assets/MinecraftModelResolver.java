@@ -19,19 +19,21 @@ final class MinecraftModelResolver {
     record Inspection(JsonObject model, List<Issue> issues) {}
 
     private final Path root;
+    private final List<String> resourceRoots;
     private final LocalResourceIndex external;
     private final Map<String, AssetDescriptor> assets;
     private final Map<String, JsonObject> proposedModels;
     private final Set<String> proposedTextures;
     private final Map<String, Resource> lookups = new HashMap<>();
 
-    MinecraftModelResolver(Path root, LocalResourceIndex external, List<AssetDescriptor> assets) {
-        this(root, external, assets, Map.of(), Set.of());
+    MinecraftModelResolver(AssetWorkspaceService workspace, LocalResourceIndex external, List<AssetDescriptor> assets) {
+        this(workspace, external, assets, Map.of(), Set.of());
     }
 
-    MinecraftModelResolver(Path root, LocalResourceIndex external, List<AssetDescriptor> assets,
+    MinecraftModelResolver(AssetWorkspaceService workspace, LocalResourceIndex external, List<AssetDescriptor> assets,
                            Map<String, JsonObject> proposedModels, Set<String> proposedTextures) {
-        this.root = root;
+        this.root = workspace.workspaceRoot();
+        this.resourceRoots = workspace.resourceRoots();
         this.external = external;
         this.assets = new HashMap<>();
         assets.forEach(asset -> this.assets.put(asset.relativePath(), asset));
@@ -71,7 +73,9 @@ final class MinecraftModelResolver {
         String relative = "assets/" + namespace + "/" + kind + "/" + path + (kind.equals("models") ? ".json" : ".png");
         if (external.unavailableDependencyContext() != null)
             return new Resource("unverified", external.unavailableDependencyContext(), null, relative, null, null);
-        LinkedHashSet<String> prefixes = new LinkedHashSet<>(List.of(resourceRoot(sourcePath), "src/main/resources/", "src/main/", ""));
+        LinkedHashSet<String> prefixes = new LinkedHashSet<>();
+        prefixes.add(resourceRoot(sourcePath));
+        prefixes.addAll(resourceRoots);
         boolean inWorkspace = prefixes.stream().anyMatch(prefix -> assets.containsKey(prefix + relative))
                 || (kind.equals("models") && proposedModels.containsKey(id)) || (kind.equals("textures") && proposedTextures.contains(id));
         if (inWorkspace && external.workspaceOverlap(relative))
