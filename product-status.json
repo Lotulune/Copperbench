@@ -53,7 +53,7 @@
         "documentation": {
           "status": "pending"
         },
-        "installedPackageAcceptance": "pending; a locally built portable package of the release source is checked before tagging",
+        "installedPackageAcceptance": "pending for published packages; a locally built portable package of the release source passed adopted-project, data pack and desktop checks before tagging",
         "fullGameplayAcceptance": "not-repeated; the only generated gameplay change is that blocks created through Core drop themselves by default, and new data pack and adopted-project paths were checked in GameTest hosts and from source, not by a player in a client",
         "nativeUiEvidence": "docs/testing/maintenance-release-0.1.21.md"
       }

@@ -17,7 +17,30 @@ On the release-preparation source, UI-Core contracts and `verify-product-status`
 
 ## Local package check
 
-PENDING
+Before tagging, `exportWindowsZip` was built locally from the release-preparation commit `493c78b16`. The resulting `Copperbench 0.1.21 Windows 64bit.zip` has SHA-256 `302c089b…94809`. It was extracted and started through its own `copperbench.exe` with these settings:
+
+- an isolated `COPPERBENCH_HOME`;
+- the warm product Gradle user home;
+- for the desktop data pack step, an isolated `user.home`, so that no workspace was written to the real `MCreatorWorkspaces` folder.
+
+| Check | How | Result |
+| --- | --- | --- |
+| Adopted project with a mod dependency | Python SDK with the packaged `copperbench.exe` on a copy of the Cloth Config project: brief, build, GameTest preparation, two acceptance cases with `hostMods`, verified export | passed. Cloth Config was downloaded into the isolated cache, and its recorded SHA-256 matches the module metadata. |
+| Adopted project whose mod is a module | The same steps on a copy of the `lib` + `mod` project | passed. The brief was `ready` with module `:mod`, and the build ran as `:mod:build`. |
+| Desktop start page | Packaged app, first run | The title and footer show 0.1.21. After the mirror prompt and tour, the start page shows "打开文件夹". |
+| Desktop adopted project | The module project folder passed as a launch argument | The project window shows target, mod ID and mod module `:mod`. Its Build succeeded (`:mod:build`), and one click on the title-bar close exited the app normally. |
+| Desktop data pack | New workspace → 数据包 (`datapack-1.21.1`) → professional workbench | The workspace was created and its Build succeeded. The new-element dialog lists exactly the 10 data pack types. |
+
+Screenshots and logs are kept locally under `output/minecraft-validation/release-0.1.21-package/`, which is not committed.
+
+Found and not changed in this release: simple creation in a new data pack workspace still suggests mod ideas (a glowing ore, a sword). The element dialog offers only data pack types.
+
+Not covered by the package check:
+
+- the ZIP import of a data pack from the desktop, which needs the native file picker;
+- installer EXE and MSIX installation and upgrade;
+- Linux packages;
+- gameplay in a client.
 
 ## Package and publication boundary
 
