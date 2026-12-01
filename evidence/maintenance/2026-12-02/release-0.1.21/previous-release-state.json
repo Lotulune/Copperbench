@@ -1,0 +1,44 @@
+{
+  "recordedAt": "2026-12-02",
+  "sourceCommit": "8b21f7b7eaa64956977bcb04def9455cdd7bf058",
+  "product": {
+    "id": "dev.copperbench.studio",
+    "name": "Copperbench",
+    "version": "0.1.20",
+    "stage": 17,
+    "channel": "stable",
+    "targetPlatforms": [
+      "windows-11-x64",
+      "ubuntu-24.04-x86_64"
+    ],
+    "license": "GPL-3.0-only",
+    "additionalTerms": "LICENSE-ADDITIONAL-TERMS.md",
+    "betaEligible": true
+  },
+  "stableRelease": {
+    "tag": "v0.1.20",
+    "linuxTag": "v0.1.19-linux-stable",
+    "status": "ready",
+    "linuxStatus": "public-stable",
+    "decision": "approved",
+    "decisionDate": "2026-11-11",
+    "scope": "Prepare Windows and Linux 0.1.20 with the refined new-workspace view, settings switches, narrower dialogs, restored controls in views embedded in simple creation, composer menus that open below when there is no room above, and the repository reductions merged after 0.1.19. Public downloads remain 0.1.19 until each platform is verified and published.",
+    "sourcePolicy": "Signed latest-main tags, protected build/promotion workflows, source provenance and exact asset hashes remain required. Historical gates keep their original source and binary scope.",
+    "developmentEvidence": "docs/testing/maintenance-release-0.1.20.md",
+    "integrationReport": "docs/testing/maintenance-release-0.1.20.md",
+    "previousReleaseState": "evidence/maintenance/2026-11-11/release-0.1.20/previous-release-state.json",
+    "sourceVerification": {
+      "requiredCi": {
+        "status": "pending"
+      },
+      "documentation": {
+        "status": "pending"
+      },
+      "installedPackageAcceptance": "pending; source browser regressions of the release source passed",
+      "fullGameplayAcceptance": "not-repeated; this release changes the desktop interface and no Minecraft gameplay code",
+      "nativeUiEvidence": "docs/testing/maintenance-release-0.1.20.md"
+    }
+  },
+  "publicWindowsTag": "v0.1.20",
+  "publicLinuxTag": "v0.1.20-linux-stable"
+}
