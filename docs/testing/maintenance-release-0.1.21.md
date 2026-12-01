@@ -33,7 +33,7 @@ Before tagging, `exportWindowsZip` was built locally from the release-preparatio
 
 Screenshots and logs are kept locally under `output/minecraft-validation/release-0.1.21-package/`, which is not committed.
 
-Found and not changed in this release: simple creation in a new data pack workspace still suggests mod ideas (a glowing ore, a sword). The element dialog offers only data pack types.
+The check found that simple creation in the new data pack workspace suggested mod ideas (a glowing ore, a sword). The starter ideas now follow the workspace kind: recipes and loot for data packs, and textures and colors for resource packs. This is covered by `simple-creation-defaults.test.mjs` and the Playwright spec `data-pack-simple-creation.spec.ts`, which uses a new `data-pack` mock scenario. The fix was made after the package was built, so the package check above did not cover it.
 
 Not covered by the package check:
 
