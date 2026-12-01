@@ -13,19 +13,19 @@
 | **预览与协商边界** | 26.3 需显式预览；editor schema 1.1、字段发现、doctor、生成预检和版本复制仍按各自合同与授权范围使用 | [编辑器](ai/editor-schema.md) · [版本复制](ai/version-copy-upgrade.md) · [Agent](ai/getting-started.md) |
 | **包级验收边界** | 最终包安装／升级／卸载、GNOME Wayland/Xorg、Blockbench 往返、偏好迁移、玩家玩法和同世界重开按各包记录确认；旧性能和缓存结论保留原范围 | [平台验证范围](releases/current.md) |
 
-## 0.1.20 发布快照
+## 0.1.21 发布快照
 
-Windows 与 Linux **0.1.20** 已公开，下载链接与核验见[当前下载](releases/current.md)。两平台二进制源码为 `5e1ab97f0a10ebf2792e2622ad0d563f8b4ffc29`；Linux 签名发布标签指向 `bfb0375420965f133a10c66d5f002bfd4938ad07`。
+Windows 与 Linux **0.1.21** 已公开，下载链接与核验见[当前下载](releases/current.md)。两平台二进制源码为 `18fa33ee559e92eb956b5a5d6cb2e7a033af2aa0`；Linux 签名发布标签指向 `c577abbfaaa2bb4ca0a2043cb21f283fcac617a0`。
 
 | 层次 | 范围 | 入口与证据 |
 | --- | --- | --- |
-| **0.1.20 更新** | 新建工作区、设置与对话框打磨，简洁创作内嵌视图按钮修复，Agent 选项菜单向下展开 | [Windows 变更](releases/v0.1.20.md) · [Linux 变更](releases/v0.1.20-linux.md) |
-| **发布验证** | Windows 公开资产与更新组件核验；Linux 候选、独立消费者、签名授权及完整草稿比对 | [Windows 记录](testing/maintenance-release-0.1.20.md) · [Linux 记录](testing/linux-publication-0.1.20.md) |
-| **验证范围** | 源码浏览器回归、发布校验和云端安装验收分别记录，改动的产品界面未在原生 JCEF 窗口中复查；完整桌面与玩家认证未扩展，Linux `formalSupportClaim=false` | [包级验收](testing/installed-release-0.1.20.md) · [Linux 固定授权](testing/maintenance-linux-0.1.20.md) |
+| **0.1.21 更新** | 数据包工作区、打开已有 Gradle 工程、资产删除与声音、默认原生 Agent 路线及修复 | [Windows 变更](releases/v0.1.21.md) · [Linux 变更](releases/v0.1.21-linux.md) |
+| **发布验证** | Windows 公开资产与更新组件核验；Linux 候选、独立消费者、签名授权及完整草稿比对 | [Windows 记录](testing/maintenance-release-0.1.21.md) · [Linux 记录](testing/linux-publication-0.1.21.md) |
+| **验证范围** | 本地构建的便携包在发布前验收接管工程与数据包，发布校验和云端安装验收分别记录；数据包加载与接管工程验收在 GameTest 宿主中完成，未由玩家在客户端中游玩；完整桌面与玩家认证未扩展，Linux `formalSupportClaim=false` | [包级验收](testing/installed-release-0.1.21.md) · [Linux 固定授权](testing/maintenance-linux-0.1.21.md) |
 
 ## 支持范围
 
-桌面目标：Windows 11 x64、Ubuntu 24.04 LTS x86_64（GNOME Wayland／Xorg）。公开支持的 Java 生成器：Fabric 和 NeoForge，覆盖 **26.2、26.1.2、1.21.1、1.20.1**；另有需显式启用的 **26.3 预览**和独立的 `resourcepack-1.21.1`。当前源码还可新建独立[数据包](user/README.md#数据包)工作区（`datapack-26.1.x`、`datapack-1.21.1`、`datapack-1.20.1`），尚未随安装包发布，26.2 与 26.3 没有数据包生成器。当前源码还能[打开不是由 Copperbench 创建的 Fabric／NeoForge Gradle 工程](user/README.md#打开已有的-gradle-工程)（模组是根工程或其中一个模块），目标须是上述正式轨道（不含 26.3 预览），同样尚未随安装包发布。每个工作区只有一个活动生成器，实际安装项查新建工作区列表或 `list_new_workspace_generators`，当前环境查 `get_workspace_environment`，矩阵查 `get_version_tracks`。
+桌面目标：Windows 11 x64、Ubuntu 24.04 LTS x86_64（GNOME Wayland／Xorg）。公开支持的 Java 生成器：Fabric 和 NeoForge，覆盖 **26.2、26.1.2、1.21.1、1.20.1**；另有需显式启用的 **26.3 预览**和独立的 `resourcepack-1.21.1`。0.1.21 起还可新建独立[数据包](user/README.md#数据包)工作区（`datapack-26.1.x`、`datapack-1.21.1`、`datapack-1.20.1`），26.2 与 26.3 没有数据包生成器。0.1.21 起还能[打开不是由 Copperbench 创建的 Fabric／NeoForge Gradle 工程](user/README.md#打开已有的-gradle-工程)（模组是根工程或其中一个模块），目标须是上述正式轨道（不含 26.3 预览）。每个工作区只有一个活动生成器，实际安装项查新建工作区列表或 `list_new_workspace_generators`，当前环境查 `get_workspace_environment`，矩阵查 `get_version_tracks`。
 
 “支持轨道”表示该轨道已有相应生成、构建或运行记录，不表示所有元素组合、所有玩法或每个新安装包都重新验收过。完整历史保留在[测试索引](testing/README.md)，不随源码新增自动升级为当前产物证据。
 
