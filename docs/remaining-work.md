@@ -4,7 +4,7 @@ Published versions and package-specific verification are maintained in [current 
 
 ## 下一阶段：方向调整
 
-依据与取舍见 [ADR-0019](adr/0019-agent-harness-and-asset-workbench.md)（提议中）。按顺序做，前一组没有结论时不展开后一组。
+依据与取舍见 [ADR-0019](adr/0019-agent-harness-and-asset-workbench.md)（2026-12-02 采纳）。按顺序做，前一组没有结论时不展开后一组。
 
 **先做：让默认路径符合新定位**
 
@@ -28,7 +28,7 @@ Published versions and package-specific verification are maintained in [current 
 **再次：范围与流程**
 
 11. 为“接管现有 Fabric/NeoForge Gradle 工程”写范围决定：哪些能力不依赖 `.mcreator`，元数据放在哪里。进展：[ADR-0020](adr/0020-adopt-existing-gradle-projects.md) 按源码列出不依赖 `.mcreator` 的能力，第一阶段只接管单模块 Fabric/NeoForge 工程、元数据放在 `.copperbench/workspace.json`、不改写构建脚本；四个选择已于 2026-11-24 按建议确认（`.gitignore` 询问、默认用产品 Gradle 用户目录、先支持单模块、打开入口接受文件夹），全文随 #184 采纳。四步实现已完成：识别工程，经 Core 打开，浏览与编辑源码、资产和本地历史；构建、运行、GameTest 验收与已验证导出；`headless … api`、`serve`、`doctor`，Python SDK、MCP 与内置对话的原生路线；桌面「打开文件夹」、只保留适用视图的工作台、`.gitignore` 询问和 Gradle 用户目录选择。对照实验裸组的 Fabric 1.21.1 工程已原样完成构建与验收，构建脚本未改动。2026-11-27 的 Agent 对比中，接管路线与 `.mcreator` 路线评分相同（13/13）、验证深度相同，上下文少 18%、工具调用约为三分之一、时长约为 55%（每格一次运行，见 ADR-0020）。第二阶段按 [ADR-0021](adr/0021-adopted-projects-dependencies-and-modules.md) 实施（2026-11-29 确认）：验收宿主带上 `copperbench-tests.json` 中显式列出的模组依赖，支持只有一个加载器模块的多模块工程；多加载器工程暂不做。进展：`hostMods` 已实现，一个依赖 Cloth Config 的 Fabric 1.21.1 工程原样构建并通过验收；模组是某个模块的多模块工程已支持，一个带辅助库模块的工程原样构建、验收并导出。2026-11-29 的 Agent 对比中，带 Cloth Config 依赖的同一任务上，接管路线与裸 Gradle 的独立评分同为满分，上下文几乎相同，工具调用 7 次对 18 次，并多做了 5 个带依赖的运行时 GameTest（每格一次运行，见 ADR-0021）。资产工具也已识别模组模块的资源目录：资产页、`import_asset`、移动与删除、引用图、模型预览和 Blockbench 导入都把该模块的 `src/main/resources/assets` 与 `data` 下的结构模板当作资产根，其他模块与构建输出仍被拒绝（见 ADR-0021“已知限制”）。
-12. 修订[发布流程](build/release-process.md)：不改变已发布产物的改动不走发布授权；入库证据限于发布绑定所需。进展：[发布流程](build/release-process.md)已加入改动分级、按需发布和入库证据规则，[贡献指南](../CONTRIBUTING.md)同步；随 ADR-0019 一起待项目所有者确认。
+12. 已完成：修订[发布流程](build/release-process.md)：不改变已发布产物的改动不走发布授权；入库证据限于发布绑定所需。[发布流程](build/release-process.md)已加入改动分级、按需发布和入库证据规则，[贡献指南](../CONTRIBUTING.md)同步；2026-12-02 随 ADR-0019 一起由项目所有者确认。
 
 **停止投入**：扩充结构化元素类型和字段覆盖；以结构化元素覆盖率作为新版本轨道的发布条件。
 
