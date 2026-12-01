@@ -1,0 +1,12 @@
+{
+  "candidate-run.json": "d6609b0a117f8c41677e31bf80c918ab7dcf3836ff58c9ee98d14915c7aaedf7",
+  "LINUX-CANDIDATE-METADATA.json": "b06d4ec9f5281f9400ee22397e3989589ea936d3b10c2079a8abf0924362de68",
+  "linux-candidate-manifest.json": "70dd1eb2be73bec6367b008e904ae5d22a1ad6f5cd8a63a1c79d324e7ab76eee",
+  "result.json": "f25a07ded11f1ebaba638b8a42551e2e0eb4ad4019516197459cba30652b5198",
+  "archive-entry-verification.json": "d080dd1408879cc0db73b94bd1dd3d4cc46e1b38195f9626a9a638effd1a969a",
+  "candidate-jobs.json": "7f363ad2278ad5e129e53ac600d64d837cc6f13938423493db99068b782d6e4d",
+  "linux-candidate-sha256.txt": "f939c3e999ca2405efa2726cd6e1baaccd237e3ccf8c0199b22439f56dca4fe8",
+  "provenance/verification.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "provenance/verified-bundle.json": "2b40c88cd848c985cf24fe8651c071f2a61d7c448167712df33b523235d57ea9",
+  "provenance/provenance-verification.json": "9472260d8ddd1cf399c6e176bc9d718f9e4ff41b388bfaa4d71c6843b5585ba0"
+}
