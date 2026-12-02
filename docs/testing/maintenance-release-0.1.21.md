@@ -1,10 +1,50 @@
-# Windows and Linux 0.1.21 release preparation
+# Windows 0.1.21 publication
+
+[Windows v0.1.21](https://github.com/Lotulune/Copperbench/releases/tag/v0.1.21) was published at **2026-12-01T18:51:26Z**. It was built from signed source `18fa33ee559e92eb956b5a5d6cb2e7a033af2aa0`, the merge of the release preparation in [PR #197](https://github.com/Lotulune/Copperbench/pull/197). [Main regression](https://github.com/Lotulune/Copperbench/actions/runs/46710986840) passed on that source.
+
+## Public package verification
+
+The [Windows release workflow](https://github.com/Lotulune/Copperbench/actions/runs/46714298789) ran these checks before publication, and they passed:
+
+- release tests and Javadoc;
+- packaging and installer branding;
+- SBOM and provenance;
+- payload and draft checks.
+
+Its production deployment was approved on the repository owner's instruction.
+
+The [independent public verifier](https://github.com/Lotulune/Copperbench/actions/runs/46725697495) did the following:
+
+- downloaded and hashed all 15 public assets;
+- checked the checksums, the API digests and the exact source and run provenance;
+- inspected the packaged version, the source documents, the UI dependency license notices and the template and class markers.
+
+Its 11 evidence files were hashed again locally, and the 14 entries of `SHA256SUMS.txt` match the release API digests.
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| [Copperbench.0.1.21.Windows.64bit.exe](https://github.com/Lotulune/Copperbench/releases/download/v0.1.21/Copperbench.0.1.21.Windows.64bit.exe) | 503311557 | `931c5f6424a4711ba92df616363719fd34e4ab1bcf302b42d93c7a24f0fdafa8` |
+| [Copperbench.0.1.21.Windows.64bit.zip](https://github.com/Lotulune/Copperbench/releases/download/v0.1.21/Copperbench.0.1.21.Windows.64bit.zip) | 606469655 | `ed8a8831922ecd41533a7a2eb05dff0a807b4069ad71fd0701b7d81b6eaf9d78` |
+| [Copperbench.0.1.21.Windows.64bit.msix](https://github.com/Lotulune/Copperbench/releases/download/v0.1.21/Copperbench.0.1.21.Windows.64bit.msix) | 626929686 | `b3b083a9a740fba2e76ab58f02c97eccafcdd48024edf22183edd1963262f14e` |
+
+Installation, upgrade, user-file retention and removal results are recorded separately in [public-package acceptance](installed-release-0.1.21.md).
+
+The local package check below used a portable package built from the release-preparation commit. It is not the published bytes. The data pack starter-idea fix landed after that package was built.
+
+Some things are not inferred from cloud automation:
+
+- Windows packages remain Authenticode unsigned.
+- MSIX installation, UAC and full Windows 11 desktop or player acceptance are not established by these checks.
+
+[Linux publication](linux-publication-0.1.21.md) and [current downloads](../releases/current.md) cover the other platform and the public entry points. Tagged and shipped documentation keeps its build-time preparation text; this record does not change released bytes.
+
+## Release preparation
 
 On 2026-12-02 the project owner accepted ADR-0019, chose the version number 0.1.21 and asked for a release that ships the work merged after 0.1.20. Fourteen pull requests were merged into `main` between 0.1.20 and this preparation: [#177](https://github.com/Lotulune/Copperbench/pull/177), [#178](https://github.com/Lotulune/Copperbench/pull/178), [#181](https://github.com/Lotulune/Copperbench/pull/181), [#183](https://github.com/Lotulune/Copperbench/pull/183), [#184](https://github.com/Lotulune/Copperbench/pull/184), [#187](https://github.com/Lotulune/Copperbench/pull/187) to [#193](https://github.com/Lotulune/Copperbench/pull/193), [#195](https://github.com/Lotulune/Copperbench/pull/195) and [#196](https://github.com/Lotulune/Copperbench/pull/196). Each passed the required `main` checks on its merged head.
 
 User-visible changes are listed in the [Windows release notes](../releases/v0.1.21.md): data pack workspaces, adopted Fabric and NeoForge Gradle projects, asset deletion with texture use, structures and sounds, the native-code Agent route as the default, and fixes. Product identity, first-party release fixtures, About/help and the UI handshake advance to 0.1.21 together.
 
-## Source verification
+### Source verification
 
 The feature pull requests recorded their own checks; they are not repeated here. Highlights:
 
@@ -15,7 +55,7 @@ The feature pull requests recorded their own checks; they are not repeated here.
 
 On the release-preparation source, UI-Core contracts and `verify-product-status` passed locally.
 
-## Local package check
+### Local package check
 
 Before tagging, `exportWindowsZip` was built locally from the release-preparation commit `493c78b16`. The resulting `Copperbench 0.1.21 Windows 64bit.zip` has SHA-256 `302c089b…94809`. It was extracted and started through its own `copperbench.exe` with these settings:
 
@@ -42,8 +82,8 @@ Not covered by the package check:
 - Linux packages;
 - gameplay in a client.
 
-## Package and publication boundary
+### Package and publication boundary
 
-Official 0.1.21 packages are not published at this source snapshot. Public downloads stay at 0.1.20 until two things happen: the signed Windows latest-main build passes, and the frozen Linux producer, consumer and promotion pass. Package metadata, checksums, provenance and post-publication receipts will identify the actual bytes. The local package check above used a package built from this source; it is not the published bytes.
+This section records the source state before packaging; the publication sections above identify the actual bytes.
 
 Existing workspace formats are unchanged; data packs and adopted projects are new workspace kinds. The only change to generated gameplay code is the default drop of blocks created through Core. Data pack loading and adopted-project acceptance ran in GameTest hosts, not as player-controlled gameplay in a client. Full installer upgrades, Linux GNOME/Wayland certification and player-controlled gameplay were not repeated. Linux retains `formalSupportClaim=false`; historical support records keep their original scope.
