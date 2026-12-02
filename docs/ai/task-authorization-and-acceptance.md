@@ -60,6 +60,27 @@ await client.prepareGameTests(currentRevision);
 
 **授权是补充批准机制。** 它不会替换 MCP 认证、提升 Read Only 连接或取消 revision 检查，也不会开放外部发布、凭据导出和 Java 插件启用。原本由 Workspace 连接允许的基础编辑/构建权限仍然存在；撤销任务授权不会撤销该连接令牌。到期和撤销阻止后续使用此授权的请求，已启动任务需通过任务面板或 `cancel_task` 取消。目录检查约束 Copperbench 操作，Gradle 脚本仍以当前系统用户执行，并非操作系统沙箱。
 
+## 测试机与 CI：无人值守创建工作区
+
+任务授权最长 24 小时，签发时要本机确认一次。定期无人值守运行的测试机或 CI（例如每周试用）可以改为长期允许在某个目录下创建工作区：
+
+```powershell
+.\copperbench.exe bootstrap allow-unattended-create --root "D:\CopperbenchTrials" --label "每周试用"
+```
+
+之后在该目录（含子目录）中执行 `bootstrap create-workspace`，不需要 `--task-authorization`，也不弹窗；成功结果的 `data.approval.source` 为 `unattended_create`，并记录目录、标签和策略文件位置。要导入的数据包 ZIP 也必须在允许的目录中。
+
+这项设置放宽了确认要求：能在这台机器上运行 Copperbench 的任何进程，包括 agent，都可以在允许的目录中创建工作区，也可以运行同一命令添加目录。因此只在测试机或 CI 上使用，不要在日常开发机上添加个人目录。它只覆盖创建工作区；修改、构建、测试和运行客户端仍按原来的方式授权。不能允许整个磁盘。
+
+策略保存在用户配置目录 `task-authorizations/unattended-create.json`，用同一把私钥签名；手工改动该文件后签名失效，所有目录都不再生效，需要删除该文件后重新添加。查看和撤销：
+
+```powershell
+.\copperbench.exe bootstrap list-unattended-create
+.\copperbench.exe bootstrap revoke-unattended-create --root "D:\CopperbenchTrials"
+```
+
+未允许的目录仍返回 `USER_APPROVAL_REQUIRED`，`denial.unattendedCreate` 说明原因（未配置、目录不在范围内或策略无效）。MCP 的 `create_workspace` 不读取这项设置。
+
 ## 从模板到玩法验收
 
 1. MCP 调用 `prepare_game_tests({expectedRevision, taskAuthorizationId})`，或执行 `headless ... prepare-game-tests`。
