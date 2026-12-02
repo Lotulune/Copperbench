@@ -92,7 +92,10 @@ localizationkeys:
   - key: item.@modid.@registryname.desc
     mapto: musicDiscDescription
     condition: isMusicDisc
+  - key: item.@modid.@registryname.patterns
+    mapto: getPatternDescription()
+    condition: hasBannerPatterns()
   - fromlist: data.getFixedSpecialInformation()
     key: item.@modid.@registryname.description_@item_index
 
-field_exclusions: [isPiglinCurrency]
+field_exclusions: [isPiglinCurrency, guiTexture]

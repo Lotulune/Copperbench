@@ -47,7 +47,7 @@ package ${package}.client.renderer.item;
 	public ${name}ItemRenderer(BlockEntityRenderDispatcher blockEntityRenderDispatcher, EntityModelSet entityModelSet) {
 		super(blockEntityRenderDispatcher, entityModelSet);
 		this.entityModelSet = entityModelSet;
-		this.transformSource = new ItemStack(${JavaModName}Items.${REGISTRYNAME}.get());
+		this.transformSource = new ItemStack(${JavaModName}Items.${REGISTRYNAME});
 
 		this.start = System.currentTimeMillis();
 
@@ -86,7 +86,7 @@ package ${package}.client.renderer.item;
 		if (model == null) return;
 
 		poseStack.pushPose();
-		Minecraft.getInstance().getItemRenderer().getModel(this.transformSource, null, null, 0).applyTransform(displayContext, poseStack, isLeftHand(displayContext));
+		Minecraft.getInstance().getItemRenderer().getModel(this.transformSource, null, null, 0).getTransforms().getTransform(displayContext).apply(isLeftHand(displayContext), poseStack);
 		poseStack.translate(0.5, isInventory(displayContext) ? 1.5 : 2, 0.5);
 		poseStack.scale(1, -1, displayContext == ItemDisplayContext.GUI ? -1 : 1);
 		VertexConsumer vertexConsumer = ItemRenderer.getFoilBufferDirect(bufferSource, model.renderType(texture), false, itemstack.hasFoil());

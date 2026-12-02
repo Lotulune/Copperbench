@@ -278,7 +278,7 @@ public void onDroppedByPlayer(ItemStack itemstack, Player entity) {
 <#-- Block-related triggers -->
 <#macro onDestroyedByExplosion procedure="">
 <#if hasProcedure(procedure)>
-@Override public void wasExploded(ServerLevel world, BlockPos pos, Explosion e) {
+@Override public void wasExploded(Level world, BlockPos pos, Explosion e) {
 	super.wasExploded(world, pos, e);
 	<@procedureCode procedure, {
 		"x": "pos.getX()",

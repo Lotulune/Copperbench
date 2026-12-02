@@ -505,8 +505,8 @@ global_templates:
   - template: elementinits/woodtypes.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameWoodTypes.java"
     condition: "${w.getGElementsOfType('block')?filter(e -> e.isSign())?size != 0}"
-  - template: mixin/enchantmentmenu_mixin.java.ftl
-    name: "@SRCROOT/@BASEPACKAGEPATH/mixin/EnchantmentMenuMixin.java"
+  - template: mixin/enchantingtableblock_mixin.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/mixin/EnchantingTableBlockMixin.java"
     condition: "${w.getGElementsOfType('block')?filter(e -> e.enchantPowerBonus gt 0)?size gt 0}"
 
 list_templates:

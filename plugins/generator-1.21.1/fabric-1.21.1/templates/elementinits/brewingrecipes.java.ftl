@@ -30,7 +30,7 @@ package ${package}.init;
 public class ${JavaModName}BrewingRecipes {
 
 	public static void load() {
-		FabricPotionBrewingBuilder.BUILD.register((builder) -> {
+		FabricBrewingRecipeRegistryBuilder.BUILD.register((builder) -> {
 			<#-- Fabric allows only potions as input and output -->
 			<#list brewingRecipes as recipe>
 				<#if recipe.brewingInputStack?starts_with("POTION:") && recipe.brewingReturnStack?starts_with("POTION:")>
