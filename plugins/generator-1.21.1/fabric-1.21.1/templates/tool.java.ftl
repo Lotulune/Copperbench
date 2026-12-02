@@ -83,10 +83,10 @@ public class ${name}Item extends ${data.toolType?replace("Spade", "Shovel")?repl
 			<#if data.immuneToFire>
 			.fireResistant()
 			</#if>
-			<#if data.toolType == "MultiTool" || data.attributeModifiers?size gt 0>
+			<#-- Vanilla 1.21.1 only has SwordItem.createAttributes(Tier, int, float); NeoForge adds the float
+			     overload. Swords build the same main-hand modifiers directly so fractional damage compiles and is kept. -->
+			<#if data.toolType == "MultiTool" || data.toolType == "Sword" || data.attributeModifiers?size gt 0>
 			.attributes(<@itemAttributeModifiers (data.toolType != "Shield" && data.toolType != "Shears")/>)
-			<#elseif data.toolType == "Sword">
-			.attributes(SwordItem.createAttributes(TOOL_TIER, ${data.damageVsEntity - 1}f, ${data.attackSpeed - 4}f))
 			<#elseif data.toolType == "Pickaxe" || data.toolType == "Axe" || data.toolType == "Spade" || data.toolType == "Hoe">
 			.attributes(DiggerItem.createAttributes(TOOL_TIER, ${data.damageVsEntity - 1}f, ${data.attackSpeed - 4}f))
 			</#if>

@@ -360,34 +360,6 @@ public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1
 	}
 	</#if>
 
-	<#list data.customProperties.entrySet() as property>
-		<#assign propClassName = StringUtils.snakeToCamel(property.getKey())>
-		public record ${propClassName}Property() implements RangeSelectItemModelProperty {
-			public static final MapCodec<${propClassName}Property> MAP_CODEC = MapCodec.unit(new ${propClassName}Property());
-
-			@Override
-			public float get(ItemStack itemStackToRender, @Nullable ClientLevel clientWorld, @Nullable ItemOwner owner, int seed) {
-				<#if hasProcedure(property.getValue())>
-				return (float) <@procedureCode property.getValue(), {
-					"x": "owner != null ? owner.position().x() : 0",
-					"y": "owner != null ? owner.position().y() : 0",
-					"z": "owner != null ? owner.position().z() : 0",
-					"world": "owner != null ? owner.level() : clientWorld",
-					"entity": "owner != null ? owner.asLivingEntity() : null",
-					"itemstack": "itemStackToRender"
-				}, false/>;
-				<#else>
-				return 0;
-				</#if>
-			}
-
-			@Override
-			public MapCodec<${propClassName}Property> type() {
-				return MAP_CODEC;
-			}
-		}
-	</#list>
-
 }
 
 <#macro arrowShootCode>

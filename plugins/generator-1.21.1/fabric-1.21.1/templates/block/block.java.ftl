@@ -209,8 +209,7 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 			.isViewBlocking((bs, br, bp) -> false)
 		</#if>
 		<#if var_extends_class! == "WallSignBlock" || var_extends_class! == "WallHangingSignBlock">
-			.overrideLootTable(${JavaModName}Blocks.${REGISTRYNAME}.getLootTable())
-			.overrideDescription(${JavaModName}Blocks.${REGISTRYNAME}.getDescriptionId())
+			.dropsLike(${JavaModName}Blocks.${REGISTRYNAME})
 		</#if>
 	</#macro>
 
@@ -218,11 +217,6 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 		<#if data.blockBase?has_content>
 			<#if data.blockBase == "Stairs">
 				super(Blocks.AIR.defaultBlockState(), <@blockProperties/>);
-			<#elseif data.blockBase == "Leaves">
-				super(${data.leavesParticleChance}f,
-						<#if data.leavesParticleType??>${data.leavesParticleType},
-						<#elseif data.tintType == "No tint">ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, ${data.getLeavesParticleColor()}),
-						</#if><@blockProperties/>);
 			<#elseif data.blockBase == "PressurePlate" || data.blockBase == "TrapDoor" || data.blockBase == "Door">
 				super(BlockSetType.${data.blockSetType}, <@blockProperties/>);
 			<#elseif data.blockBase == "Button">
@@ -767,12 +761,7 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 	<#elseif data.hasGravity><#return "FallingBlock">
 	<#elseif blockBase == "Stairs"><#return "StairBlock">
 	<#elseif blockBase == "Pane"><#return "IronBarsBlock">
-	<#elseif blockBase == "Leaves">
-		<#if data.leavesParticleType?? || (data.tintType == "No tint")>
-			<#return "UntintedParticleLeavesBlock">
-		<#else>
-			<#return "TintedParticleLeavesBlock">
-		</#if>
+	<#-- 1.21.1 leaves have no falling-leaf particle options; LeavesBlock is the base type. -->
 	<#elseif blockBase == "Sign"><#return "StandingSignBlock">
 	<#elseif blockBase == "HangingSign"><#return "CeilingHangingSignBlock">
 	<#else><#return blockBase + "Block">

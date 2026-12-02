@@ -44,11 +44,6 @@ public class ${name}BlockEntity extends RandomizableContainerBlockEntity impleme
 		super(${JavaModName}BlockEntities.${REGISTRYNAME}, position, state);
 	}
 
-	<#if !data.inventoryDropWhenDestroyed>
-	@Override public void preRemoveSideEffects(BlockPos blockpos, BlockState blockstate) {
-	}
-	</#if>
-
 	@Override public void loadAdditional(CompoundTag compound, HolderLookup.Provider lookupProvider) {
 		super.loadAdditional(compound, lookupProvider);
 
