@@ -46,6 +46,24 @@ final class MCreatorProcedureContextValidation {
     }
 
     static List<ProcedureIr.ValidationIssue> validate(Workspace workspace, ProcedureIr ir) {
+        List<ProcedureIr.ValidationIssue> issues = new ArrayList<>(itemReferenceIssues(workspace, ir));
+        issues.addAll(contextIssues(workspace, ir));
+        return List.copyOf(issues);
+    }
+
+    /** Item blocks would otherwise generate a name missing from the generator's table as air. */
+    private static List<ProcedureIr.ValidationIssue> itemReferenceIssues(Workspace workspace, ProcedureIr ir) {
+        List<ProcedureIr.ValidationIssue> issues = new ArrayList<>();
+        for (var node : ir.nodes()) {
+            if (node.unknown() || !(node.type().equals("mcitem_all") || node.type().equals("mcitem_allblocks"))) continue;
+            if (!(node.fields().get("value") instanceof com.google.gson.JsonPrimitive value) || !value.isString()) continue;
+            String problem = ElementReferenceCanonicalizer.itemProblem(workspace, value.getAsString());
+            if (problem != null) issues.add(issue("PROCEDURE_ITEM_REFERENCE_INVALID", problem, node.id(), "value"));
+        }
+        return issues;
+    }
+
+    private static List<ProcedureIr.ValidationIssue> contextIssues(Workspace workspace, ProcedureIr ir) {
         if (ir.trigger().equals("no_ext_trigger")) return List.of();
         UUID triggerNode = ir.nodes().stream().filter(node -> node.type().equals("event_trigger"))
                 .map(ProcedureIr.Node::id).findFirst().orElse(null);

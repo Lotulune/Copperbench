@@ -234,6 +234,18 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 		return MCreatorProcedureContextValidation.catalog(workspace);
 	}
 
+	@Override public JsonArray canonicalizeReferences(String elementType, JsonObject values, JsonObject previousValues) {
+		JsonArray rewrites = new JsonArray();
+		for (var rewrite : ElementReferenceCanonicalizer.canonicalize(workspace, elementType, values, previousValues)) {
+			JsonObject entry = new JsonObject();
+			entry.addProperty("path", rewrite.path());
+			entry.addProperty("from", rewrite.from());
+			entry.addProperty("to", rewrite.to());
+			rewrites.add(entry);
+		}
+		return rewrites;
+	}
+
 	@Override public JsonObject elementIdentity(Element element) {
 		ModElement existing = find(element.id());
 		JsonObject identity = new JsonObject();
