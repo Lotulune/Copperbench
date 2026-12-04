@@ -47,6 +47,16 @@ public final class TaskAuthorizationStore {
     }
 
     public record Decision(boolean allowed, String code, boolean serverEulaAccepted) {}
+
+    /**
+     * Standing permission to create workspaces under listed directories without a prompt. It exists for test and CI
+     * machines that run unattended: whoever can run the product there can add a directory, so it covers workspace
+     * creation only, never edits, builds or runs, and nothing is allowed until a directory is added.
+     */
+    public static final String UNATTENDED_CREATE_FILE = "unattended-create.json";
+
+    /** {@code root} and {@code label} name the matching directory when {@code allowed}. */
+    public record UnattendedCreate(boolean allowed, String code, String root, String label, Path policyFile) {}
     public static final class AuthorizationException extends IOException {
         private final String code;
         public AuthorizationException(String code, String message) { super(message); this.code = code; }
@@ -127,6 +137,95 @@ public final class TaskAuthorizationStore {
         }
     }
 
+    /** Whether {@code target} lies under a directory allowed for unattended creation. Any unreadable policy denies. */
+    public UnattendedCreate unattendedCreate(Path target) {
+        Path file = directory.resolve(UNATTENDED_CREATE_FILE);
+        try {
+            if (!Files.exists(file, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+                return new UnattendedCreate(false, "UNATTENDED_CREATE_NOT_CONFIGURED", null, null, file);
+            Path requested = canonicalRoot(target);
+            for (var raw : readUnattendedCreate().getAsJsonArray("roots")) {
+                JsonObject entry = raw.getAsJsonObject();
+                Path scope = canonicalRoot(Path.of(entry.get("root").getAsString()));
+                if (scope.getParent() != null && requested.startsWith(scope))
+                    return new UnattendedCreate(true, "ALLOWED", scope.toString(), entry.get("label").getAsString(), file);
+            }
+            return new UnattendedCreate(false, "UNATTENDED_CREATE_SCOPE_MISMATCH", null, null, file);
+        } catch (Exception exception) {
+            return new UnattendedCreate(false, "UNATTENDED_CREATE_POLICY_INVALID", null, null, file);
+        }
+    }
+
+    /** Adds or relabels a directory where workspaces may be created without a prompt. */
+    public JsonObject allowUnattendedCreate(Path root, String label) throws IOException {
+        if (label == null || label.isBlank() || label.length() > 120)
+            throw new AuthorizationException("UNATTENDED_CREATE_INVALID", "Provide a label of 1 to 120 characters");
+        Path scope = canonicalRoot(root);
+        if (scope.getParent() == null)
+            throw new AuthorizationException("UNATTENDED_CREATE_INVALID", "An entire filesystem cannot allow unattended creation");
+        synchronized (FILE_LOCK) {
+            JsonObject policy = currentUnattendedCreate();
+            JsonArray roots = new JsonArray();
+            for (var raw : policy.getAsJsonArray("roots"))
+                if (!raw.getAsJsonObject().get("root").getAsString().equals(scope.toString())) roots.add(raw);
+            JsonObject entry = new JsonObject();
+            entry.addProperty("root", scope.toString()); entry.addProperty("label", label.strip());
+            entry.addProperty("allowedAt", clock.instant().toString());
+            roots.add(entry); policy.add("roots", roots);
+            writeSigned(directory.resolve(UNATTENDED_CREATE_FILE), "policy", policy);
+            return policy.deepCopy();
+        }
+    }
+
+    /** Removes a directory; creation there needs a prompt or a task authorization again. */
+    public JsonObject revokeUnattendedCreate(Path root) throws IOException {
+        Path scope = canonicalRoot(root);
+        synchronized (FILE_LOCK) {
+            JsonObject policy = currentUnattendedCreate();
+            JsonArray roots = new JsonArray();
+            for (var raw : policy.getAsJsonArray("roots"))
+                if (!raw.getAsJsonObject().get("root").getAsString().equals(scope.toString())) roots.add(raw);
+            if (roots.size() == policy.getAsJsonArray("roots").size())
+                throw new AuthorizationException("UNATTENDED_CREATE_NOT_FOUND", "This directory does not allow unattended creation");
+            policy.add("roots", roots);
+            writeSigned(directory.resolve(UNATTENDED_CREATE_FILE), "policy", policy);
+            return policy.deepCopy();
+        }
+    }
+
+    /** The configured directories; an empty list when none were added. */
+    public JsonObject unattendedCreateRoots() throws IOException {
+        synchronized (FILE_LOCK) { return currentUnattendedCreate().deepCopy(); }
+    }
+
+    private JsonObject currentUnattendedCreate() throws IOException {
+        if (!Files.exists(directory.resolve(UNATTENDED_CREATE_FILE), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            JsonObject empty = new JsonObject();
+            empty.addProperty("schemaVersion", "1.0"); empty.add("roots", new JsonArray());
+            return empty;
+        }
+        try {
+            return readUnattendedCreate();
+        } catch (IOException | RuntimeException exception) {
+            throw new AuthorizationException("UNATTENDED_CREATE_POLICY_INVALID",
+                    "The unattended creation policy is unreadable or was edited by hand; delete " + UNATTENDED_CREATE_FILE
+                            + " in " + directory + " and add the directories again");
+        }
+    }
+
+    private JsonObject readUnattendedCreate() throws IOException {
+        Path path = directory.resolve(UNATTENDED_CREATE_FILE);
+        WorkspaceExecutionSnapshot.rejectLinks(path);
+        if (!Files.isRegularFile(path) || Files.size(path) > 64 * 1024) throw new IOException("Policy not found");
+        JsonObject envelope = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+        JsonObject policy = envelope.getAsJsonObject("policy");
+        if (!"1.0".equals(policy.get("schemaVersion").getAsString()) || !policy.get("roots").isJsonArray())
+            throw new IOException("Invalid policy");
+        if (!MessageDigest.isEqual(sign(policy, false), Base64.getDecoder().decode(envelope.get("signature").getAsString())))
+            throw new IOException("Policy signature mismatch");
+        return policy;
+    }
+
     public static String capability(Operation operation) {
         return switch (operation) {
             case CREATE_WORKSPACE -> "create";
@@ -181,6 +280,23 @@ public final class TaskAuthorizationStore {
             else Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (java.nio.file.AtomicMoveNotSupportedException e) {
             if (create) Files.move(pending, target); else Files.move(pending, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+        PrivatePathPermissions.makePrivateFile(target);
+    }
+
+    private void writeSigned(Path target, String member, JsonObject value) throws IOException {
+        WorkspaceExecutionSnapshot.rejectLinks(directory);
+        PrivatePathPermissions.createPrivateDirectory(directory);
+        JsonObject envelope = new JsonObject(); envelope.add(member, value);
+        envelope.addProperty("signature", Base64.getEncoder().encodeToString(sign(value, true)));
+        WorkspaceExecutionSnapshot.rejectLinks(target);
+        Path pending = directory.resolve("pending-" + UUID.randomUUID() + ".tmp");
+        Files.writeString(pending, JSON.toJson(envelope), StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
+        PrivatePathPermissions.makePrivateFile(pending);
+        try {
+            Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+            Files.move(pending, target, StandardCopyOption.REPLACE_EXISTING);
         }
         PrivatePathPermissions.makePrivateFile(target);
     }

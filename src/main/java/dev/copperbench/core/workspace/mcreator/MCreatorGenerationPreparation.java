@@ -196,6 +196,15 @@ final class MCreatorGenerationPreparation implements dev.copperbench.core.applic
         Path root = workspace.getWorkspaceFolder().toPath().toAbsolutePath().normalize();
         var plan = MCreatorGenerationPlan.inspect(workspace, elements);
         plan.requireSafe();
+        // After the plan, which refuses definitions that loading would convert. The upstream mapper would generate
+        // these references as the table fallback (air, a zombie, plains) without an error.
+        for (ModElement element : elements) {
+            var problems = ElementReferenceCanonicalizer.problems(workspace, element.getGeneratableElement());
+            if (!problems.isEmpty())
+                throw new dev.copperbench.core.application.WorkspaceTaskGateway.GenerationPreparationException(
+                        "FIELD_REFERENCE_INVALID", "Element " + element.getName() + " " + problems.getFirst().path()
+                        + ": " + problems.getFirst().message(), null);
+        }
         var planned = plan.paths();
         JsonObject expected = plan.expected();
         // Reject existing source conflicts before even restoring the generated Gradle include.

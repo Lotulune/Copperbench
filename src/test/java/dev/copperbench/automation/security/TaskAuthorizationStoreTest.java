@@ -74,6 +74,39 @@ class TaskAuthorizationStoreTest {
         assertEquals("TASK_AUTHORIZATION_INVALID", store(NOW).authorize("../../other", root, Operation.BUILD_WORKSPACE).code());
     }
 
+    @Test void unattendedCreationCoversOnlyAddedDirectoriesAndFailsClosedWhenEdited() throws Exception {
+        Path root = temp.resolve("ci-trials"), other = temp.resolve("elsewhere");
+        assertEquals("UNATTENDED_CREATE_NOT_CONFIGURED", store(NOW).unattendedCreate(root.resolve("mod")).code());
+        store(NOW).allowUnattendedCreate(root, "Weekly trial");
+        var allowed = store(NOW.plusSeconds(86400 * 30)).unattendedCreate(root.resolve("mod"));
+        assertTrue(allowed.allowed(), allowed.code());
+        assertEquals("Weekly trial", allowed.label());
+        assertEquals("UNATTENDED_CREATE_SCOPE_MISMATCH", store(NOW).unattendedCreate(other).code());
+        assertEquals("UNATTENDED_CREATE_SCOPE_MISMATCH", store(NOW).unattendedCreate(root.resolve("../ci-trials-other")).code());
+        assertTrue(store(NOW).list(null).isEmpty(), "The policy file is not a task authorization");
+        var wholeDisk = assertThrows(TaskAuthorizationStore.AuthorizationException.class,
+                () -> store(NOW).allowUnattendedCreate(root.getRoot(), "Everything"));
+        assertEquals("UNATTENDED_CREATE_INVALID", wholeDisk.code());
+
+        Path file = temp.resolve("private/" + TaskAuthorizationStore.UNATTENDED_CREATE_FILE);
+        String signed = Files.readString(file);
+        var envelope = JsonParser.parseString(signed).getAsJsonObject();
+        var forged = new com.google.gson.JsonObject();
+        forged.addProperty("root", other.toString()); forged.addProperty("label", "Forged");
+        envelope.getAsJsonObject("policy").getAsJsonArray("roots").add(forged);
+        Files.writeString(file, envelope.toString());
+        assertEquals("UNATTENDED_CREATE_POLICY_INVALID", store(NOW).unattendedCreate(root.resolve("mod")).code(),
+                "A hand-edited policy allows nothing, including its original directories");
+        assertEquals("UNATTENDED_CREATE_POLICY_INVALID", assertThrows(TaskAuthorizationStore.AuthorizationException.class,
+                () -> store(NOW).allowUnattendedCreate(other, "Forged")).code());
+
+        Files.writeString(file, signed);
+        store(NOW).revokeUnattendedCreate(root);
+        assertEquals("UNATTENDED_CREATE_SCOPE_MISMATCH", store(NOW).unattendedCreate(root.resolve("mod")).code());
+        assertEquals("UNATTENDED_CREATE_NOT_FOUND", assertThrows(TaskAuthorizationStore.AuthorizationException.class,
+                () -> store(NOW).revokeUnattendedCreate(root)).code());
+    }
+
     @Test void dedicatedServerNeedsSeparateEulaAndUnsafeScopesCannotBeApproved() throws Exception {
         Path root = temp.resolve("task");
         var error = assertThrows(TaskAuthorizationStore.AuthorizationException.class,

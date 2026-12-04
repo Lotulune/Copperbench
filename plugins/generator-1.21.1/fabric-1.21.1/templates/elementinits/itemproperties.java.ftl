@@ -19,6 +19,7 @@
 -->
 
 <#-- @formatter:off -->
+<#include "../procedures.java.ftl">
 
 /*
  *	MCreator note: This file will be REGENERATED on each build.
@@ -26,37 +27,31 @@
 
 package ${package}.init;
 
-<#assign hasItemsWithLeftHandedProperty = w.getGElementsOfType("item")?filter(e -> e.states
-	?filter(e -> e.stateMap.keySet()?filter(e -> e.getName() == "lefthanded")?size != 0)?size != 0)?size != 0>
 @Environment(EnvType.CLIENT) public class ${JavaModName}ItemProperties {
 
+	<#-- Minecraft 1.21.1 reads item model overrides through ItemProperties; the item model JSON uses these ids. -->
 	public static void clientLoad() {
 		<#list items as item>
-			<#list item.customProperties.entrySet() as property>
-				RangeSelectItemModelProperties.ID_MAPPER.put(ResourceLocation.parse("${modid}:${item.getModElement().getRegistryName()}/${property.getKey()}"),
-					${item.getModElement().getName()}Item.${StringUtils.snakeToCamel(property.getKey())}Property.MAP_CODEC);
-			</#list>
+			<#if item.getModElement().getTypeString() == "item">
+				<#list item.customProperties.entrySet() as property>
+				ItemProperties.register(${JavaModName}Items.${item.getModElement().getRegistryNameUpper()},
+					ResourceLocation.parse("${modid}:${item.getModElement().getRegistryName()}_${property.getKey()}"),
+					(itemStackToRender, clientWorld, entity, itemEntityId) ->
+						<#if hasProcedure(property.getValue())>
+							(float) <@procedureCode property.getValue(), {
+								"x": "entity != null ? entity.getX() : 0",
+								"y": "entity != null ? entity.getY() : 0",
+								"z": "entity != null ? entity.getZ() : 0",
+								"world": "entity != null ? entity.level() : clientWorld",
+								"entity": "entity",
+								"itemstack": "itemStackToRender"
+							}, false/>
+						<#else>0</#if>
+				);
+				</#list>
+			</#if>
 		</#list>
-		<#if hasItemsWithLeftHandedProperty>
-			ConditionalItemModelProperties.ID_MAPPER.put(ResourceLocation.parse("${modid}:lefthanded"), LegacyLeftHandedProperty.MAP_CODEC);
-		</#if>
 	}
 
-	<#if hasItemsWithLeftHandedProperty>
-	public record LegacyLeftHandedProperty() implements ConditionalItemModelProperty {
-
-		public static final MapCodec<LegacyLeftHandedProperty> MAP_CODEC = MapCodec.unit(new LegacyLeftHandedProperty());
-
-		@Override
-		public boolean get(ItemStack itemStackToRender, @Nullable ClientLevel clientWorld, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-			return entity != null && entity.getMainArm() == HumanoidArm.LEFT;
-		}
-
-		@Override
-		public MapCodec<LegacyLeftHandedProperty> type() {
-			return MAP_CODEC;
-		}
-	}
-	</#if>
 }
 <#-- @formatter:on -->
