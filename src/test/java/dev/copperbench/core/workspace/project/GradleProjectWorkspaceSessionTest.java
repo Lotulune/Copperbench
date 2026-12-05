@@ -193,9 +193,47 @@ class GradleProjectWorkspaceSessionTest {
 		}
 	}
 
+	/** ADR-0021's two-module layout: the mod is {@code :mod} beside a plain library {@code :lib}. */
+	private void moveTheModIntoAModule() throws Exception {
+		for (String file : List.of("src/main/resources/fabric.mod.json", "src/main/resources/assets/emberkit/models/item/ember.json",
+				"src/main/resources/assets/emberkit/textures/item/ember.png", "src/main/resources/assets/emberkit/textures/item/unused.png")) {
+			Path target = root.resolve("mod/" + file);
+			Files.createDirectories(target.getParent());
+			Files.move(root.resolve(file), target);
+		}
+		write("settings.gradle", "rootProject.name = 'emberkit'\ninclude ':lib', ':mod'\n");
+		write("lib/build.gradle", "plugins {\n    id 'java-library'\n}\n");
+		write("mod/build.gradle", "plugins {\n    id 'fabric-loom'\n}\n");
+	}
+
+	@Test void aModModulesAssetsAreListedAndImportedThroughCore() throws Exception {
+		moveTheModIntoAModule();
+		Path source = Files.writeString(temp.resolve("x.png"), "another image");
+		String target = "mod/src/main/resources/assets/emberkit/textures/item/x.png";
+		try (var session = open()) {
+			assertEquals(":mod", workspace(session).getAsJsonObject("gradleProject").get("module").getAsString());
+			String assets = query(session, Operation.LIST_ASSETS, JsonParser.parseString("{\"page\":1,\"pageSize\":50}").getAsJsonObject())
+					.data().toString();
+			assertTrue(assets.contains("mod/src/main/resources/assets/emberkit/textures/item/ember.png"), assets);
+
+			QueryResult preview = query(session, Operation.PREVIEW_ASSET_IMPORT, payload("sourceGrantId",
+					session.service().grantAssetImportSource(source).id(), "targetRelativePath", target));
+			assertEquals("succeeded", preview.status(), preview.diagnostics().toString());
+			CommandResult imported = command(session, 0, Operation.IMPORT_ASSET,
+					payload("planToken", preview.data().getAsJsonObject().get("planToken").getAsString()));
+			assertEquals("committed", imported.status(), imported.diagnostics().toString());
+			assertEquals("another image", Files.readString(root.resolve(target)));
+
+			QueryResult outside = query(session, Operation.PREVIEW_ASSET_IMPORT, payload("sourceGrantId",
+					session.service().grantAssetImportSource(source).id(), "targetRelativePath",
+					"lib/src/main/resources/assets/emberkit/textures/item/x.png"));
+			assertEquals("ASSET_IMPORT_TARGET_INVALID", outside.diagnostics().getFirst().code());
+		}
+	}
+
 	@Test void unsupportedProjectsStayReadableAndEditable() throws Exception {
 		write("gradle.properties", "minecraft_version=1.21.4\n");
-		write("settings.gradle", "include ':common'\n");
+		write("settings.gradle", "includeFlat 'common'\n");
 		try (var session = open()) {
 			JsonObject workspace = workspace(session);
 			assertEquals("incompatible", workspace.getAsJsonObject("generator").get("state").getAsString());

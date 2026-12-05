@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.copperbench.core.application.HeadlessWorkspaceEntryAdapter;
 import dev.copperbench.core.application.McpWorkspaceEntryAdapter;
 import dev.copperbench.core.application.WorkspaceApplicationService;
@@ -140,6 +141,23 @@ public final class GradleProjectWorkspaceSession implements dev.copperbench.core
 		}
 	}
 
+	/**
+	 * The folder of the included module that is the mod, such as {@code mod} for {@code :mod} (ADR-0021), when
+	 * {@code root} was opened as an adopted Gradle project. Empty when the root project is the mod, for a generated
+	 * workspace, and when the project cannot be read. The asset tools add this module's resource folders to the root ones.
+	 */
+	public static String modModuleDirectory(Path root) {
+		try {
+			Path file = root.resolve(METADATA_FILE);
+			if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > 1024 * 1024) return "";
+			JsonElement kind = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject().get("kind");
+			if (kind == null || !kind.isJsonPrimitive() || !GradleProjectOperations.KIND.equals(kind.getAsString())) return "";
+			return GradleProjectDetector.inspect(root).moduleDirectory();
+		} catch (IOException | RuntimeException unreadable) {
+			return "";
+		}
+	}
+
 	private static void requireProjectMetadata(JsonObject document) throws IOException {
 		JsonElement kind = document.get("kind");
 		if (kind == null || !kind.isJsonPrimitive() || !GradleProjectOperations.KIND.equals(kind.getAsString()))
@@ -168,6 +186,7 @@ public final class GradleProjectWorkspaceSession implements dev.copperbench.core
 			problems.add(item);
 		}
 		JsonObject project = new JsonObject();
+		if (identity.module() != null) project.addProperty("module", identity.module());
 		project.add("problems", problems);
 		document.add("gradleProject", project);
 		return new WorkspaceState(workspaceId, identity.name(), GradleProjectOperations.KIND, revision, false, generator,

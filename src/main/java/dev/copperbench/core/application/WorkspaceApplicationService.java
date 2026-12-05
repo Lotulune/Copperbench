@@ -2144,6 +2144,13 @@ public final class WorkspaceApplicationService {
 		if (type.equals("block") && !name.equals(BlockFieldContract.merged(normalizedValues).get("name").getAsString()))
 			return failed(command, currentRevision(command.workspaceId()), blockFieldDiagnostic(null,
 					new BlockFieldContract.Issue("FIELD_ALIAS_CONFLICT", "/name", "initialValues.name must match the element's internal name.")));
+		JsonArray referenceRewrites;
+		try {
+			referenceRewrites = mutations.canonicalizeReferences(type, normalizedValues, null);
+		} catch (ElementFieldException field) {
+			return failed(command, currentRevision(command.workspaceId()), blockFieldDiagnostic(null,
+					new BlockFieldContract.Issue(field.code(), field.path(), field.getMessage())));
+		}
 		RecoveryPoint recoveryPoint;
 		try {
 			recoveryPoint = automationRecoveryPoint(command, context);
@@ -2174,7 +2181,8 @@ public final class WorkspaceApplicationService {
 			Diagnostic persistenceFailure = persist(before, state, command, element);
 			if (persistenceFailure != null)
 				return Decision.abort(Mutation.rejected(persistenceFailure));
-			return Decision.commit(Mutation.success(element, state.nextEventSequence()), List.of(elementPath(elementId)));
+			return Decision.commit(Mutation.success(element, state.nextEventSequence(),
+					referenceRewriteNotes(elementId, referenceRewrites)), List.of(elementPath(elementId)));
 		});
 		return mutationOutcome(command, context, transaction, "mod_element_created", recoveryPoint);
 	}
@@ -2255,6 +2263,13 @@ public final class WorkspaceApplicationService {
 			}
 			if (validation != null)
 				return Decision.abort(Mutation.rejected(validation));
+			JsonArray referenceRewrites;
+			try {
+				referenceRewrites = mutations.canonicalizeReferences(existing.type(), values, existing.values());
+			} catch (ElementFieldException field) {
+				return Decision.abort(Mutation.rejected(blockFieldDiagnostic(elementId,
+						new BlockFieldContract.Issue(field.code(), field.path(), field.getMessage()))));
+			}
 			if (existing.type().equals("procedure")) ProcedureFieldContract.normalize(values, elementId);
 			String updatedDisplayName = values.has("displayName") && values.get("displayName").isJsonPrimitive()
 					? values.get("displayName").getAsString() : existing.displayName();
@@ -2266,7 +2281,8 @@ public final class WorkspaceApplicationService {
 			Diagnostic persistenceFailure = persist(before, state, command, updated);
 			if (persistenceFailure != null)
 				return Decision.abort(Mutation.rejected(persistenceFailure));
-			return Decision.commit(Mutation.success(updated, state.nextEventSequence()), changedPaths);
+			return Decision.commit(Mutation.success(updated, state.nextEventSequence(),
+					referenceRewriteNotes(elementId, referenceRewrites)), changedPaths);
 		});
 		return mutationOutcome(command, context, transaction, "mod_element_updated", recoveryPoint);
 	}
@@ -3372,7 +3388,24 @@ public final class WorkspaceApplicationService {
 		JsonObject data = payload.deepCopy();
 		Event event = event(command, transaction.revision(), mutation.sequence(), eventName, payload);
 		return new CommandOutcome(result(command, "committed", transaction.revision(), recoveryPoint,
-				JsonNull.INSTANCE, data, List.of(), JsonNull.INSTANCE, JsonNull.INSTANCE), List.of(event));
+				JsonNull.INSTANCE, data, mutation.notes(), JsonNull.INSTANCE, JsonNull.INSTANCE), List.of(event));
+	}
+
+	/** Informs the caller which reference spellings were stored under the generator's mapped names. */
+	private static List<Diagnostic> referenceRewriteNotes(UUID elementId, JsonArray rewrites) {
+		List<Diagnostic> notes = new ArrayList<>();
+		for (JsonElement raw : rewrites) {
+			JsonObject rewrite = raw.getAsJsonObject();
+			String path = elementPath(elementId) + rewrite.get("path").getAsString();
+			JsonObject args = new JsonObject();
+			args.addProperty("field", rewrite.get("path").getAsString());
+			args.addProperty("reason", rewrite.get("from").getAsString() + " was stored as "
+					+ rewrite.get("to").getAsString() + ", the name this generator maps.");
+			notes.add(new Diagnostic("FIELD_REFERENCE_NORMALIZED", UiCore.Severity.INFO,
+					LocalizedText.of("diagnostic.field_contract_invalid", "{field}: {reason}", args), path, elementId,
+					true, List.of()));
+		}
+		return notes;
 	}
 
 	private CommandOutcome deleteOutcome(Command command, RequestContext context,
@@ -6631,13 +6664,17 @@ public final class WorkspaceApplicationService {
 		};
 	}
 
-	private record Mutation(Element element, long sequence, Diagnostic diagnostic) {
+	private record Mutation(Element element, long sequence, Diagnostic diagnostic, List<Diagnostic> notes) {
 		private static Mutation success(Element element, long sequence) {
-			return new Mutation(element, sequence, null);
+			return success(element, sequence, List.of());
+		}
+
+		private static Mutation success(Element element, long sequence, List<Diagnostic> notes) {
+			return new Mutation(element, sequence, null, List.copyOf(notes));
 		}
 
 		private static Mutation rejected(Diagnostic diagnostic) {
-			return new Mutation(null, 0, diagnostic);
+			return new Mutation(null, 0, diagnostic, List.of());
 		}
 	}
 

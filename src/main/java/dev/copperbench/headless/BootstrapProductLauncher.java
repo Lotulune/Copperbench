@@ -58,7 +58,8 @@ public final class BootstrapProductLauncher {
 	}
 
 	public static int run(String[] arguments, PrintWriter output) {
-		if (arguments.length > 0 && List.of("authorize-task", "list-authorizations", "revoke-authorization").contains(arguments[0]))
+		if (arguments.length > 0 && List.of("authorize-task", "list-authorizations", "revoke-authorization",
+				"allow-unattended-create", "revoke-unattended-create", "list-unattended-create").contains(arguments[0]))
 			return TaskAuthorizationLauncher.run(arguments, output);
 		return run(arguments, output, new WorkspaceCreationService(), BootstrapProductLauncher::confirmLocally);
 	}
@@ -100,6 +101,9 @@ public final class BootstrapProductLauncher {
 		commands.add("authorize-task");
 		commands.add("list-authorizations");
 		commands.add("revoke-authorization");
+		commands.add("allow-unattended-create");
+		commands.add("revoke-unattended-create");
+		commands.add("list-unattended-create");
 		data.add("commands", commands);
 		data.addProperty("createUsage",
 				"bootstrap create-workspace --generator-id <id> --mod-name <name> --mod-id <id> "
@@ -111,6 +115,9 @@ public final class BootstrapProductLauncher {
 		data.addProperty("approval", "Use a local UI confirmation or a user-issued task authorization covering the target directory.");
 		data.addProperty("nonInteractive", "External agents should pass --no-prompt true: missing authorization returns USER_APPROVAL_REQUIRED without opening a dialog.");
 		data.addProperty("authorizationUsage", "bootstrap authorize-task --root <absolute-directory> --label <task> [--capabilities create,edit,build,test,run_client] [--ttl-seconds 7200]");
+		data.addProperty("unattendedCreateUsage", "Test and CI machines only: bootstrap allow-unattended-create --root <absolute-directory> --label <text>"
+				+ " lets create-workspace create workspaces under that directory without a prompt or task authorization, until"
+				+ " bootstrap revoke-unattended-create --root <absolute-directory>. It covers creation only.");
 		response.add("data", data);
 		write(output, response);
 		return HeadlessExitCode.SUCCESS.code();
@@ -146,7 +153,23 @@ public final class BootstrapProductLauncher {
 			return serviceFailure(output, diagnostics, HeadlessExitCode.VALIDATION_FAILED);
 
 		boolean approved;
-		if (options.containsKey("--task-authorization")) {
+		JsonObject approval = new JsonObject();
+		TaskAuthorizationStore.UnattendedCreate unattended = null;
+		if (!options.containsKey("--task-authorization")) {
+			unattended = authorizations.unattendedCreate(java.nio.file.Path.of(workspaceFolder).toAbsolutePath());
+			// An imported ZIP must come from an allowed directory too, as with a task authorization.
+			if (unattended.allowed() && importArchive != null) {
+				var archive = authorizations.unattendedCreate(importArchive.getParent());
+				if (!archive.allowed()) unattended = archive;
+			}
+		}
+		if (unattended != null && unattended.allowed()) {
+			approved = true;
+			approval.addProperty("source", "unattended_create");
+			approval.addProperty("root", unattended.root());
+			approval.addProperty("label", unattended.label());
+			approval.addProperty("policyFile", unattended.policyFile().toString());
+		} else if (options.containsKey("--task-authorization")) {
 			var decision = authorizations.authorize(
 					options.get("--task-authorization"), java.nio.file.Path.of(workspaceFolder), Operation.CREATE_WORKSPACE);
 			// A task's authority covers one root, so it may import only a ZIP inside that root.
@@ -155,6 +178,8 @@ public final class BootstrapProductLauncher {
 			if (!decision.allowed()) return fail(output, HeadlessExitCode.PERMISSION_DENIED, decision.code(),
 					"Task authority does not allow creating this workspace. Review the root, lifetime and create capability.");
 			approved = true;
+			approval.addProperty("source", "task_authorization");
+			approval.addProperty("authorizationId", options.get("--task-authorization"));
 		} else if (Boolean.parseBoolean(options.getOrDefault("--no-prompt", "false"))) {
 			approved = false;
 		} else {
@@ -162,6 +187,7 @@ public final class BootstrapProductLauncher {
 				new PrintWriter(new java.io.FileOutputStream(java.io.FileDescriptor.err), true)
 						.println("Copperbench 正在等待创建工作区的本机确认：" + workspaceFolder);
 			approved = approvalPrompt.approve(request);
+			if (approved) approval.addProperty("source", "local_confirmation");
 		}
 		if (!approved) {
 			JsonObject response = envelope("create_workspace", "rejected", HeadlessExitCode.PERMISSION_DENIED);
@@ -176,6 +202,11 @@ public final class BootstrapProductLauncher {
 			denial.addProperty("generatorId", generatorId);
 			denial.addProperty("requiredCapability", "create");
 			denial.addProperty("nextAction", "Ask the local user to grant this task in AI and MCP > Task authorization, then retry with --task-authorization <id>.");
+			if (unattended != null) {
+				denial.addProperty("unattendedCreate", unattended.code());
+				denial.addProperty("unattendedCreateSetup", "On a test or CI machine, the local user can allow unattended creation under a directory with: "
+						+ "bootstrap allow-unattended-create --root <absolute-directory> --label <text>.");
+			}
 			response.add("denial", denial);
 			write(output, response);
 			return HeadlessExitCode.PERMISSION_DENIED.code();
@@ -194,6 +225,7 @@ public final class BootstrapProductLauncher {
 		data.addProperty("workspaceFile", result.workspaceFile());
 		data.addProperty("generatorId", result.generatorId());
 		data.addProperty("modId", request.modId());
+		data.add("approval", approval);
 		if (result.imported() != null) data.add("imported", result.imported());
 		response.add("data", data);
 		write(output, response);

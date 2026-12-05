@@ -64,6 +64,7 @@ export const zh: Record<string, string> = {
   'task.prepare_game_tests.started': '正在准备测试模板',
   'task.prepare_game_tests.validating': '正在校验测试环境',
   'task.run_gametest.building': '正在构建冻结工作区中的模组',
+  'task.run_gametest.host_mods': '正在准备验收宿主加载的其他模组',
   'task.run_gametest.running': '正在运行验收测试',
   /* ---- 诊断 (diagnostic.*) ---- */
   'diagnostic.field_value_out_of_range': '硬度必须在 {min} 到 {max} 之间。',
@@ -331,6 +332,7 @@ export const zh: Record<string, string> = {
   'scenario.ready': '就绪工作区',
   'scenario.empty_workspace': '空白工作区',
   'scenario.gradle_project': '接管的 Gradle 工程',
+  'scenario.data_pack': '数据包工作区',
   'scenario.loading_workbench': '加载中',
   'scenario.validation_failed': '字段校验失败',
   'scenario.compile_diagnostic': '编译诊断定位',

@@ -34,6 +34,7 @@ public final class WorkspaceExecutionSnapshot {
             "logs", "node_modules", ".env");
     private static final Set<String> BUILD_LOGIC = Set.of("buildSrc", "build-logic");
     private static final Set<String> EXCLUDED_ANYWHERE = Set.of(".git", ".gradle", "node_modules");
+    private static final Set<String> MODULE_OUTPUTS = Set.of("build", "out", "run", "runs", ".kotlin");
     private static final Set<String> LEGACY_RUNTIME_ENTRIES = Set.of("localHistory", "workspaceBackups", "userSettings");
     private static final int MAX_FILES = 100_000;
     private static final long MAX_BYTES = 2L * 1024 * 1024 * 1024;
@@ -134,7 +135,7 @@ public final class WorkspaceExecutionSnapshot {
             @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
                     throws IOException {
                 checkCancelled(cancelled);
-                if (!directory.equals(root) && excluded(root.relativize(directory))) return FileVisitResult.SKIP_SUBTREE;
+                if (!directory.equals(root) && excluded(root, root.relativize(directory))) return FileVisitResult.SKIP_SUBTREE;
                 if (attributes.isSymbolicLink()) throw unsafe("Snapshot input contains a symbolic link: " + directory);
                 if (!directory.equals(root)) rejectLinkedEntry(directory, attributes);
                 return FileVisitResult.CONTINUE;
@@ -188,7 +189,7 @@ public final class WorkspaceExecutionSnapshot {
             @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
                     throws IOException {
                 checkCancelled(cancelled);
-                if (!directory.equals(normalized) && excluded(normalized.relativize(directory)))
+                if (!directory.equals(normalized) && excluded(normalized, normalized.relativize(directory)))
                     return FileVisitResult.SKIP_SUBTREE;
                 if (!directory.equals(normalized)) rejectLinkedEntry(directory, attributes);
                 return FileVisitResult.CONTINUE;
@@ -209,6 +210,21 @@ public final class WorkspaceExecutionSnapshot {
             }
         });
         return !newer[0] && expected.equals(fingerprint(normalized, cancelled));
+    }
+
+    /**
+     * Like {@link #excluded(Path)}, and also a module's {@code build}, {@code out}, {@code run}, {@code runs} or
+     * {@code .kotlin} folder: one beside a {@code build.gradle} or {@code build.gradle.kts} below the root.
+     */
+    static boolean excluded(Path root, Path relative) {
+        if (excluded(relative)) return true;
+        for (int index = 1; index < relative.getNameCount(); index++) {
+            if (!MODULE_OUTPUTS.contains(relative.getName(index).toString())) continue;
+            Path module = root.resolve(relative.subpath(0, index));
+            if (Files.isRegularFile(module.resolve("build.gradle"), LinkOption.NOFOLLOW_LINKS)
+                    || Files.isRegularFile(module.resolve("build.gradle.kts"), LinkOption.NOFOLLOW_LINKS)) return true;
+        }
+        return false;
     }
 
     static boolean excluded(Path relative) {

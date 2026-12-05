@@ -11,12 +11,25 @@ import java.util.Objects;
  * @param loader         {@code fabric}, {@code neoforge}, or {@code unknown}
  * @param minecraftVersion exact Minecraft version, or {@code unknown}
  * @param generatorId    supported version track whose pinned coordinates acceptance uses, or {@code null}
+ * @param module         Gradle path of the included module that is the mod, such as {@code :mod}; {@code null} when
+ *                       the root project is the mod or no loader was identified
  * @param problems       reasons building and acceptance are unavailable; empty when the project is supported
  */
 public record GradleProjectIdentity(String name, String modId, String loader, String minecraftVersion,
-		String generatorId, List<Problem> problems) {
+		String generatorId, String module, List<Problem> problems) {
 
 	public static final String UNKNOWN = "unknown";
+
+	/** A project whose root is the mod. */
+	public GradleProjectIdentity(String name, String modId, String loader, String minecraftVersion, String generatorId,
+			List<Problem> problems) {
+		this(name, modId, loader, minecraftVersion, generatorId, null, problems);
+	}
+
+	/** The mod module's folder relative to the project root, such as {@code mod}; empty for the root project. */
+	public String moduleDirectory() {
+		return module == null ? "" : module.substring(1).replace(':', '/');
+	}
 
 	public GradleProjectIdentity {
 		Objects.requireNonNull(name);

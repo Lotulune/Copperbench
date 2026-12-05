@@ -49,6 +49,15 @@ public interface GradleWorkspaceBackend {
 	/** Directory that new GameTest starters are written to. */
 	default String gameTestDirectory() { return GameTestSupport.DEFAULT_DIRECTORY; }
 
+	/** Like {@link #gameTestDirectory()} for the project at {@code root}, whose mod may be an included module. */
+	default String gameTestDirectory(Path root) { return gameTestDirectory(); }
+
+	/** Folder the build writes the mod JAR to. */
+	default Path artifactDirectory(Path root) { return root.resolve("build/libs"); }
+
+	/** Gradle path of the project whose archive task builds the mod: {@code :} for the root project. */
+	default String archiveProject(Path root) { return ":"; }
+
 	/** Installs the Gradle Wrapper a new acceptance host builds with; by default the tested workspace's own. */
 	default void installHostWrapper(Path snapshot, Path host) throws java.io.IOException {
 		GameTestSupport.copyWrapper(snapshot, host);
@@ -60,6 +69,9 @@ public interface GradleWorkspaceBackend {
 	default String gameTestModId(WorkspaceState workspace) {
 		return dev.copperbench.core.workspace.WorkspaceModIdentity.resolve(workspace);
 	}
+
+	/** Like {@link #gradleArguments(Operation)} for the project at {@code root}, whose mod may be an included module. */
+	default List<String> gradleArguments(Operation operation, Path root) { return gradleArguments(operation); }
 
 	/** Gradle arguments for the task operation; resource-pack generators use a nested client task. */
 	default List<String> gradleArguments(Operation operation) {

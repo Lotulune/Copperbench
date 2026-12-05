@@ -29,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Real Gradle and Minecraft processes on a copy of an existing project (ADR-0020's completion criterion).
  * {@code COPPERBENCH_ADOPTED_PROJECT} names the project, {@code COPPERBENCH_ADOPTED_TESTS} an optional replacement for
- * the generated AcceptanceTests.java, and {@code COPPERBENCH_ADOPTED_CLIENT=true} also opens the client until it renders.
+ * the generated AcceptanceTests.java, {@code COPPERBENCH_ADOPTED_HOST_MODS} an optional JSON file with the
+ * {@code hostMods} array (ADR-0021), and {@code COPPERBENCH_ADOPTED_CLIENT=true} also opens the client until it renders.
  * No server is started, so no EULA is accepted.
  */
 @EnabledIfEnvironmentVariable(named = "COPPERBENCH_ADOPTED_PROJECT", matches = ".+")
@@ -51,8 +52,19 @@ class GradleProjectRealTaskTest {
 			succeeded(Operation.BUILD_WORKSPACE, new JsonObject());
 			succeeded(Operation.PREPARE_GAME_TESTS, new JsonObject());
 			String tests = System.getenv("COPPERBENCH_ADOPTED_TESTS");
-			if (tests != null && !tests.isBlank())
-				Files.writeString(root.resolve("src/copperbenchTest/java/copperbench/acceptance/AcceptanceTests.java"), Files.readString(Path.of(tests)));
+			if (tests != null && !tests.isBlank()) {
+				// A mod that is an included module keeps its tests in that module's folder.
+				String sources = com.google.gson.JsonParser.parseString(Files.readString(root.resolve(dev.copperbench.generator.GameTestSupport.CONFIG_FILE)))
+						.getAsJsonObject().get("sourceDirectory").getAsString();
+				Files.writeString(root.resolve(sources + "/copperbench/acceptance/AcceptanceTests.java"), Files.readString(Path.of(tests)));
+			}
+			String hostMods = System.getenv("COPPERBENCH_ADOPTED_HOST_MODS");
+			if (hostMods != null && !hostMods.isBlank()) {
+				Path config = root.resolve(dev.copperbench.generator.GameTestSupport.CONFIG_FILE);
+				JsonObject testConfig = com.google.gson.JsonParser.parseString(Files.readString(config)).getAsJsonObject();
+				testConfig.add("hostMods", com.google.gson.JsonParser.parseString(Files.readString(Path.of(hostMods))));
+				Files.writeString(config, testConfig + "\n", StandardCharsets.UTF_8);
+			}
 			JsonObject tested = succeeded(Operation.RUN_GAMETEST, new JsonObject());
 			assertEquals("passed", tested.getAsJsonObject("verification").get("status").getAsString());
 

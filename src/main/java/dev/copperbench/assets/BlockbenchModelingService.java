@@ -220,8 +220,7 @@ public final class BlockbenchModelingService {
 	Path taskDirectory(UUID id) { return safe(assets.workspaceRoot().resolve(".copperbench/modeling-tasks/" + id)); }
 
 	private String target(String relative) {
-		if (relative == null || !relative.matches("(?:models/|assets/|src/main/resources/assets/)[a-z0-9_./-]+\\.bbmodel")
-				|| relative.contains("..") || relative.contains("//"))
+		if (relative == null || !assets.isBbmodelPath(relative) || relative.contains("..") || relative.contains("//"))
 			throw problem("MODEL_TARGET_INVALID", "Use a lowercase .bbmodel path inside a workspace model or asset directory");
 		safe(assets.workspaceRoot().resolve(relative));
 		return relative;

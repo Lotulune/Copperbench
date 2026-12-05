@@ -77,7 +77,9 @@ record AgentWorkspaceContext(Path root, Path workspaceFile, Path sdkDirectory) {
                 + "For behavior, use ws.prepare_game_tests() if not configured; it adds src/copperbenchTest, which the project's own build does not compile. "
                 + "Extend the starter with focused assertions for the requested behavior, then ws.run_game_tests() and wait. "
                 + "Tests compile in a separate host with Mojang mappings and the versions in the brief's gameTestHost, whatever mappings the project uses; "
-                + "the host loads only this mod's JAR and that loader's API. On Fabric 1.21.1 the new starter provides survivalPlayer(helper) for item and block interactions. "
+                + "the host loads this mod's JAR and that loader's API. If the mod needs other mods at runtime, list each under hostMods in copperbench-tests.json: "
+                + "{\"maven\": \"group:artifact:version\", \"repository\": \"https://...\"} as the build script declares it, or {\"path\": \"libs/x.jar\"} for a JAR in the project, "
+                + "including mods those mods require. On Fabric 1.21.1 the new starter provides survivalPlayer(helper) for item and block interactions. "
                 + REPORT + BOUNDARIES;
     }
 

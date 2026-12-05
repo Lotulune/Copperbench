@@ -60,6 +60,27 @@ await client.prepareGameTests(currentRevision);
 
 **授权是补充批准机制。** 它不会替换 MCP 认证、提升 Read Only 连接或取消 revision 检查，也不会开放外部发布、凭据导出和 Java 插件启用。原本由 Workspace 连接允许的基础编辑/构建权限仍然存在；撤销任务授权不会撤销该连接令牌。到期和撤销阻止后续使用此授权的请求，已启动任务需通过任务面板或 `cancel_task` 取消。目录检查约束 Copperbench 操作，Gradle 脚本仍以当前系统用户执行，并非操作系统沙箱。
 
+## 测试机与 CI：无人值守创建工作区
+
+任务授权最长 24 小时，签发时要本机确认一次。定期无人值守运行的测试机或 CI（例如每周试用）可以改为长期允许在某个目录下创建工作区：
+
+```powershell
+.\copperbench.exe bootstrap allow-unattended-create --root "D:\CopperbenchTrials" --label "每周试用"
+```
+
+之后在该目录（含子目录）中执行 `bootstrap create-workspace`，不需要 `--task-authorization`，也不弹窗；成功结果的 `data.approval.source` 为 `unattended_create`，并记录目录、标签和策略文件位置。要导入的数据包 ZIP 也必须在允许的目录中。
+
+这项设置放宽了确认要求：能在这台机器上运行 Copperbench 的任何进程，包括 agent，都可以在允许的目录中创建工作区，也可以运行同一命令添加目录。因此只在测试机或 CI 上使用，不要在日常开发机上添加个人目录。它只覆盖创建工作区；修改、构建、测试和运行客户端仍按原来的方式授权。不能允许整个磁盘。
+
+策略保存在用户配置目录 `task-authorizations/unattended-create.json`，用同一把私钥签名；手工改动该文件后签名失效，所有目录都不再生效，需要删除该文件后重新添加。查看和撤销：
+
+```powershell
+.\copperbench.exe bootstrap list-unattended-create
+.\copperbench.exe bootstrap revoke-unattended-create --root "D:\CopperbenchTrials"
+```
+
+未允许的目录仍返回 `USER_APPROVAL_REQUIRED`，`denial.unattendedCreate` 说明原因（未配置、目录不在范围内或策略无效）。MCP 的 `create_workspace` 不读取这项设置。
+
 ## 从模板到玩法验收
 
 1. MCP 调用 `prepare_game_tests({expectedRevision, taskAuthorizationId})`，或执行 `headless ... prepare-game-tests`。
@@ -84,7 +105,22 @@ await client.prepareGameTests(currentRevision);
 }
 ```
 
-`packaged_jar` 模式使用当前生成器固定的 Minecraft、Loader、API 和 Gradle 插件坐标。产品自动构建真实工作区快照，选择唯一的模组 JAR，创建独立测试宿主，并复制该 JAR 到宿主的 `run/mods`。宿主包含测试源码与加载/报告辅助代码，不复制模组实现源码。测试可以引用被测 JAR 的类型；需要额外依赖或定制运行环境的项目可使用下面的 `workspace` 模式。接管的工程用自己的 wrapper 和依赖构建，宿主使用对应版本轨道的 wrapper 和坐标，两者的 Gradle、Loom 与映射可以不同；宿主不包含工程声明的其他模组，依赖它们的模组需要 `workspace` 模式。
+`packaged_jar` 模式使用当前生成器固定的 Minecraft、Loader、API 和 Gradle 插件坐标。产品自动构建真实工作区快照，选择唯一的模组 JAR，创建独立测试宿主，并复制该 JAR 到宿主的 `run/mods`。宿主包含测试源码与加载/报告辅助代码，不复制模组实现源码。测试可以引用被测 JAR 的类型；需要定制运行环境的项目可使用下面的 `workspace` 模式。接管的工程用自己的 wrapper 和依赖构建，宿主使用对应版本轨道的 wrapper 和坐标，两者的 Gradle、Loom 与映射可以不同。
+
+宿主默认只装载被测 JAR 和加载器 API。模组运行时需要的其他模组列在 `hostMods` 中（[ADR-0021](../adr/0021-adopted-projects-dependencies-and-modules.md)），与被测 JAR 一起放进宿主的 `run/mods`，测试也可以引用它们的类型：
+
+```json
+"hostMods": [
+  { "maven": "me.shedaniel.cloth:cloth-config-fabric:15.0.140", "repository": "https://maven.shedaniel.me/" },
+  { "path": "libs/helper-mod.jar" }
+]
+```
+
+- `maven` 与 `repository` 按构建脚本中的依赖和仓库填写，只接受不带凭据的 `https` 地址。产品读取该版本的 Gradle 模块元数据（`.module`），按 Gradle 的规则选出运行时 JAR，并核对元数据给出的 SHA-256；没有 `.module` 时取 Maven 布局的主 JAR，坐标带分类器（`group:artifact:version:classifier`）时直接取该文件。下载经 Gradle 用户目录 `gradle.properties` 中的 HTTPS 代理（`systemProp.https.proxyHost`），保存在产品缓存中，之后不再联网。
+- `path` 是工程内的 JAR，不能位于冻结构建不复制的目录（`build`、`run`、`.gradle` 等）。
+- 不解析传递依赖：被列出的模组自己需要的模组也要列出。缺少时验收以 `GAMETEST_PROCESS_EXITED` 失败，加载器日志说明缺少哪个模组。
+- 每项必须是该加载器的模组 JAR（含 `fabric.mod.json`，或 `neoforge.mods.toml`/`mods.toml`）。文件名与被测 JAR 或其他条目相同时返回 `GAMETEST_HOST_MOD_CONFLICT`，取不到文件时返回 `GAMETEST_HOST_MOD_UNAVAILABLE` 或 `GAMETEST_HOST_MOD_MISSING`。
+- 验收记录的 `hostMods` 列出每个模组的来源、文件名和 SHA-256；运行结束后再次核对，任何一个被改动都会返回 `GAMETEST_ARTIFACT_CHANGED`。`workspace` 模式不接受 `hostMods`，依赖由工程自己的测试任务负责。
 
 Fabric 测试入口由 `entrypoints` 注册。NeoForge 1.20.1/1.21.1 使用 GameTest 注解，26.x 使用事件注册；生成的模板已经包含相应入口和报告器。NeoForge 1.20.1 启动 GameTest 仍需要带有 EULA 接受记录的 `run_server` 授权；准备和编译模板不会接受 EULA。
 

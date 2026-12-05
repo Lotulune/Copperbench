@@ -485,6 +485,10 @@
             "null"
           ]
         },
+        "module": {
+          "type": "string",
+          "pattern": "^(:[A-Za-z0-9_][A-Za-z0-9_.-]*)+$"
+        },
         "problems": {
           "type": "array",
           "items": {
@@ -1790,6 +1794,23 @@
         "artifactSha256": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
+        },
+        "hostMods": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": ["source", "fileName", "sha256"],
+            "properties": {
+              "source": { "enum": ["project", "maven"] },
+              "path": { "type": "string" },
+              "coordinate": { "type": "string" },
+              "repository": { "type": "string" },
+              "fileName": { "type": "string" },
+              "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+            },
+            "additionalProperties": false
+          }
         },
         "verificationPath": {
           "type": "string"

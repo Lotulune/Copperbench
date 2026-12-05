@@ -54,7 +54,9 @@ public final class WorkspaceFileManager implements Closeable {
 	private final Logger LOG;
 
 	public static final Gson gson = workspaceGsonBuilder().create();
-	private static final Gson mergeShapeGson = workspaceGsonBuilder().serializeNulls().create();
+	// Marks maps (language_map, tab order, metadata) so removed keys leave the saved file instead of coming back.
+	private static final Gson mergeShapeGson = workspaceGsonBuilder().serializeNulls()
+			.registerTypeAdapterFactory(UnknownFieldPreservingJsonMerge.MAP_SHAPE).create();
 
 	private static GsonBuilder workspaceGsonBuilder() {
 		return new GsonBuilder().setStrictness(Strictness.LENIENT).setPrettyPrinting()

@@ -36,6 +36,10 @@
     "reasonCode": {
       "type": "string"
     },
+    "dedicatedContract": {
+      "type": "object",
+      "description": "With reasonCode FIELD_CONTRACT_DEDICATED: the type's own creation contract, identical to get_workspace_environment fieldContracts.<elementType>. The generic fields list stays empty."
+    },
     "fields": {
       "type": "array",
       "items": {

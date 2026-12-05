@@ -1,1 +1,1 @@
-/*@int*/(world.getLevelData().getRespawnData().pos().getZ())
+/*@int*/(world.getLevelData().getSpawnPos().getZ())

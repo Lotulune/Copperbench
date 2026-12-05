@@ -126,7 +126,9 @@ public record AssetReferenceGraph(List<AssetDescriptor> assets, List<AssetRefere
 		if (!usageAssessed(asset)) return false;
 		if (asset.category() != AssetCategory.MODEL && asset.category() != AssetCategory.TEXTURE) return false;
 		String path = asset.relativePath().toLowerCase(Locale.ROOT);
-		return path.startsWith("assets/") || path.startsWith("src/main/resources/assets/")
+		// The graph holds indexed assets only, so a resources folder below the root is the adopted project's mod module.
+		int resources = path.indexOf("src/main/resources/assets/");
+		return path.startsWith("assets/") || resources == 0 || resources > 0 && path.charAt(resources - 1) == '/'
 				|| path.startsWith("src/main/assets/");
 	}
 

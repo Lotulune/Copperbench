@@ -92,13 +92,15 @@ Linux 的 `launcher` 使用发行包内的 `copperbench.sh`。省略时，从 `C
 
 创建 `tool`、`livingentity` 或 `specialentity` 前可查询 `get_mod_element_field_contract` 获取默认值和必填字段。工具可使用默认镐配置；生物需要工作区内已导入的 `mobModelTexture`（文件名含 `.png`），船等特殊实体需要 `entityTexture`（资源名；贴图选择器传入的 `.png` 文件名会自动规范化）。缺少贴图返回 `FIELD_REQUIRED`，找不到资源返回 `FIELD_REFERENCE_INVALID`。方块发光使用 `luminance`（例如 `15` 或 `{"fixedValue":15}`），遮光使用 `lightOpacity`；固定值均为 `0..15` 的整数，`lightValue` 不是当前字段名。
 
+物品、方块、实体、音效等原版引用以工作区生成器的映射表为准，可用 `get_field_reference_options` 分页查询。部分原版物品在表里用旧键名，例如煤是 `Items.COAL#0`、木炭是 `Items.COAL#1`。写入 `Items.CHARCOAL`、`minecraft:charcoal` 这类能唯一对应到某个键的名字时，Core 会改存为该键，并在提交结果里附一条 `FIELD_REFERENCE_NORMALIZED`（info）诊断。表里找不到、生成时会被替换成兜底值（如空气）的名字返回 `FIELD_REFERENCE_INVALID`，诊断路径指向具体字段。
+
 正常空闲时，`close()` 或退出 `with` 会发送 EOF，最多等待 30 秒让独立宿主完成保存和本地历史关闭；超时仍会终止该进程。启动或传输故障、请求仍在进行时的关闭继续使用较短的中断预算，不延长请求超时，也不重放操作。`Workspace.connect(...)` 的关闭仍只断开脚本连接。
 
 独立打开采用独占写锁。如果桌面编辑器或另一个脚本已打开该工作区，会返回 `WORKSPACE_WRITE_LOCKED`。需要操作桌面当前工作区时，使用上面的 `Workspace.connect(...)`，也可选择 MCP 客户端。
 
 ### 打开现有的 Gradle 工程
 
-`Workspace.open`、`Workspace.attach` 和 `Workspace.connect` 也接受文件夹：其中恰好有一个 `.mcreator` 文件时打开该工作区；没有时，把含 `build.gradle` 或 `build.gradle.kts` 的文件夹作为不是由 Copperbench 创建的单模块 Fabric/NeoForge 工程打开。
+`Workspace.open`、`Workspace.attach` 和 `Workspace.connect` 也接受文件夹：其中恰好有一个 `.mcreator` 文件时打开该工作区；没有时，把含 `build.gradle` 或 `build.gradle.kts` 的文件夹作为不是由 Copperbench 创建的 Fabric/NeoForge 工程打开；模组可以是根工程或 `settings.gradle` 包含的某一个模块。
 
 ```python
 with Workspace.attach(r"D:\ModProjects\emberkit", launcher=r"D:\Apps\Copperbench\copperbench.exe") as project:

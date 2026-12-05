@@ -97,7 +97,7 @@ public class ${JavaModName}Variables {
 			}
 		});
 
-        ServerTickEvents.END_LEVEL_TICK.register((level) -> {
+        ServerTickEvents.END_WORLD_TICK.register((level) -> {
 			WorldVariables worldVariables = WorldVariables.get(level);
 			if (worldVariables._syncDirty) {
 			    level.players().forEach(player -> ServerPlayNetworking.send(player, new SavedDataSyncMessage(1, worldVariables)));
@@ -106,7 +106,7 @@ public class ${JavaModName}Variables {
 
 			MapVariables mapVariables = MapVariables.get(level);
 			if (mapVariables._syncDirty) {
-			    PlayerLookup.level(level).forEach(player -> ServerPlayNetworking.send(player, new SavedDataSyncMessage(0, mapVariables)));
+			    PlayerLookup.world(level).forEach(player -> ServerPlayNetworking.send(player, new SavedDataSyncMessage(0, mapVariables)));
 			    mapVariables._syncDirty = false;
 			}
 		});
@@ -158,7 +158,7 @@ public class ${JavaModName}Variables {
 
 		public static WorldVariables get(LevelAccessor world) {
 			if (world instanceof ServerLevel level) {
-				return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(WorldVariables::new, WorldVariables::load), DATA_NAME);
+				return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(WorldVariables::new, WorldVariables::load, null), DATA_NAME);
 			} else {
 				return clientSide;
 			}
@@ -210,7 +210,7 @@ public class ${JavaModName}Variables {
 		public static MapVariables get(LevelAccessor world) {
 			if (world instanceof ServerLevelAccessor serverLevelAccessor) {
 				return serverLevelAccessor.getLevel().getServer().getLevel(Level.OVERWORLD).getDataStorage()
-						.computeIfAbsent(new SavedData.Factory<>(MapVariables::new, MapVariables::load), DATA_NAME);
+						.computeIfAbsent(new SavedData.Factory<>(MapVariables::new, MapVariables::load, null), DATA_NAME);
 			} else {
 				return clientSide;
 			}

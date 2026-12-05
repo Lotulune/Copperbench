@@ -73,7 +73,21 @@ public final class ElementFieldContract {
         result.add("alternatives", new Gson().toJsonTree(List.of(Map.of("operation", "get_mod_element_editor",
                 "requires", List.of("elementId"), "scope", "existing_element"))));
         if (!decision.generatable()) return result;
-        if (!supports(type)) { result.addProperty("reasonCode", "FIELD_CONTRACT_NOT_EXPOSED"); return result; }
+        if (!supports(type)) {
+            // Block, procedure, function, code and similar types are created through their own contract. Hand it over
+            // instead of a bare not_exposed, so this answer agrees with get_workspace_environment's fieldContracts.
+            JsonObject dedicated = FieldContractProjection.dedicated(type, generatorId);
+            if (dedicated == null) { result.addProperty("reasonCode", "FIELD_CONTRACT_NOT_EXPOSED"); return result; }
+            result.addProperty("reasonCode", "FIELD_CONTRACT_DEDICATED");
+            result.add("dedicatedContract", dedicated);
+            JsonObject environment = new JsonObject();
+            environment.addProperty("operation", "get_workspace_environment"); environment.add("requires", new JsonArray());
+            environment.addProperty("scope", "creation"); environment.addProperty("path", "/fieldContracts/" + type);
+            JsonArray alternatives = new JsonArray(); alternatives.add(environment);
+            result.getAsJsonArray("alternatives").forEach(alternatives::add);
+            result.add("alternatives", alternatives);
+            return result;
+        }
         try {
             var configuration = Generator.GENERATOR_CACHE.get(generatorId);
             var upstream = ModElementTypeLoader.getModElementType(type);

@@ -94,6 +94,23 @@ public final class WorkspaceExecutionEnvironment {
         JsonObject tasks = gradle.getAsJsonObject("tasks");
         tasks.remove("runDatagen");
         tasks.remove("runGameTest");
+        String module = null;
+        try { module = dev.copperbench.core.workspace.project.GradleProjectDetector.inspect(root).module(); }
+        catch (IOException unreadable) { }
+        if (module != null) {
+            value.addProperty("module", module);
+            for (String task : List.copyOf(tasks.keySet())) tasks.addProperty(task, module + ":" + task);
+        }
+        String modulePrefix = module == null ? "" : module.substring(1).replace(':', '/') + "/";
+        // The host loads only the tested JAR and the loader API; the project's other mods are listed explicitly (ADR-0021).
+        JsonObject hostMods = new JsonObject();
+        hostMods.addProperty("configurationField", GameTestHostMods.FIELD);
+        JsonArray shapes = new JsonArray();
+        shapes.add(com.google.gson.JsonParser.parseString("{\"maven\":\"group:artifact:version\",\"repository\":\"https://...\"}"));
+        shapes.add(com.google.gson.JsonParser.parseString("{\"path\":\"libs/<mod>.jar\"}"));
+        hostMods.add("entryShapes", shapes);
+        hostMods.addProperty("transitive", false);
+        host.add("hostMods", hostMods);
         JsonObject testing = value.getAsJsonObject("testing");
         testing.add("host", host);
         if ("configured".equals(testing.get("state").getAsString())) {
@@ -103,7 +120,7 @@ public final class WorkspaceExecutionEnvironment {
             // Preparing creates the packaged-JAR setup; the generated workspaces' default task does not apply.
             testing.remove("mode");
             testing.remove("minimumTests");
-            testing.addProperty("sourceDirectory", GameTestSupport.ADOPTED_DIRECTORY + "/java");
+            testing.addProperty("sourceDirectory", modulePrefix + GameTestSupport.ADOPTED_DIRECTORY + "/java");
         }
         return value;
     }
@@ -171,6 +188,16 @@ public final class WorkspaceExecutionEnvironment {
         gradle.add("tasks", tasks);
         value.add("gradle", gradle);
         return value;
+    }
+
+    /**
+     * The Gradle user home this workspace's tasks run with: the product's, or the environment's for an adopted project
+     * that chose it (ADR-0020 decision 8).
+     */
+    public static Path taskGradleUserHome(Path root) {
+        if (dev.copperbench.core.workspace.project.GradleProjectSettings.read(root).environmentGradleHome())
+            return dev.copperbench.core.workspace.project.GradleProjectSettings.environmentGradleUserHome();
+        return Path.of(gradleHome(System.getenv(), net.mcreator.io.UserFolderManager.getGradleHome().toPath()));
     }
 
     /** Resolves the same caller overrides and product cache default used by launched Gradle processes. */

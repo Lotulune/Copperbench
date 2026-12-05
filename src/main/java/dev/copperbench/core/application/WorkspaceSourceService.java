@@ -27,15 +27,19 @@ final class WorkspaceSourceService {
 	private static final Set<String> ROOT_FILES = Set.of("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "mcreator.gradle", "gradle.properties", "README.md", "pack.mcmeta",
 			dev.copperbench.generator.GameTestSupport.CONFIG_FILE);
 	private static final Set<String> EXCLUDED = Set.of("build", "target", "out", "run", "node_modules", "output", "logs", "cache", "caches");
+	private static final Set<String> MODULE_FILES = Set.of("build.gradle", "build.gradle.kts", "gradle.properties");
 	private final Path root;
 	private final Map<String, String> ownership;
 	private final boolean writable;
+	/** Folders of an adopted project's included modules, whose {@code src} and build files are sources too (ADR-0021). */
+	private final List<String> modules;
 
 	WorkspaceSourceService(Path root, Map<String, String> ownership, boolean writable) {
 		if (root == null) throw failure("WORKSPACE_SOURCE_UNAVAILABLE", "The workspace root is unavailable.");
 		this.root = root.toAbsolutePath().normalize();
 		this.ownership = Map.copyOf(ownership);
 		this.writable = writable;
+		this.modules = dev.copperbench.core.workspace.project.GradleProjectDetector.moduleDirectories(this.root);
 	}
 
 	JsonObject list(String search, int offset, int limit) throws IOException {
@@ -217,7 +221,7 @@ final class WorkspaceSourceService {
 	}
 
 	private Path resolve(String relative) throws IOException {
-		if (!allowed(relative)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select a supported workspace-relative source path.");
+		if (!permitted(relative)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select a supported workspace-relative source path.");
 		if (Files.isSymbolicLink(root)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Symbolic workspace roots are not supported for source access.");
 		Path realRoot = root.toRealPath(), current = realRoot;
 		for (String part : relative.split("/")) {
@@ -232,7 +236,7 @@ final class WorkspaceSourceService {
 
 	/** Resolves a supported path whose file does not exist; existing ancestors must be real directories inside the root. */
 	private Path resolveAbsent(String relative) throws IOException {
-		if (!allowed(relative)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select a supported workspace-relative source path.");
+		if (!permitted(relative)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select a supported workspace-relative source path.");
 		if (Files.isSymbolicLink(root)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Symbolic workspace roots are not supported for source access.");
 		Path realRoot = root.toRealPath(), current = realRoot;
 		String[] parts = relative.split("/");
@@ -272,6 +276,17 @@ final class WorkspaceSourceService {
 				&& EXTENSIONS.contains(extension(relative));
 	}
 
+	/** A root-level source, or an included module's {@code src} file or build file. */
+	private boolean permitted(String relative) {
+		if (allowed(relative)) return true;
+		for (String module : modules) {
+			if (relative == null || !relative.startsWith(module + "/")) continue;
+			String inside = relative.substring(module.length() + 1);
+			if ((inside.startsWith("src/") || MODULE_FILES.contains(inside)) && allowed("src/" + inside)) return true;
+		}
+		return false;
+	}
+
 	static boolean supports(String relative, long size) {
 		return allowed(relative) && size <= MAX_FILE_BYTES;
 	}
@@ -279,7 +294,11 @@ final class WorkspaceSourceService {
 	private Inventory inventory() throws IOException {
 		List<String> paths = new ArrayList<>(); boolean[] truncated = { false }; int[] visited = { 0 };
 		Path realRoot = root.toRealPath();
-		for (String directory : List.of("src", "assets", "data", "models")) {
+		List<String> directories = new ArrayList<>(List.of("src", "assets", "data", "models"));
+		modules.forEach(module -> directories.add(module + "/src"));
+		for (String module : modules) for (String file : MODULE_FILES)
+			if (Files.isRegularFile(root.resolve(module).resolve(file), LinkOption.NOFOLLOW_LINKS)) paths.add(module + "/" + file);
+		for (String directory : directories) {
 			if (!Files.isDirectory(root.resolve(directory), LinkOption.NOFOLLOW_LINKS)) continue;
 			Files.walkFileTree(root.resolve(directory), EnumSet.noneOf(FileVisitOption.class), 16, new SimpleFileVisitor<>() {
 				@Override public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
@@ -292,7 +311,7 @@ final class WorkspaceSourceService {
 					if (attrs.isDirectory()) truncated[0] = true;
 					if (++visited[0] > MAX_VISITED || paths.size() >= MAX_FILES) { truncated[0] = true; return FileVisitResult.TERMINATE; }
 					String relative = root.relativize(file).toString().replace('\\', '/');
-					if (attrs.isRegularFile() && !attrs.isSymbolicLink() && allowed(relative)) paths.add(relative);
+					if (attrs.isRegularFile() && !attrs.isSymbolicLink() && permitted(relative)) paths.add(relative);
 					return FileVisitResult.CONTINUE;
 				}
 			});

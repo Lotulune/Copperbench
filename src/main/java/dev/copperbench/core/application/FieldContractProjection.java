@@ -1,5 +1,6 @@
 package dev.copperbench.core.application;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.List;
@@ -38,6 +39,18 @@ final class FieldContractProjection {
             if (contract.get("complete").getAsBoolean()) contracts.add(type, contract);
         }
         return contracts;
+    }
+
+    /**
+     * The creation contract a type other than the generic ones (item, recipe, tool, entities) has of its own, exactly
+     * as {@link #environment} publishes it for this generator, or null when it publishes none or marks it unsupported.
+     */
+    static JsonObject dedicated(String type, String generatorId) {
+        if (ElementFieldContract.supports(type)) return null;
+        JsonElement contract = environment(generatorId).get(type);
+        if (contract == null || !contract.isJsonObject()) return null;
+        JsonObject object = contract.getAsJsonObject();
+        return object.has("supported") && !object.get("supported").getAsBoolean() ? null : object;
     }
 
     /**

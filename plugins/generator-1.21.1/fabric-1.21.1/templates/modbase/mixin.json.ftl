@@ -20,7 +20,7 @@
 	<#assign mixins = mixins + ['SheepMixin']>
 </#if>
 <#if w.getGElementsOfType('block')?filter(e -> e.enchantPowerBonus gt 0)?size gt 0>
-	<#assign mixins = mixins + ['EnchantmentMenuMixin']>
+	<#assign mixins = mixins + ['EnchantingTableBlockMixin']>
 </#if>
 {
   "required": true,
