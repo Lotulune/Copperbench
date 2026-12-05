@@ -1,0 +1,9 @@
+// Gradle init script for the nightly generator compile sweep (GeneratorsTest, external profile).
+// The workflow copies it into the init.d folder of the sweep's own Gradle user home, so it applies
+// only to the generated test workspaces, never to the Copperbench build itself.
+// javac stops after 100 errors by default; a sweep report should list every error.
+allprojects {
+    tasks.withType(JavaCompile).configureEach {
+        options.compilerArgs.addAll(['-Xmaxerrs', '10000'])
+    }
+}
