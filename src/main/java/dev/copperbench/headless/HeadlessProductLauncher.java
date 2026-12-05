@@ -20,7 +20,10 @@ import dev.copperbench.core.contract.UiCore.PermissionProfile;
 import dev.copperbench.core.contract.UiCore.Query;
 import dev.copperbench.core.contract.UiCore.QueryResult;
 import dev.copperbench.core.workspace.mcreator.MCreatorWorkspaceSession;
+import dev.copperbench.core.workspace.project.GradleProjectDetector;
+import dev.copperbench.core.workspace.project.GradleProjectWorkspaceSession;
 import dev.copperbench.generator.LoaderRoutingWorkspaceTaskGateway;
+import dev.copperbench.generator.project.GradleProjectTaskGateway;
 import net.mcreator.workspace.Workspace;
 
 import java.io.File;
@@ -32,6 +35,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -114,54 +118,61 @@ public final class HeadlessProductLauncher {
 	static int run(String[] arguments, PrintWriter output, java.io.Reader input) {
 		try {
 			Invocation invocation = parse(arguments);
+			if (invocation.gradleProject() && !"doctor".equals(invocation.commandArguments()[0]))
+				return runGradleProject(invocation, output, input);
 			if ("doctor".equals(invocation.commandArguments()[0])) {
 				if (invocation.commandArguments().length != 1)
-					throw new IllegalArgumentException("Usage: headless --workspace <path.mcreator> doctor");
+					throw new IllegalArgumentException("Usage: headless --workspace <path.mcreator|Gradle project folder> doctor");
 				JsonObject response = new JsonObject();
 				response.addProperty("schemaVersion", "1.0");
 				response.addProperty("operation", "get_workspace_doctor");
 				response.addProperty("status", "succeeded");
 				response.addProperty("exitCode", 0);
-				response.add("data", dev.copperbench.core.application.WorkspaceDoctor.inspectClosed(
-						invocation.workspace(), Path.of(System.getProperty("user.dir"))));
+				Path distribution = Path.of(System.getProperty("user.dir"));
+				response.add("data", invocation.gradleProject()
+						? dev.copperbench.core.application.WorkspaceDoctor.inspectClosedProject(invocation.workspace(), distribution)
+						: dev.copperbench.core.application.WorkspaceDoctor.inspectClosed(invocation.workspace(), distribution));
 				response.add("diagnostics", new JsonArray());
 				output.println(GSON.toJson(response));
 				output.flush();
 				return 0;
 			}
-			boolean stream = false;
-			for (int index = 0; index < invocation.commandArguments().length; index++)
-				if (invocation.commandArguments()[index].equals("--stream") && index + 1 < invocation.commandArguments().length)
-					stream = Boolean.parseBoolean(invocation.commandArguments()[index + 1]);
-			if (stream) { output.println("{\"messageType\":\"task_update\",\"schemaVersion\":\"1.0\",\"status\":\"initializing\"}"); output.flush(); }
+			boolean stream = announceStream(invocation, output);
 			HeadlessRuntimeBootstrap.ensureInitialized();
 			File workspaceFile = invocation.workspace().toFile();
+			boolean serve = "serve".equals(invocation.commandArguments()[0]);
+			// Validate before taking the workspace write lock.
+			Duration idleTimeout = serve ? HeadlessPythonHost.idleTimeout(invocation.commandArguments()) : null;
+			var gateway = new java.util.concurrent.atomic.AtomicReference<LoaderRoutingWorkspaceTaskGateway>();
 			try (Workspace workspace = Workspace.readFromFS(workspaceFile, null);
 					MCreatorWorkspaceSession session = MCreatorWorkspaceSession.attach(workspace,
-							store -> new LoaderRoutingWorkspaceTaskGateway(store,
-									ignored -> workspace.getWorkspaceFolder().toPath(),
-									Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize(),
-									Clock.systemUTC(), UUID::randomUUID), Clock.systemUTC(), UUID::randomUUID)) {
+							store -> {
+								var created = new LoaderRoutingWorkspaceTaskGateway(store,
+										ignored -> workspace.getWorkspaceFolder().toPath(),
+										Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize(),
+										Clock.systemUTC(), UUID::randomUUID);
+								gateway.set(created);
+								return created;
+							}, Clock.systemUTC(), UUID::randomUUID)) {
 				Supplier<UUID> ids = UUID::randomUUID;
 				HeadlessWorkspaceEntryAdapter adapter = session.headlessEntry(PermissionProfile.WORKSPACE);
 				if ("api".equals(invocation.commandArguments()[0])) {
 					if (invocation.commandArguments().length != 1)
-						throw new IllegalArgumentException("Usage: headless --workspace <path.mcreator> api");
+						throw new IllegalArgumentException("Usage: headless --workspace <path.mcreator|Gradle project folder> api");
 					return new NativeApiSession(adapter, session.workspaceId()).serve(input, output);
 				}
-				HeadlessCli cli = new HeadlessCli(adapter, session.workspaceId(), ids);
-				StringWriter buffered = new StringWriter();
-				int exitCode = cli.run(invocation.commandArguments(), new PrintWriter(buffered, true));
-				JsonObject response = JsonParser.parseString(buffered.toString().trim()).getAsJsonObject();
-				if (exitCode == HeadlessExitCode.SUCCESS.code() && isAcceptedTask(response))
-					exitCode = awaitTask(adapter::query, session.workspaceId(), ids, response, output, stream, Instant::now);
-				output.println(GSON.toJson(response));
-				output.flush();
-				return exitCode;
+				if (serve) {
+					UUID workspaceId = session.workspaceId();
+					return HeadlessPythonHost.serve(invocation.workspace(), workspaceId, adapter,
+							() -> !gateway.get().active(workspaceId).isEmpty(), idleTimeout, output);
+				}
+				return runCommand(adapter, session.workspaceId(), ids, invocation.commandArguments(), output, stream);
 			}
 		} catch (IllegalArgumentException exception) {
 			return fail(output, HeadlessExitCode.INVALID_ARGUMENTS, "HEADLESS_INVALID_ARGUMENTS",
 					exception.getMessage());
+		} catch (GradleProjectDetector.NotAProjectException exception) {
+			return fail(output, HeadlessExitCode.INVALID_ARGUMENTS, exception.code(), exception.getMessage());
 		} catch (Exception | LinkageError exception) {
 			for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
 				if (cause instanceof dev.copperbench.core.workspace.WorkspaceWriteLockedException)
@@ -172,18 +183,87 @@ public final class HeadlessProductLauncher {
 		}
 	}
 
+	/**
+	 * One command or host for a Gradle project Copperbench did not create (ADR-0020). It needs no MCreator workspace or
+	 * generator runtime.
+	 */
+	private static int runGradleProject(Invocation invocation, PrintWriter output, java.io.Reader input)
+			throws java.io.IOException, InterruptedException {
+		String[] arguments = invocation.commandArguments();
+		boolean api = "api".equals(arguments[0]), serve = "serve".equals(arguments[0]);
+		if (api && arguments.length != 1)
+			throw new IllegalArgumentException("Usage: headless --workspace <path.mcreator|Gradle project folder> api");
+		// Validate before taking the project's write lock.
+		Duration idleTimeout = serve ? HeadlessPythonHost.idleTimeout(arguments) : null;
+		boolean stream = !api && !serve && announceStream(invocation, output);
+		Path distribution = Path.of(System.getProperty("user.dir")).toAbsolutePath().normalize();
+		var gateway = new java.util.concurrent.atomic.AtomicReference<GradleProjectTaskGateway>();
+		try (GradleProjectWorkspaceSession session = GradleProjectWorkspaceSession.open(invocation.workspace(),
+				(store, root) -> {
+					var created = new GradleProjectTaskGateway(store, ignored -> root, distribution, Clock.systemUTC(), UUID::randomUUID,
+							profile -> GradleProjectTaskGateway.productProcesses(distribution, profile, HeadlessRuntimeBootstrap::prepareGradleHome,
+									() -> dev.copperbench.core.workspace.project.GradleProjectSettings.read(root).environmentGradleHome()));
+					gateway.set(created);
+					return created;
+				}, Clock.systemUTC(), UUID::randomUUID)) {
+			HeadlessWorkspaceEntryAdapter adapter = session.headlessEntry(PermissionProfile.WORKSPACE);
+			UUID workspaceId = session.workspaceId();
+			if (api) return new NativeApiSession(adapter, workspaceId).serve(input, output);
+			if (serve) return HeadlessPythonHost.serve(invocation.workspace(), workspaceId, adapter,
+					() -> !gateway.get().active(workspaceId).isEmpty(), idleTimeout, output);
+			return runCommand(adapter, workspaceId, UUID::randomUUID, arguments, output, stream);
+		}
+	}
+
+	/** Reports that a streaming command started before the workspace is ready to answer. */
+	private static boolean announceStream(Invocation invocation, PrintWriter output) {
+		boolean stream = false;
+		for (int index = 0; index < invocation.commandArguments().length; index++)
+			if (invocation.commandArguments()[index].equals("--stream") && index + 1 < invocation.commandArguments().length)
+				stream = Boolean.parseBoolean(invocation.commandArguments()[index + 1]);
+		if (stream) { output.println("{\"messageType\":\"task_update\",\"schemaVersion\":\"1.0\",\"status\":\"initializing\"}"); output.flush(); }
+		return stream;
+	}
+
+	private static int runCommand(HeadlessWorkspaceEntryAdapter adapter, UUID workspaceId, Supplier<UUID> ids,
+			String[] commandArguments, PrintWriter output, boolean stream) throws InterruptedException {
+		StringWriter buffered = new StringWriter();
+		int exitCode = new HeadlessCli(adapter, workspaceId, ids).run(commandArguments, new PrintWriter(buffered, true));
+		JsonObject response = JsonParser.parseString(buffered.toString().trim()).getAsJsonObject();
+		if (exitCode == HeadlessExitCode.SUCCESS.code() && isAcceptedTask(response))
+			exitCode = awaitTask(adapter::query, workspaceId, ids, response, output, stream, Instant::now);
+		output.println(GSON.toJson(response));
+		output.flush();
+		return exitCode;
+	}
+
 	static Invocation parse(String[] arguments) {
 		if (arguments == null || arguments.length < 3 || !"--workspace".equals(arguments[0]))
-			throw new IllegalArgumentException("Usage: headless --workspace <path.mcreator> <command> [options]");
+			throw new IllegalArgumentException("Usage: headless --workspace <path.mcreator|Gradle project folder> <command> [options]");
 		Path workspace = Path.of(arguments[1]).toAbsolutePath().normalize();
-		if (!workspace.getFileName().toString().endsWith(".mcreator"))
-			throw new IllegalArgumentException("--workspace must point to a .mcreator file");
-		if (!Files.isRegularFile(workspace))
+		boolean folder = Files.isDirectory(workspace);
+		if (folder) {
+			List<Path> workspaceFiles;
+			try (var entries = Files.list(workspace)) {
+				workspaceFiles = entries.filter(entry -> entry.getFileName().toString().endsWith(".mcreator")
+						&& Files.isRegularFile(entry)).toList();
+			} catch (java.io.IOException exception) {
+				throw new IllegalArgumentException("Workspace folder is not readable: " + workspace);
+			}
+			if (workspaceFiles.size() > 1)
+				throw new IllegalArgumentException("The folder holds more than one .mcreator file; pass the file to open: " + workspace);
+			if (!workspaceFiles.isEmpty()) {
+				workspace = workspaceFiles.getFirst();
+				folder = false;
+			}
+		} else if (workspace.getFileName() == null || !workspace.getFileName().toString().endsWith(".mcreator"))
+			throw new IllegalArgumentException("--workspace must point to a .mcreator file or a Gradle project folder");
+		if (!folder && !Files.isRegularFile(workspace))
 			throw new IllegalArgumentException("Workspace file does not exist: " + workspace);
 		String[] commandArguments = Arrays.copyOfRange(arguments, 2, arguments.length);
 		if (commandArguments.length == 0 || commandArguments[0].isBlank())
 			throw new IllegalArgumentException("A headless command is required");
-		return new Invocation(workspace, commandArguments);
+		return new Invocation(workspace, folder, commandArguments);
 	}
 
 	private static int fail(PrintWriter output, HeadlessExitCode exitCode, String code, String message) {
@@ -205,6 +285,6 @@ public final class HeadlessProductLauncher {
 		return exitCode.code();
 	}
 
-	record Invocation(Path workspace, String[] commandArguments) {
+	record Invocation(Path workspace, boolean gradleProject, String[] commandArguments) {
 	}
 }

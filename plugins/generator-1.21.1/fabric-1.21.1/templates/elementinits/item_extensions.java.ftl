@@ -35,17 +35,19 @@ public class ${JavaModName}ItemExtensions {
 		</#list>
 
         <#if w.getGElementsOfType('itemextension')?filter(e -> e.enableFuel)?size != 0>
-		FuelValueEvents.BUILD.register((builder, context) -> {
-            <#list itemextensions?filter(e -> e.enableFuel) as extension>
-                <#if hasProcedure(extension.fuelSuccessCondition)>if(<@procedureOBJToConditionCode extension.fuelSuccessCondition/>)</#if>
-                    builder.add(${mappedMCItemToItem(extension.item)},
-                    <#if hasProcedure(extension.fuelPower)>
-                        (int) <@procedureOBJToNumberCode extension.fuelPower/>
-                    <#else>
-                        ${extension.fuelPower.getFixedValue()}
-                    </#if>);
-            </#list>
-		});
+		<#-- Fabric API for 1.21.1 only offers a static item to burn time registry, so procedures are evaluated once for the default stack -->
+		<#list itemextensions?filter(e -> e.enableFuel) as extension>
+		{
+			ItemStack itemstack = new ItemStack(${mappedMCItemToItem(extension.item)});
+			<#if hasProcedure(extension.fuelSuccessCondition)>if (<@procedureOBJToConditionCode extension.fuelSuccessCondition/>)</#if>
+				FuelRegistry.INSTANCE.add(${mappedMCItemToItem(extension.item)},
+				<#if hasProcedure(extension.fuelPower)>
+					(int) <@procedureOBJToNumberCode extension.fuelPower/>
+				<#else>
+					${extension.fuelPower.getFixedValue()}
+				</#if>);
+		}
+		</#list>
 		</#if>
 	}
 }</@javacompress>

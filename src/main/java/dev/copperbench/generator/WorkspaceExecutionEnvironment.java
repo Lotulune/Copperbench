@@ -7,8 +7,14 @@ import dev.copperbench.generator.neoforge.NeoForge1211Generator;
 import dev.copperbench.platform.RuntimePlatform;
 import dev.copperbench.tracks.VersionTrackCatalog;
 
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 
 /** Read-only execution configuration shared by task gateways and pre-session doctor. */
 public final class WorkspaceExecutionEnvironment {
@@ -66,6 +72,74 @@ public final class WorkspaceExecutionEnvironment {
         return value;
     }
 
+    /**
+     * Describes an adopted Gradle project's execution (ADR-0020): its own wrapper and dependencies build it, and only
+     * the isolated acceptance host uses the track's pinned coordinates.
+     */
+    public static JsonObject adoptedProject(Path root, Path distribution, String generator) {
+        JsonObject value = describe(root, distribution, generator);
+        if (!value.has("testing")) return value;
+        JsonObject host = new JsonObject();
+        for (String key : List.of("loaderVersion", "fabricApiVersion", "loomVersion", "loaderDependency"))
+            if (value.has(key)) host.add(key, value.remove(key));
+        value.addProperty("dependencySource", "project");
+        JsonObject gradle = value.getAsJsonObject("gradle");
+        host.add("gradleDistribution", gradle.remove("distribution"));
+        String declared = wrapperDistribution(root);
+        if (declared != null) gradle.addProperty("distribution", declared);
+        if (dev.copperbench.core.workspace.project.GradleProjectSettings.read(root).environmentGradleHome()) {
+            gradle.addProperty("userHome", dev.copperbench.core.workspace.project.GradleProjectSettings.environmentGradleUserHome().toString());
+            gradle.addProperty("userHomeSource", "project_environment");
+        }
+        JsonObject tasks = gradle.getAsJsonObject("tasks");
+        tasks.remove("runDatagen");
+        tasks.remove("runGameTest");
+        String module = null;
+        try { module = dev.copperbench.core.workspace.project.GradleProjectDetector.inspect(root).module(); }
+        catch (IOException unreadable) { }
+        if (module != null) {
+            value.addProperty("module", module);
+            for (String task : List.copyOf(tasks.keySet())) tasks.addProperty(task, module + ":" + task);
+        }
+        String modulePrefix = module == null ? "" : module.substring(1).replace(':', '/') + "/";
+        // The host loads only the tested JAR and the loader API; the project's other mods are listed explicitly (ADR-0021).
+        JsonObject hostMods = new JsonObject();
+        hostMods.addProperty("configurationField", GameTestHostMods.FIELD);
+        JsonArray shapes = new JsonArray();
+        shapes.add(com.google.gson.JsonParser.parseString("{\"maven\":\"group:artifact:version\",\"repository\":\"https://...\"}"));
+        shapes.add(com.google.gson.JsonParser.parseString("{\"path\":\"libs/<mod>.jar\"}"));
+        hostMods.add("entryShapes", shapes);
+        hostMods.addProperty("transitive", false);
+        host.add("hostMods", hostMods);
+        JsonObject testing = value.getAsJsonObject("testing");
+        testing.add("host", host);
+        if ("configured".equals(testing.get("state").getAsString())) {
+            try { testing.addProperty("sourceDirectory", GameTestSupport.configuration(root).sourceDirectory()); }
+            catch (IOException changed) { testing.addProperty("state", "invalid_configuration"); }
+        } else if ("not_configured".equals(testing.get("state").getAsString())) {
+            // Preparing creates the packaged-JAR setup; the generated workspaces' default task does not apply.
+            testing.remove("mode");
+            testing.remove("minimumTests");
+            testing.addProperty("sourceDirectory", modulePrefix + GameTestSupport.ADOPTED_DIRECTORY + "/java");
+        }
+        return value;
+    }
+
+    /** The archive name of the project's declared Gradle distribution; the host and any credentials stay out. */
+    private static String wrapperDistribution(Path root) {
+        Path file = root.resolve("gradle/wrapper/gradle-wrapper.properties");
+        try {
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > 65536) return null;
+            Properties properties = new Properties();
+            try (var reader = Files.newBufferedReader(file)) { properties.load(reader); }
+            String path = URI.create(properties.getProperty("distributionUrl", "")).getPath();
+            String name = path == null ? "" : path.substring(path.lastIndexOf('/') + 1);
+            return name.isBlank() ? null : name;
+        } catch (IOException | IllegalArgumentException unreadable) {
+            return null;
+        }
+    }
+
     private static JsonObject common(Path root, Path distribution, String generator, String minecraft,
             int release, String archive) {
         root = root.toAbsolutePath().normalize();
@@ -102,6 +176,10 @@ public final class WorkspaceExecutionEnvironment {
                 System.getenv(), System.getProperty("copperbench.gradle.user.home")));
         gradle.addProperty("reuseExternalDistributions",
                 dev.copperbench.gradle.GradleCachePolicy.reuseExternalDistributions(System.getenv()));
+        // Client and server runs always use a single-use daemon; see Fabric1211ProcessRunner.daemonArguments.
+        gradle.addProperty("reuseDaemon", dev.copperbench.gradle.GradleCachePolicy.reuseDaemon(System.getenv()));
+        gradle.addProperty("daemonIdleTimeoutMillis",
+                dev.copperbench.generator.fabric.Fabric1211ProcessRunner.DAEMON_IDLE_TIMEOUT.toMillis());
         String launcher = System.getenv("COPPERBENCH_STAGE5_GRADLE_EXECUTABLE");
         if (launcher != null && !launcher.isBlank()) gradle.addProperty("launcherOverride", launcher);
         JsonObject tasks = new JsonObject();
@@ -110,6 +188,16 @@ public final class WorkspaceExecutionEnvironment {
         gradle.add("tasks", tasks);
         value.add("gradle", gradle);
         return value;
+    }
+
+    /**
+     * The Gradle user home this workspace's tasks run with: the product's, or the environment's for an adopted project
+     * that chose it (ADR-0020 decision 8).
+     */
+    public static Path taskGradleUserHome(Path root) {
+        if (dev.copperbench.core.workspace.project.GradleProjectSettings.read(root).environmentGradleHome())
+            return dev.copperbench.core.workspace.project.GradleProjectSettings.environmentGradleUserHome();
+        return Path.of(gradleHome(System.getenv(), net.mcreator.io.UserFolderManager.getGradleHome().toPath()));
     }
 
     /** Resolves the same caller overrides and product cache default used by launched Gradle processes. */

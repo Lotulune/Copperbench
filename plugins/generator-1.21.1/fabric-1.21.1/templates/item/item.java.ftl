@@ -26,14 +26,14 @@
 package ${package}.item;
 
 <@javacompress>
-public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1.FabricItem {
+public class ${name}Item extends <#if data.hasBannerPatterns()>BannerPattern</#if>Item implements net.fabricmc.fabric.api.item.v1.FabricItem {
 
 	<#if data.hasBannerPatterns()>
 	public static final TagKey<BannerPattern> PROVIDED_PATTERNS = TagKey.create(Registries.BANNER_PATTERN, ResourceLocation.fromNamespaceAndPath(${JavaModName}.MODID, "pattern_item/${registryname}"));
 	</#if>
 
 	public ${name}Item(Item.Properties properties) {
-		super(properties
+		super(<#if data.hasBannerPatterns()>PROVIDED_PATTERNS, </#if>properties
 				<#if data.rarity != "COMMON">
 				.rarity(Rarity.${data.rarity})
 				</#if>
@@ -46,9 +46,6 @@ public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1
 				</#if>
 				<#if data.immuneToFire>
 				.fireResistant()
-				</#if>
-				<#if data.hasBannerPatterns()>
-				.delayedComponent(DataComponents.PROVIDES_BANNER_PATTERNS, context -> context.getOrThrow(PROVIDED_PATTERNS))
 				</#if>
 				<#if data.isFood>
 				.food((new FoodProperties.Builder())
@@ -78,6 +75,13 @@ public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1
 				</#if>
 		);
 	}
+
+	<#if data.hasBannerPatterns()> <#-- Workaround to allow both music disc and patterns info in description -->
+	@Override public MutableComponent getDisplayName() {
+		return Component.translatable(this.getDescriptionId() + ".patterns");
+	}
+	</#if>
+
 	<#if data.guiBoundTo?has_content>
 	private MenuProvider createMenuProvider(ItemStack stack, Player entity, InteractionHand hand) {
 		return new MenuProvider() {
@@ -100,33 +104,20 @@ public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1
 					</#if>
 
 					@Override public void setChanged() {
-                        ListTag itemsTag = new ListTag();
-                        for (ItemStack itemStack : this) {
-                            if (!itemStack.isEmpty()) {
-                                DataResult<Tag> result = ItemStack.CODEC.encodeStart(NbtOps.INSTANCE, itemStack);
-                                result.result().ifPresent(itemsTag::add);
-                            } else {
-                                itemsTag.add(new CompoundTag());
-                            }
-                        }
-                        CompoundTag rootTag = new CompoundTag();
-                        rootTag.put("inventory_${registryname}", itemsTag);
-                        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(rootTag));
-				   	}
+						super.setChanged();
+						ListTag itemsTag = new ListTag();
+						for (int i = 0; i < this.getContainerSize(); i++) {
+							ItemStack itemStack = this.getItem(i);
+							itemsTag.add(itemStack.isEmpty() ? new CompoundTag() : itemStack.save(entity.registryAccess()));
+						}
+						CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put("inventory_${registryname}", itemsTag));
+					}
 				};
 				CustomData nbtComponent = stack.get(DataComponents.CUSTOM_DATA);
 				if (nbtComponent != null) {
-					CompoundTag rootTag = nbtComponent.copyTag();
-					rootTag.getList("inventory_${registryname}").ifPresent(itemsTag -> {
-						for (int i = 0; i < Math.min(itemsTag.size(), ${data.inventorySize}); i++) {
-							Tag itemTag = itemsTag.get(i);
-							if (itemTag instanceof CompoundTag compound) {
-								final int slot = i;
-								ItemStack.CODEC.parse(NbtOps.INSTANCE, compound).result()
-									.ifPresent(itemStack -> inventory.setItem(slot, itemStack));
-							}
-						}
-					});
+					ListTag itemsTag = nbtComponent.copyTag().getList("inventory_${registryname}", Tag.TAG_COMPOUND);
+					for (int i = 0; i < Math.min(itemsTag.size(), ${data.inventorySize}); i++)
+						inventory.setItem(i, ItemStack.parseOptional(entity.registryAccess(), itemsTag.getCompound(i)));
 				}
 
 				return new ${data.guiBoundTo}Menu(id, invIgnored, inventory, packetBuffer);
@@ -292,7 +283,7 @@ public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1
 	<@onItemEntityDestroyed data.onItemEntityDestroyed/>
 
 	<#if hasProcedure(data.onStoppedUsing) || (data.enableRanged && !data.shootConstantly)>
-		@Override public boolean releaseUsing(ItemStack itemstack, Level world, LivingEntity entity, int time) {
+		@Override public void releaseUsing(ItemStack itemstack, Level world, LivingEntity entity, int time) {
 			<#if hasProcedure(data.onStoppedUsing)>
 				<@procedureCode data.onStoppedUsing, {
 					"x": "entity.getX()",
@@ -309,12 +300,11 @@ public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1
 					<#if data.rangedItemChargesPower>
 						float pullingPower = BowItem.getPowerForTime(this.getUseDuration(itemstack, player) - time);
 						if (pullingPower < 0.1)
-							return false;
+							return;
 					</#if>
 					<@arrowShootCode/>
 				}
 			</#if>
-			return super.releaseUsing(itemstack, world, entity, time);
 		}
 	</#if>
 
@@ -359,34 +349,6 @@ public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1
 		</#if>
 	}
 	</#if>
-
-	<#list data.customProperties.entrySet() as property>
-		<#assign propClassName = StringUtils.snakeToCamel(property.getKey())>
-		public record ${propClassName}Property() implements RangeSelectItemModelProperty {
-			public static final MapCodec<${propClassName}Property> MAP_CODEC = MapCodec.unit(new ${propClassName}Property());
-
-			@Override
-			public float get(ItemStack itemStackToRender, @Nullable ClientLevel clientWorld, @Nullable ItemOwner owner, int seed) {
-				<#if hasProcedure(property.getValue())>
-				return (float) <@procedureCode property.getValue(), {
-					"x": "owner != null ? owner.position().x() : 0",
-					"y": "owner != null ? owner.position().y() : 0",
-					"z": "owner != null ? owner.position().z() : 0",
-					"world": "owner != null ? owner.level() : clientWorld",
-					"entity": "owner != null ? owner.asLivingEntity() : null",
-					"itemstack": "itemStackToRender"
-				}, false/>;
-				<#else>
-				return 0;
-				</#if>
-			}
-
-			@Override
-			public MapCodec<${propClassName}Property> type() {
-				return MAP_CODEC;
-			}
-		}
-	</#list>
 
 }
 

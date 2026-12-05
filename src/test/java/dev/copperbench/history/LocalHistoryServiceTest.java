@@ -38,6 +38,59 @@ class LocalHistoryServiceTest {
 
 	@TempDir Path workspace;
 
+	@Test void recoveryPointsDoNotResolveTheHostName() throws Exception {
+		Files.writeString(workspace.resolve("model.json"), "{}");
+		// JGit falls back to user@canonical-host for an unconfigured identity; that reverse DNS lookup
+		// can take seconds. Count only this thread: other tests may use JGit in parallel.
+		Thread current = Thread.currentThread();
+		var lookups = new java.util.concurrent.atomic.AtomicInteger();
+		var original = org.eclipse.jgit.util.SystemReader.getInstance();
+		org.eclipse.jgit.util.SystemReader.setInstance(new org.eclipse.jgit.util.SystemReader.Delegate(original) {
+			@Override public String getHostname() {
+				if (Thread.currentThread() == current) lookups.incrementAndGet();
+				return "copperbench-test-host";
+			}
+		});
+		try (LocalHistoryService history = JGitLocalHistoryService.open(workspace, CLOCK)) {
+			history.createRecoveryPoint(new RecoveryPointRequest("First", Actor.HEADLESS, ""));
+			Files.writeString(workspace.resolve("model.json"), "{\"changed\":true}");
+			history.createRecoveryPoint(new RecoveryPointRequest("Second", Actor.HEADLESS, ""));
+		} finally {
+			org.eclipse.jgit.util.SystemReader.setInstance(original);
+		}
+		assertEquals(0, lookups.get());
+		try (var repository = new FileRepositoryBuilder().setGitDir(workspace.resolve(".copperbench/local-history.git").toFile()).build()) {
+			assertEquals("local-history@copperbench.invalid", repository.getConfig().getString("user", null, "email"));
+		}
+	}
+
+	@Test void openingHistoryNeverWritesTheWorkspaceGitLink() throws Exception {
+		Files.writeString(workspace.resolve("model.json"), "{}");
+		try (LocalHistoryService history = JGitLocalHistoryService.open(workspace, CLOCK)) {
+			history.createRecoveryPoint(new RecoveryPointRequest("First", Actor.HEADLESS, ""));
+		}
+		// A link here would make the user's own "git init" or commit land in this history.
+		assertFalse(Files.exists(workspace.resolve(".git")));
+		try (LocalHistoryService history = JGitLocalHistoryService.open(workspace, CLOCK)) {
+			assertEquals(1, history.listRecoveryPoints().size());
+		}
+	}
+
+	@Test void openingHistoryKeepsTheGitLinkOfAWorktreeOrSubmodule() throws Exception {
+		Path repository = Files.createDirectory(workspace.resolve("repository"));
+		Path project = Files.createDirectory(workspace.resolve("project"));
+		String link = "gitdir: " + repository.resolve(".git/worktrees/project").toString().replace('\\', '/') + "\n";
+		Files.writeString(project.resolve(".git"), link);
+		Files.writeString(project.resolve("model.json"), "{}");
+		try (LocalHistoryService history = JGitLocalHistoryService.open(project, CLOCK)) {
+			RecoveryPoint point = history.createRecoveryPoint(new RecoveryPointRequest("First", Actor.HEADLESS, ""));
+			Files.writeString(project.resolve("model.json"), "{\"changed\":true}");
+			history.restore(point.id());
+			assertEquals("{}", Files.readString(project.resolve("model.json")));
+		}
+		assertEquals(link, Files.readString(project.resolve(".git")));
+	}
+
 	@Test void checkpointCapturesContentRewrittenWithTheSameSizeAndTimestamp() throws Exception {
 		Path source = workspace.resolve("model.json");
 		Files.writeString(source, "{\"value\":1}");

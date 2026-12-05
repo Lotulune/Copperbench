@@ -36,9 +36,12 @@ package ${package}.block;
 
 import org.slf4j.Logger;
 
+<#-- Explicit port of the Minecraft 1.21.1 NetherPortalBlock travel logic: Fabric decompiles vanilla with CFR, so patching its source text is not reliable -->
 public class ${name}PortalBlock extends NetherPortalBlock {
 
 	private static final Logger LOGGER = LogUtils.getLogger();
+
+	private static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("${modid}:${registryname}"));
 
 	public static void portalSpawn(Level world, BlockPos pos) {
 		Optional<${name}PortalShape> optional = ${name}PortalShape.findEmptyPortalShape(world, pos, Direction.Axis.X);
@@ -56,23 +59,86 @@ public class ${name}PortalBlock extends NetherPortalBlock {
 		return new ${name}Teleporter(level);
 	}
 
-	@Override ${mcc.getMethod("net.minecraft.world.level.block.NetherPortalBlock", "updateShape", "BlockState", "Direction", "BlockState", "LevelAccessor", "BlockPos", "BlockPos")
-					.replace("new PortalShape(", "new "+name+"PortalShape(")}
+	@Override protected BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor world, BlockPos pos, BlockPos facingPos) {
+		Direction.Axis facingAxis = facing.getAxis();
+		Direction.Axis portalAxis = state.getValue(AXIS);
+		boolean outsidePortalPlane = portalAxis != facingAxis && facingAxis.isHorizontal();
+		if (outsidePortalPlane || facingState.is(this) || new ${name}PortalShape(world, pos, portalAxis).isComplete())
+			return super.updateShape(state, facing, facingState, world, pos, facingPos);
+		return Blocks.AIR.defaultBlockState();
+	}
 
-	@Override @Nullable ${mcc.getMethod("net.minecraft.world.level.block.NetherPortalBlock", "getPortalDestination", "ServerLevel", "Entity", "BlockPos")
-					 .replace("Level.NETHER", "ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(\"${modid}:${registryname}\"))")}
+	@Override @Nullable public DimensionTransition getPortalDestination(ServerLevel world, Entity entity, BlockPos pos) {
+		ResourceKey<Level> destinationKey = world.dimension() == DIMENSION ? Level.OVERWORLD : DIMENSION;
+		ServerLevel destination = world.getServer().getLevel(destinationKey);
+		if (destination == null)
+			return null;
+		boolean insideDimension = destination.dimension() == DIMENSION;
+		WorldBorder worldBorder = destination.getWorldBorder();
+		double scale = DimensionType.getTeleportationScale(world.dimensionType(), destination.dimensionType());
+		BlockPos exitPos = worldBorder.clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
+		return this.getExitPortal(destination, entity, pos, exitPos, insideDimension, worldBorder);
+	}
 
-	@Nullable ${mcc.getMethod("net.minecraft.world.level.block.NetherPortalBlock", "getExitPortal", "ServerLevel", "Entity", "BlockPos", "BlockPos", "boolean", "WorldBorder")
-					.replace("p_350564_.getPortalForcer()", "getTeleporter(p_350564_)")
-					.replace("NetherPortalBlock.getDimensionTransitionFromExit", "getDimensionTransitionFromExit")}
+	@Nullable private DimensionTransition getExitPortal(ServerLevel world, Entity entity, BlockPos pos, BlockPos exitPos, boolean insideDimension, WorldBorder worldBorder) {
+		${name}Teleporter teleporter = getTeleporter(world);
+		Optional<BlockPos> existingPortal = teleporter.findClosestPortalPosition(exitPos, insideDimension, worldBorder);
+		BlockUtil.FoundRectangle exitRectangle;
+		DimensionTransition.PostDimensionTransition postTransition;
+		if (existingPortal.isPresent()) {
+			BlockPos portalPos = existingPortal.get();
+			BlockState portalState = world.getBlockState(portalPos);
+			exitRectangle = BlockUtil.getLargestRectangleAround(portalPos, portalState.getValue(BlockStateProperties.HORIZONTAL_AXIS), 21, Direction.Axis.Y, 21,
+					candidate -> world.getBlockState(candidate) == portalState);
+			postTransition = DimensionTransition.PLAY_PORTAL_SOUND.then(traveller -> traveller.placePortalTicket(portalPos));
+		} else {
+			Direction.Axis axis = entity.level().getBlockState(pos).getOptionalValue(AXIS).orElse(Direction.Axis.X);
+			Optional<BlockUtil.FoundRectangle> createdPortal = teleporter.createPortal(exitPos, axis);
+			if (createdPortal.isEmpty()) {
+				LOGGER.error("Unable to create a portal, likely target out of worldborder");
+				return null;
+			}
+			exitRectangle = createdPortal.get();
+			postTransition = DimensionTransition.PLAY_PORTAL_SOUND.then(DimensionTransition.PLACE_PORTAL_TICKET);
+		}
+		return getDimensionTransitionFromExit(entity, pos, exitRectangle, world, postTransition);
+	}
 
-	${mcc.getMethod("net.minecraft.world.level.block.NetherPortalBlock", "getDimensionTransitionFromExit",
-			"Entity", "BlockPos", "BlockUtil.FoundRectangle", "ServerLevel", "DimensionTransition.PostDimensionTransition")
-				.replace("NetherPortalBlock.createDimensionTransition", "createDimensionTransition")}
+	private static DimensionTransition getDimensionTransitionFromExit(Entity entity, BlockPos pos, BlockUtil.FoundRectangle exitRectangle, ServerLevel world,
+			DimensionTransition.PostDimensionTransition postTransition) {
+		BlockState entryState = entity.level().getBlockState(pos);
+		Direction.Axis axis;
+		Vec3 relativePosition;
+		if (entryState.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)) {
+			axis = entryState.getValue(BlockStateProperties.HORIZONTAL_AXIS);
+			BlockUtil.FoundRectangle entryRectangle = BlockUtil.getLargestRectangleAround(pos, axis, 21, Direction.Axis.Y, 21,
+					candidate -> entity.level().getBlockState(candidate) == entryState);
+			relativePosition = entity.getRelativePortalPosition(axis, entryRectangle);
+		} else {
+			axis = Direction.Axis.X;
+			relativePosition = new Vec3(0.5, 0, 0);
+		}
+		return createDimensionTransition(world, exitRectangle, axis, relativePosition, entity, entity.getDeltaMovement(), entity.getYRot(), entity.getXRot(), postTransition);
+	}
 
-	${mcc.getMethod("net.minecraft.world.level.block.NetherPortalBlock", "createDimensionTransition",
-			"ServerLevel", "BlockUtil.FoundRectangle", "Direction.Axis", "Vec3", "Entity", "Vec3", "float", "float", "DimensionTransition.PostDimensionTransition")
-				.replace("PortalShape.", name+"PortalShape.")}
+	private static DimensionTransition createDimensionTransition(ServerLevel world, BlockUtil.FoundRectangle exitRectangle, Direction.Axis entryAxis, Vec3 relativePosition,
+			Entity entity, Vec3 speed, float yRot, float xRot, DimensionTransition.PostDimensionTransition postTransition) {
+		BlockPos corner = exitRectangle.minCorner;
+		Direction.Axis exitAxis = world.getBlockState(corner).getOptionalValue(BlockStateProperties.HORIZONTAL_AXIS).orElse(Direction.Axis.X);
+		double rectangleWidth = exitRectangle.axis1Size;
+		double rectangleHeight = exitRectangle.axis2Size;
+		EntityDimensions dimensions = entity.getDimensions(entity.getPose());
+		int rotation = entryAxis == exitAxis ? 0 : 90;
+		Vec3 exitSpeed = entryAxis == exitAxis ? speed : new Vec3(speed.z, speed.y, -speed.x);
+		double horizontalOffset = dimensions.width() / 2.0 + (rectangleWidth - dimensions.width()) * relativePosition.x();
+		double verticalOffset = (rectangleHeight - dimensions.height()) * relativePosition.y();
+		double depthOffset = 0.5 + relativePosition.z();
+		boolean alongX = exitAxis == Direction.Axis.X;
+		Vec3 exitPos = new Vec3(corner.getX() + (alongX ? horizontalOffset : depthOffset), corner.getY() + verticalOffset,
+				corner.getZ() + (alongX ? depthOffset : horizontalOffset));
+		Vec3 freePos = PortalShape.findCollisionFreePosition(exitPos, world, entity, dimensions);
+		return new DimensionTransition(world, freePos, exitSpeed, yRot + rotation, xRot, postTransition);
+	}
 
 	@Override public int getPortalTransitionTime(ServerLevel world, Entity entity) {
 		return 0;

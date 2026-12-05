@@ -67,6 +67,35 @@ class GradleArchiveOutputIntegrationTest {
         }
     }
 
+    /** A mod that is an included module: the receipt names that module's archive, not one the root declares. */
+    @org.junit.jupiter.api.Test void aModuleArchiveIsRecordedFromThatModulesBuild() throws Exception {
+        Path project = Files.createDirectories(temporary.resolve("multi"));
+        Files.writeString(project.resolve("settings.gradle"), "rootProject.name = 'multi'\ninclude 'lib', 'mod'\n");
+        Files.writeString(project.resolve("build.gradle"), "plugins { id 'base' }\ntasks.register('jar', Jar) { from 'settings.gradle'; archiveFileName = 'root.jar' }\n");
+        Files.createDirectories(project.resolve("lib"));
+        Files.writeString(project.resolve("lib/build.gradle"), "plugins { id 'base' }\n");
+        Files.createDirectories(project.resolve("mod/payload"));
+        Files.writeString(project.resolve("mod/payload/content.txt"), "module payload");
+        Files.writeString(project.resolve("mod/build.gradle"), """
+                plugins { id 'base' }
+                tasks.register('jar', Jar) { from 'payload'; archiveFileName = 'mod.jar'; destinationDirectory = layout.buildDirectory.dir('libs') }
+                tasks.named('build') { dependsOn 'jar' }
+                """);
+        var request = GradleArchiveOutput.prepare(project, UUID.randomUUID(), List.of("jar"), ":mod");
+        runGradle(project, request.arguments(List.of(":mod:build")), request.receipt().getParent().resolve("gradle.log"));
+        var artifact = request.artifact();
+        assertEquals(project.resolve("mod/build/libs/mod.jar"), artifact.path());
+        assertFalse(Files.exists(project.resolve("build")), "only the mod module's build ran");
+        // Delivery accepts the archive from that module's build folder, and only from there.
+        com.google.gson.JsonObject output = new com.google.gson.JsonObject();
+        output.addProperty("output", "dist/other.jar");
+        assertThrows(java.io.IOException.class, () -> WorkspaceDeliveryOutputs.prepare(project, output).publish(artifact.path(), artifact.sha256()));
+        output.addProperty("output", "dist/mod.jar");
+        assertEquals(project.resolve("dist/mod.jar"), WorkspaceDeliveryOutputs.prepare(project, output)
+                .publish(artifact.path(), artifact.sha256(), request.buildDirectory()));
+        assertThrows(IllegalArgumentException.class, () -> GradleArchiveOutput.prepare(project, UUID.randomUUID(), List.of("jar"), "mod/../x"));
+    }
+
     private void runGradle(Path project, List<String> arguments, Path log) throws Exception {
         Path installation = Path.of(System.getProperty("copperbench.test.gradleHome"));
         assertTrue(Files.isDirectory(installation.resolve("lib")), "Use the Gradle test task's running distribution");

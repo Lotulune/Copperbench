@@ -88,7 +88,8 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 	@Override public JsonObject start(UUID workspaceId, Operation operation, JsonObject payload) {
 		WorkspaceState state = store.read(workspaceId)
 				.orElseThrow(() -> new IllegalArgumentException("Workspace not found: " + workspaceId));
-		if (!isTask(operation))
+		if (!isTask(operation) || !backend.generatesSources()
+				&& (operation == Operation.GENERATE_WORKSPACE || operation == Operation.RUN_DATAGEN))
 			throw new IllegalArgumentException(backend.displayName() + " task is not implemented yet: " + operation);
 		UUID taskId = ids.get();
 		Job job = new Job(workspaceId, task(taskId, operation));
@@ -152,6 +153,9 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 					GameTestRunDirectory.record(root, job.id(), taskKind(operation), snapshot);
 				job.log("info", "Using isolated task directory "
 						+ executionRoot.toString().replace('\\', '/'));
+				// The frozen inputs exclude .gradle; reuse the workspace's derived Loom dependencies instead.
+				GradleProjectCacheSeed.seedAndLog(root, executionRoot, "workspace", job::cancellationRequested,
+						line -> job.log("info", line));
 				if (!executionRoot.startsWith(root))
 					job.log("info", (operation == Operation.RUN_GAMETEST ? "GAMETEST_SHORT_PATH" : "SERVER_SHORT_PATH")
 							+ ": using the Copperbench task cache to avoid the Windows wrapper path limit; execution-location.json remains in the workspace task directory.");
@@ -163,38 +167,56 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 				return;
 			}
 			if (operation == Operation.VALIDATE_WORKSPACE) {
+				var content = backend.validateContent(executionRoot, state, line -> job.log("info", line));
+				if (!content.isEmpty()) {
+					job.failValidation(content);
+					return;
+				}
 				job.log("info", backend.displayName() + " validation completed without errors");
 				job.succeed("task.validate.completed", backend.displayName() + " validation completed");
 				return;
 			}
 			if (operation == Operation.PREPARE_GAME_TESTS) {
-				job.record("gameTestSetup", GameTestSupport.prepare(root, backend.gameTestEnvironment(), backend.gameTestModId(state)));
+				job.record("gameTestSetup", GameTestSupport.prepare(root, backend.gameTestEnvironment(), backend.gameTestModId(state),
+						backend.gameTestDirectory(root)));
 				job.succeed("task.prepare_game_tests.completed", "GameTest starter prepared; add behavior assertions before acceptance");
 				return;
 			}
-			job.progress(0.25, "task.sources.preparing", "Preparing generator dependencies and sources");
-			generationPreparation.prepare(state, executionRoot, operation, line -> job.log("info", line));
-			if (job.cancellationRequested()) throw new InterruptedException("Source preparation cancelled");
-			job.progress(0.35, "task." + taskKind(operation) + ".generating", "Generating workspace sources");
-			var result = backend.generate(executionRoot, state);
-			job.log("info", backend.displayName() + " generation completed: " + result.generatedPaths().size()
-					+ " files; modId=" + result.modId());
-			Map<String, UUID> sourceOwners = new HashMap<>(result.sourceElementOwners());
-			Map<String, UUID> preparedOwners = generationPreparation.sourceElementOwners(state, executionRoot);
-			Set<String> ambiguousSources = new HashSet<>();
-			preparedOwners.forEach((path, owner) -> {
-				UUID previous = sourceOwners.putIfAbsent(path, owner);
-				if (previous != null && !previous.equals(owner)) ambiguousSources.add(path);
-			});
-			ambiguousSources.forEach(sourceOwners::remove);
-			job.sourceElementOwners = Map.copyOf(sourceOwners);
+			GradleWorkspaceBackend.GenerationResult result = null;
+			if (backend.generatesSources()) {
+				job.progress(0.25, "task.sources.preparing", "Preparing generator dependencies and sources");
+				generationPreparation.prepare(state, executionRoot, operation, line -> job.log("info", line));
+				if (job.cancellationRequested()) throw new InterruptedException("Source preparation cancelled");
+				job.progress(0.35, "task." + taskKind(operation) + ".generating", "Generating workspace sources");
+				result = backend.generate(executionRoot, state);
+				job.log("info", backend.displayName() + " generation completed: " + result.generatedPaths().size()
+						+ " files; modId=" + result.modId());
+				Map<String, UUID> sourceOwners = new HashMap<>(result.sourceElementOwners());
+				Map<String, UUID> preparedOwners = generationPreparation.sourceElementOwners(state, executionRoot);
+				Set<String> ambiguousSources = new HashSet<>();
+				preparedOwners.forEach((path, owner) -> {
+					UUID previous = sourceOwners.putIfAbsent(path, owner);
+					if (previous != null && !previous.equals(owner)) ambiguousSources.add(path);
+				});
+				ambiguousSources.forEach(sourceOwners::remove);
+				job.sourceElementOwners = Map.copyOf(sourceOwners);
+			}
+			if (operation != Operation.GENERATE_WORKSPACE) {
+				// Generated and hand-written files are both in place now; reject content the game would not load.
+				var content = backend.validateContent(executionRoot, state, line -> job.log("info", line));
+				if (!content.isEmpty()) {
+					job.failValidation(content);
+					return;
+				}
+			}
 			WorkspaceDeliveryOutputs.Prepared delivery = null;
 			GradleArchiveOutput.Request archiveOutput = null;
 			if (operation == Operation.EXPORT_WORKSPACE) {
 				delivery = WorkspaceDeliveryOutputs.prepare(root, payload);
 				if (backend.archiveTaskNames().isEmpty() && !delivery.output().getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip"))
 					throw new IllegalArgumentException("Pack exports require a workspace-relative .zip destination");
-				if (!backend.archiveTaskNames().isEmpty()) archiveOutput = GradleArchiveOutput.prepare(root, job.id(), backend.archiveTaskNames());
+				if (!backend.archiveTaskNames().isEmpty())
+					archiveOutput = GradleArchiveOutput.prepare(root, job.id(), backend.archiveTaskNames(), backend.archiveProject(root));
 			}
 			JsonObject liveInput = null;
 			if (operation == Operation.BUILD_WORKSPACE || operation == Operation.EXPORT_WORKSPACE || operation == Operation.RUN_CLIENT) {
@@ -210,8 +232,8 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			if (job.cancellationRequested()) throw new InterruptedException("Task cancelled before process execution");
 			if (operation == Operation.BUILD_WORKSPACE || operation == Operation.EXPORT_WORKSPACE) {
 				job.progress(0.55, "task." + taskKind(operation) + ".building", "Running Gradle build");
-				List<String> arguments = archiveOutput == null ? backend.gradleArguments(operation)
-						: archiveOutput.arguments(backend.gradleArguments(operation));
+				List<String> arguments = archiveOutput == null ? backend.gradleArguments(operation, executionRoot)
+						: archiveOutput.arguments(backend.gradleArguments(operation, executionRoot));
 				var process = processes.run(executionRoot, arguments, Duration.ofMinutes(15),
 						line -> {
 							job.log("info", line);
@@ -226,7 +248,8 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 				if (operation == Operation.EXPORT_WORKSPACE) {
 					GradleArchiveOutput.Artifact declared = archiveOutput == null ? null : archiveOutput.artifact();
 					Path artifact = declared == null ? backend.buildArtifact(executionRoot) : declared.path();
-					Path exported = delivery.publish(artifact, declared == null ? null : declared.sha256());
+					Path exported = archiveOutput == null ? delivery.publish(artifact)
+							: delivery.publish(artifact, declared.sha256(), archiveOutput.buildDirectory());
 					if (inputMonitor != null) inputMonitor.publishedOutput(exported);
 					job.log("info", "Exported " + backend.displayName() + " artifact to "
 							+ executionRoot.relativize(exported).toString().replace('\\', '/'));
@@ -234,7 +257,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			} else if (operation == Operation.RUN_CLIENT) {
 				job.progress(0.55, "task.run_client.starting", "Starting Minecraft client");
 				var renderingObserved = new java.util.concurrent.atomic.AtomicBoolean();
-				var process = processes.run(executionRoot, backend.gradleArguments(operation), Duration.ZERO,
+				var process = processes.run(executionRoot, backend.gradleArguments(operation, executionRoot), Duration.ZERO,
 						line -> {
 							job.log("info", line);
 							if (dev.copperbench.generator.fabric.Fabric1211ProcessRunner.isMinecraftClientRenderingLine(line)
@@ -275,7 +298,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 				Files.createDirectories(eula.getParent());
 				Files.writeString(eula, "eula=true\n", StandardCharsets.UTF_8);
 				backend.prepareServerRun(executionRoot);
-				var process = processes.run(executionRoot, backend.gradleArguments(operation), Duration.ofMinutes(20),
+				var process = processes.run(executionRoot, backend.gradleArguments(operation, executionRoot), Duration.ofMinutes(20),
 						line -> job.log("info", line));
 				if (process.exitCode() != 0) {
 					JsonObject args = new JsonObject();
@@ -298,7 +321,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 				if (!runGameTests(executionRoot, state, payload, job)) return;
 			} else if (operation == Operation.RUN_DATAGEN) {
 				job.progress(0.55, "task." + taskKind(operation) + ".running", "Running managed task");
-				var process = processes.run(executionRoot, backend.gradleArguments(operation), Duration.ofMinutes(20),
+				var process = processes.run(executionRoot, backend.gradleArguments(operation, executionRoot), Duration.ofMinutes(20),
 						line -> job.log("info", line));
 				if (process.exitCode() != 0) {
 					JsonObject args = new JsonObject();
@@ -388,6 +411,10 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 	}
 
 	private boolean runGameTests(Path snapshot, WorkspaceState state, JsonObject payload, Job job) throws Exception {
+		// Generated workspaces declare runGameTest themselves; an adopted project's own tasks and report path are unknown.
+		if (!backend.generatesSources() && !Files.isRegularFile(snapshot.resolve(GameTestSupport.CONFIG_FILE)))
+			throw new GameTestSupport.TestSetupException("GAMETEST_NOT_CONFIGURED",
+					"This project has no " + GameTestSupport.CONFIG_FILE + ". Prepare GameTests first, or add the file to run the project's own test task.");
 		var configuration = GameTestSupport.configuration(snapshot);
 		RequiredCaseManifest required = payload.has("requiredCases") ? RequiredCaseManifest.parse(payload.getAsJsonObject("requiredCases")) : null;
 		if (required != null && !configuration.mode().equals("packaged_jar"))
@@ -414,18 +441,34 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			boolean serverAuthorized = payload.has("serverEulaAuthorized") && payload.get("serverEulaAuthorized").getAsBoolean();
 			GameTestSupport.requireServerAuthorization(backend.gameTestEnvironment(), serverAuthorized);
 			job.progress(0.45, "task.run_gametest.building", "Building the frozen workspace for acceptance");
-			var build = processes.run(snapshot, backend.gradleArguments(Operation.BUILD_WORKSPACE), Duration.ofMinutes(20), line -> {
+			var build = processes.run(snapshot, backend.gradleArguments(Operation.BUILD_WORKSPACE, snapshot), Duration.ofMinutes(20), line -> {
 				job.log("info", line); job.captureJavaCompileDiagnostic(snapshot, line);
 			});
 			if (build.exitCode() != 0) throw new GameTestSupport.TestSetupException("GAMETEST_BUILD_FAILED", "Tested mod build exited " + build.exitCode());
-			var host = GameTestSupport.host(snapshot, snapshot.resolveSibling("host"), configuration, backend.gameTestEnvironment());
+			if (!configuration.hostMods().isEmpty())
+				job.progress(0.55, "task.run_gametest.host_mods", "Preparing the mods the acceptance host loads");
+			var host = GameTestSupport.host(snapshot, snapshot.resolveSibling("host"), configuration, backend.gameTestEnvironment(),
+					target -> backend.installHostWrapper(snapshot, target), backend.artifactDirectory(snapshot),
+					GameTestHostMods.system(() -> WorkspaceExecutionEnvironment.taskGradleUserHome(workspaceRoots.apply(state.id()))),
+					line -> job.log("info", line));
+			// A generated workspace's host declares the same Minecraft, mappings and loader dependencies as the frozen build.
+			if (backend.hostSharesProjectCache(snapshot))
+				GradleProjectCacheSeed.seedAndLog(snapshot, host.root(), "frozen workspace build", job::cancellationRequested,
+						line -> job.log("info", line));
 			if (GameTestSupport.requiresServerEula(backend.gameTestEnvironment()))
 				Files.writeString(host.root().resolve("run/eula.txt"), "eula=true\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE_NEW);
 			runRoot = host.root(); report = host.report(); arguments = List.of("runGameTest");
 			verification.addProperty("artifactPath", host.jar().toString());
 			verification.addProperty("artifactSha256", host.jarSha256());
+			if (!host.mods().isEmpty()) {
+				JsonArray mods = new JsonArray();
+				host.mods().forEach(mod -> mods.add(mod.toJson()));
+				verification.add("hostMods", mods);
+			}
 			job.record("verification", verification);
 			job.log("info", "Testing packaged JAR SHA-256 " + host.jarSha256());
+			for (var mod : host.mods())
+				job.log("info", "Host mod " + mod.entry().label() + " SHA-256 " + mod.sha256());
 		}
 		// A report present before this invocation cannot be acceptance evidence.
 		if (Files.exists(report)) throw new GameTestSupport.TestSetupException("GAMETEST_REPORT_STALE", "Report already exists before test execution");
@@ -447,8 +490,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 		verification.addProperty("completedAt", clock.instant().toString());
 		verification.addProperty("processExitCode", process.exitCode());
 		if (process.exitCode() != 0) GameTestReport.reason(verification, "GAMETEST_PROCESS_EXITED");
-		if (configuration.mode().equals("packaged_jar") && !verification.get("artifactSha256").getAsString()
-				.equals(WorkspaceExecutionSnapshot.sha256(Path.of(verification.get("artifactPath").getAsString()))))
+		if (configuration.mode().equals("packaged_jar") && !deployedJarsUnchanged(verification))
 			GameTestReport.reason(verification, "GAMETEST_ARTIFACT_CHANGED");
 		boolean sourceCurrent = store.read(state.id()).map(current -> current.revision() == state.revision()).orElse(false)
 				&& job.task().getAsJsonObject("sourceSnapshot").get("sha256").getAsString().equals(
@@ -474,6 +516,20 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 		}
 		job.log("info", "GameTest: " + verification.get("passed") + " passed, " + verification.get("failed")
 				+ " failed, " + verification.get("skipped") + " skipped");
+		return true;
+	}
+
+	/** The tested JAR and every host mod still have the content recorded when they were copied into the host. */
+	private static boolean deployedJarsUnchanged(JsonObject verification) throws java.io.IOException {
+		Path artifact = Path.of(verification.get("artifactPath").getAsString());
+		if (!verification.get("artifactSha256").getAsString().equals(WorkspaceExecutionSnapshot.sha256(artifact))) return false;
+		if (!verification.has("hostMods")) return true;
+		for (JsonElement element : verification.getAsJsonArray("hostMods")) {
+			JsonObject mod = element.getAsJsonObject();
+			Path deployed = artifact.resolveSibling(mod.get("fileName").getAsString());
+			if (!Files.isRegularFile(deployed) || !mod.get("sha256").getAsString().equals(WorkspaceExecutionSnapshot.sha256(deployed)))
+				return false;
+		}
 		return true;
 	}
 

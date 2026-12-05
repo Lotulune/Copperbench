@@ -42,7 +42,7 @@ export const USER_GUIDE_METADATA = {
   sourceDoc: 'docs/user/README.md',
   sourceNotice: '源文档是 docs/user/README.md。本说明为稳定版说明，不是商店发行手册。产品名 Copperbench 是公开名称。公开分发走 GitHub，安装包未签名。',
   productName: 'Copperbench',
-  version: '0.1.20',
+  version: '0.1.21',
   license: 'GPL-3.0-only',
   upstreamOrigin: 'MCreator 2026.2.33518',
   buildStatus: '稳定版 (Stable Release)',
@@ -58,8 +58,8 @@ export const ABOUT_FACTS: readonly AboutFact[] = [
   },
   {
     label: '产品名称与版本',
-    value: 'Copperbench 0.1.20',
-    badge: '0.1.20',
+    value: 'Copperbench 0.1.21',
+    badge: '0.1.21',
     badgeType: 'copper',
     description: '公开产品名。GitHub GPL 衍生版，采用 UI-Core 1.0 协议'
   },
@@ -248,7 +248,7 @@ export const USER_GUIDE_SECTIONS: readonly UserGuideSection[] = [
     content: [
       '首次启动会询问你是否在中国大陆，选择后会自动配置国内镜像源。',
       'Gradle 发行版改走华为云镜像，Maven 仓库改走阿里云镜像，Minecraft 库改走 BMCLAPI。',
-      '之后可在「偏好设置 → Gradle」中随时开关「使用中国大陆软件源」。',
+      '之后可在「设置 → 构建与运行」中随时开关「中国大陆镜像」；关闭后恢复官方源。',
       '创建工作区时若下载失败，可在失败对话框中直接配置国内源并重试。'
     ]
   },

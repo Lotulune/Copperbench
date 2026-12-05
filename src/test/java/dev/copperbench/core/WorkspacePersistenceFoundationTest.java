@@ -94,6 +94,69 @@ class WorkspacePersistenceFoundationTest {
 		assertEquals(17, result.get("future").getAsInt());
 	}
 
+	@Test void savingAnUnchangedWorkspaceKeepsItsBytesWhenFieldsFollowTheTagMap() throws Exception {
+		// Core appends its namespace after the fields MCreator wrote. The saved bytes are part of the GameTest
+		// input fingerprint, so saving an unchanged model must not move the tag map behind that namespace.
+		Path file = temporaryDirectory.resolve("stable.mcreator");
+		var gson = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
+		String model = "{\"tag_elements\":{\"ITEMS:mod:kept\":[\"Items.STICK\"]},\"language_map\":{}}";
+		String saved = gson.toJson(JsonParser.parseString("{\"tag_elements\":{\"ITEMS:mod:kept\":[\"Items.STICK\"]},"
+				+ "\"language_map\":{},\"dev.copperbench\":{\"revision\":2}}"));
+		Files.writeString(file, saved, StandardCharsets.UTF_8);
+
+		assertEquals(saved, UnknownFieldPreservingJsonMerge.mergeExistingFile(file, model, model, gson));
+	}
+
+	@Test void savingAWorkspaceDropsRetiredTagsAndKeepsTheTagMapInPlace() throws Exception {
+		Path file = temporaryDirectory.resolve("retired.mcreator");
+		Files.writeString(file, "{\"tag_elements\":{\"ITEMS:mod:old\":[\"Items.STICK\"],\"ITEMS:mod:kept\":[\"Items.BREAD\"]},"
+				+ "\"dev.copperbench\":{\"revision\":2}}", StandardCharsets.UTF_8);
+		String model = "{\"tag_elements\":{\"ITEMS:mod:kept\":[\"Items.BREAD\"]}}";
+
+		String merged = UnknownFieldPreservingJsonMerge.mergeExistingFile(file, model, model, new com.google.gson.Gson());
+
+		assertEquals("{\"tag_elements\":{\"ITEMS:mod:kept\":[\"Items.BREAD\"]},\"dev.copperbench\":{\"revision\":2}}", merged);
+	}
+
+	@Test void removedMapKeysLeaveTheFileWhileUnknownObjectFieldsStay() throws Exception {
+		// Language keys, tab order, metadata and item custom properties are maps: their keys are data, not fields.
+		Path file = temporaryDirectory.resolve("maps.mcreator");
+		Files.writeString(file, """
+				{"settings":{"known":"old","future":17},
+				"language":{"en_us":{"item.mod.kept":"Kept","item.mod.deleted":"Deleted"},"de_de":{"item.mod.deleted":"Weg"}},
+				"rows":[{"name":"first","values":{"a":1,"b":2},"pluginField":"keep"}]}""", StandardCharsets.UTF_8);
+		var model = new MapModel();
+		model.settings.known = "new";
+		model.language.put("en_us", new java.util.LinkedHashMap<>(java.util.Map.of("item.mod.kept", "Kept")));
+		model.rows.add(new MapModel.Row("first", java.util.Map.of("a", 1)));
+		var gson = new com.google.gson.Gson();
+		var shape = new com.google.gson.GsonBuilder().serializeNulls()
+				.registerTypeAdapterFactory(UnknownFieldPreservingJsonMerge.MAP_SHAPE).create();
+
+		String merged = UnknownFieldPreservingJsonMerge.mergeExistingFile(file, gson.toJson(model), shape.toJson(model), gson);
+		JsonObject result = JsonParser.parseString(merged).getAsJsonObject();
+
+		assertEquals(JsonParser.parseString("{\"en_us\":{\"item.mod.kept\":\"Kept\"}}"), result.get("language"));
+		assertEquals(17, result.getAsJsonObject("settings").get("future").getAsInt());
+		JsonObject row = result.getAsJsonArray("rows").get(0).getAsJsonObject();
+		assertEquals(JsonParser.parseString("{\"a\":1}"), row.get("values"));
+		assertEquals("keep", row.get("pluginField").getAsString());
+		assertFalse(merged.contains("dev.copperbench.map"), merged);
+	}
+
+	private static final class MapModel {
+		final Settings settings = new Settings();
+		final java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, String>> language = new java.util.LinkedHashMap<>();
+		final java.util.List<Row> rows = new java.util.ArrayList<>();
+
+		private static final class Settings {
+			String known;
+		}
+
+		private record Row(String name, java.util.Map<String, Integer> values) {
+		}
+	}
+
 	@Test void onlyOneWriterLeaseCanBeHeldForAWorkspace() throws Exception {
 		try (WorkspaceFileLease first = WorkspaceFileLease.tryAcquire(temporaryDirectory).orElseThrow()) {
 			assertFalse(WorkspaceFileLease.tryAcquire(temporaryDirectory).isPresent());

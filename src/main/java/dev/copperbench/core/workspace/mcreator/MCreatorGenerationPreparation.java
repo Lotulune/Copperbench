@@ -94,6 +94,10 @@ final class MCreatorGenerationPreparation implements dev.copperbench.core.applic
         }
         Set<String> selected = new LinkedHashSet<>();
         pending.getAsJsonArray("elements").forEach(value -> selected.add(value.getAsString())); selected.addAll(names);
+        // Deleted elements have nothing left to generate; their files stay above as removed-path guards.
+        Set<String> present = new HashSet<>();
+        workspace.getModElements().forEach(element -> present.add(element.getName()));
+        selected.retainAll(present);
         JsonArray elements = new JsonArray(); selected.forEach(elements::add); pending.add("elements", elements);
         workspace.putMetadata(PENDING, WorkspaceFileManager.gson.fromJson(pending, Object.class));
     }
@@ -166,9 +170,9 @@ final class MCreatorGenerationPreparation implements dev.copperbench.core.applic
         Path source = opened.getWorkspaceFolder().toPath().toAbsolutePath().normalize();
         target = target.toAbsolutePath().normalize();
         // Older cold workspaces predate pending metadata but still need their managed sources prepared.
-        // Code elements and locked sources remain outside generation ownership.
-        if (pending(opened) == null && operation != Operation.GENERATE_WORKSPACE
-                && (!needsDependencies(opened) || managedElements(opened).isEmpty())) {
+        // Code elements and locked sources remain outside generation ownership. A cold workspace with only
+        // hand-written code still needs this: its generated base files get their imports from the same index.
+        if (pending(opened) == null && operation != Operation.GENERATE_WORKSPACE && !needsDependencies(opened)) {
             restoreBuildInclude(opened, target);
             return;
         }
@@ -196,6 +200,15 @@ final class MCreatorGenerationPreparation implements dev.copperbench.core.applic
         Path root = workspace.getWorkspaceFolder().toPath().toAbsolutePath().normalize();
         var plan = MCreatorGenerationPlan.inspect(workspace, elements);
         plan.requireSafe();
+        // After the plan, which refuses definitions that loading would convert. The upstream mapper would generate
+        // these references as the table fallback (air, a zombie, plains) without an error.
+        for (ModElement element : elements) {
+            var problems = ElementReferenceCanonicalizer.problems(workspace, element.getGeneratableElement());
+            if (!problems.isEmpty())
+                throw new dev.copperbench.core.application.WorkspaceTaskGateway.GenerationPreparationException(
+                        "FIELD_REFERENCE_INVALID", "Element " + element.getName() + " " + problems.getFirst().path()
+                        + ": " + problems.getFirst().message(), null);
+        }
         var planned = plan.paths();
         JsonObject expected = plan.expected();
         // Reject existing source conflicts before even restoring the generated Gradle include.
@@ -294,25 +307,14 @@ final class MCreatorGenerationPreparation implements dev.copperbench.core.applic
         if (!Files.isRegularFile(path)) throw new SourceConflict(null, "NOT_REGULAR_FILE", "unknown", "expected a regular file", null);
         if (!path.getFileName().toString().endsWith(".java")) return WorkspaceExecutionSnapshot.sha256(path);
         String content = Files.readString(path);
-        StringBuilder protectedCode = new StringBuilder();
-        String active = null;
-        Set<String> names = new HashSet<>();
-        String start = "// Start of user code block ", end = "// End of user code block ";
-        for (String line : content.split("(?<=\\n)", -1)) {
-            String trimmed = line.strip();
-            if (trimmed.startsWith(start)) {
-                String name = trimmed.substring(start.length()).strip();
-                if (active != null || name.isEmpty() || !names.add(name)) throw new SourceConflict(null, "USER_CODE_BOUNDARY_INVALID", "generated", "ambiguous user-code region", null);
-                active = name; protectedCode.append(line);
-            } else if (trimmed.startsWith(end)) {
-                if (active == null || !trimmed.equals(end + active)) throw new SourceConflict(null, "USER_CODE_BOUNDARY_INVALID", "generated", "mismatched user-code region", null);
-                active = null; protectedCode.append(line);
-            } else if (active == null) protectedCode.append(line);
+        String protectedCode;
+        try { protectedCode = dev.copperbench.core.workspace.UserCodeRegions.parse(content).skeleton(); }
+        catch (dev.copperbench.core.workspace.UserCodeRegions.InvalidRegions invalid) {
+            throw new SourceConflict(null, "USER_CODE_BOUNDARY_INVALID", "generated", invalid.getMessage(), null);
         }
-        if (active != null) throw new SourceConflict(null, "USER_CODE_BOUNDARY_INVALID", "generated", "unclosed user-code region", null);
         try {
             return "generated-v1:" + HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(protectedCode.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                    .digest(protectedCode.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 

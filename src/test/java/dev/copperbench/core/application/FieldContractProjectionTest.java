@@ -46,6 +46,39 @@ class FieldContractProjectionTest {
                 "Legacy block capabilities must not be replaced with the per-type discovery envelope");
     }
 
+    @ParameterizedTest @ValueSource(strings = {"fabric-1.21.1", "neoforge-1.21.1", "fabric-26.2", "fabric-26.3"})
+    void discoveryAgreesWithEveryContractTheEnvironmentPublishes(String generator) {
+        // 0.1.21 trial: discovery said not_exposed for block and procedure while the environment published their contracts.
+        JsonObject contracts = environment(generator);
+        for (var entry : contracts.entrySet()) {
+            String type = entry.getKey();
+            if (!ElementFieldContract.known(type)) continue; // generic, custom and inputPreflight are not element types
+            JsonObject discovered = ElementFieldContract.discover(type, generator), published = entry.getValue().getAsJsonObject();
+            if (ElementFieldContract.supports(type)) { assertEquals(published, discovered, type); continue; }
+            assertEquals("not_exposed", discovered.get("availability").getAsString(), type);
+            assertTrue(discovered.getAsJsonArray("fields").isEmpty(), type);
+            if (published.has("supported") && !published.get("supported").getAsBoolean()) {
+                assertEquals("FIELD_CONTRACT_NOT_EXPOSED", discovered.get("reasonCode").getAsString(), type);
+                continue;
+            }
+            assertEquals("FIELD_CONTRACT_DEDICATED", discovered.get("reasonCode").getAsString(), type);
+            assertEquals(published, discovered.get("dedicatedContract"), type);
+            JsonObject pointer = discovered.getAsJsonArray("alternatives").get(0).getAsJsonObject();
+            assertEquals("get_workspace_environment", pointer.get("operation").getAsString());
+            assertEquals("/fieldContracts/" + type, pointer.get("path").getAsString());
+        }
+        assertTrue(contracts.has("block") || generator.equals("fabric-26.3"), contracts.keySet().toString());
+    }
+
+    @Test void typesWithoutAnyContractKeepThePlainNotExposedAnswer() {
+        JsonObject gui = ElementFieldContract.discover("gui", "fabric-1.21.1");
+        assertEquals("not_exposed", gui.get("availability").getAsString());
+        assertEquals("FIELD_CONTRACT_NOT_EXPOSED", gui.get("reasonCode").getAsString());
+        assertFalse(gui.has("dedicatedContract"));
+        assertEquals("FIELD_CONTRACT_DEDICATED", ElementFieldContract.discover("procedure", "fabric-1.21.1")
+                .get("reasonCode").getAsString());
+    }
+
     @ParameterizedTest @NullAndEmptySource @ValueSource(strings = "missing-generator")
     void omitsIncompleteContractsFromEnvironmentButKeepsEditorReason(String generator) {
         JsonObject contracts = environment(generator);

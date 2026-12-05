@@ -2,17 +2,27 @@
 
 [English](getting-started.en.md) · [同一个步道方块](trail-block.md) · [SDK 兼容边界](../../sdk/compatibility.md)
 
-先选入口：已有桌面工作区使用 `Workspace.connect(...)`；独立 Python 使用 `Workspace.open(...)` 并保持宿主活到任务结束；通用 MCP 客户端打开工作区后，使用桌面「工具 → AI 与 MCP」的用户配对及非秘密连接元数据。该路径不依赖旧版本启动窗口中的「连接外部 Agent」帮助入口；帮助文本不会签发 token。
+先选入口：已有桌面工作区使用 `Workspace.connect(...)`；独立 Python 使用 `Workspace.open(...)` 并保持宿主活到任务结束，多个短脚本处理同一工作区时改用 `Workspace.attach(...)`，共用一个空闲后自动退出的后台宿主（见 [SDK 说明](../../sdk/python/README.md#多个脚本共用一个-core)）；通用 MCP 客户端打开工作区后，使用桌面「工具 → AI 与 MCP」的用户配对及非秘密连接元数据。该路径不依赖旧版本启动窗口中的「连接外部 Agent」帮助入口；帮助文本不会签发 token。
+
+不是由 Copperbench 创建的 Fabric 或 NeoForge Gradle 工程（模组是根工程或其中一个模块，[范围与限制](../adr/0020-adopt-existing-gradle-projects.md)、[多模块](../adr/0021-adopted-projects-dependencies-and-modules.md)）用工程文件夹代替 `.mcreator` 路径：`Workspace.attach(工程文件夹)`、`Workspace.open(工程文件夹)` 或 `headless --workspace <文件夹>`。这类工程的每个文件都是手写文件，没有生成器、结构化元素和用户代码块；`workspaceKind` 为 `gradle_project`，测试写在开工摘要给出的 `gameTestSources`（模组是某个模块时在该模块下），在独立宿主中按 Mojang 映射编译；模组运行时需要的其他模组列在 `copperbench-tests.json` 的 `hostMods` 中（[验收说明](task-authorization-and-acceptance.md)）。桌面可从启动页的「打开文件夹」打开这类工程，MCP 与内置对话随窗口启动。
 
 三个[最小可执行示例](../../sdk/agent-workflows.md)说明当前客户端的入口、前提和退出方式。各平台发布版本与包级验证见[当前下载](../releases/current.md)，实际接口以所连宿主的能力发现为准。编码前核对 MCP `2025-11-25`、Native transport `1`、Core 握手／普通操作 `1.0`；编辑器查询另选 `1.1`，不能从成功的 `1.0` 握手推断支持。原有权限和计划边界继续适用。
 
-只读发现先核对 ready operations／MCP `tools/list`，再取 `get_workspace_environment` 的生成器、工具链、应用身份与 `data.fieldContracts`。当前主线提供 `get_mod_element_field_contract` 和 `get_field_reference_options`；Native `discover_field_contract(...)` 区分 available／not_exposed／unsupported，不创建探针元素。Native 旧环境提取的缺类型诊断为 `NATIVE_FIELD_CONTRACT_UNAVAILABLE`，MCP／TypeScript 的旧环境便捷方法使用 `FIELD_CONTRACT_NOT_EXPOSED`；两者均保留 Core 诊断与格式错误。修改前重读适用 revision／hash，分页遍历到 `nextCursor=null`。从 [W1/W2/W3](../../sdk/agent-workflows.md)进入失败修复、原任务恢复与精确导出。
+只读发现先核对 ready operations／MCP `tools/list`，再取 `get_workspace_environment` 的生成器、工具链、应用身份与 `data.fieldContracts`。当前主线提供 `get_mod_element_field_contract` 和 `get_field_reference_options`；Native `discover_field_contract(...)` 区分 available／not_exposed／unsupported，不创建探针元素。block、procedure、function、code 等在环境里有专用合同的类型返回 not_exposed，原因码为 `FIELD_CONTRACT_DEDICATED`，`dedicatedContract` 就是环境 `fieldContracts` 里同名的合同；这些类型可以创建。Native 旧环境提取的缺类型诊断为 `NATIVE_FIELD_CONTRACT_UNAVAILABLE`，MCP／TypeScript 的旧环境便捷方法使用 `FIELD_CONTRACT_NOT_EXPOSED`；两者均保留 Core 诊断与格式错误。修改前重读适用 revision／hash，分页遍历到 `nextCursor=null`。从 [W1/W2/W3](../../sdk/agent-workflows.md)进入失败修复、原任务恢复与精确导出。
 
 已有主线还提供 `get_workspace_doctor`／`workspace.doctor()`、`preview_generation`、显式 26.3 预览和[版本复制协商](version-copy-upgrade.md)。doctor 与生成预检不下载依赖、不启动构建，也不授予写权限。`get_mod_element_editor`／MCP `read_mod_element` 的现代 SDK 默认选 [editor schema 1.1](editor-schema.md)，需要旧响应时显式选 `1.0`；普通操作继续使用 `1.0`。
 
 本文面向本机 AI 客户端和自动化集成开发者。Copperbench MCP 当前为开发预览协议，版本、Schema 和工具字段仍可能在预览版间变化。
 
 对实际暴露[任务授权与自动验收](./task-authorization-and-acceptance.md)合同的宿主，本机用户可批准目录、操作和期限，Agent 携带该授权使用文件快照、GameTest 宿主和报告。先核对实际工具／环境能力，不将“源码可用”或当前下载版本号当作全部接口已暴露的证明。
+
+## 默认路线：直接写代码，用 Copperbench 验证
+
+默认直接编写工作区内的 Java、JSON 与资源，再用产品构建和验证。结构化元素、Procedure 和模板是可选捷径，适合时再用；写代码之前不需要先读字段契约。
+
+- `list_workspace_files` 或 `read_workspace_file` 结果中 `ownership` 为 `generated` 的文件归生成器所有，不要修改；唯一例外是生成的 Java 文件里的用户代码块。`read_workspace_file` 用 `userCodeBlocks` 列出这些块（例如主类的 `mod init`），重新生成时会保留块内内容。经 Core 替换时，块外每个字节都必须保持不变，否则会被拒绝。在主类的 `mod init` 块里加一行调用，就能在启动时运行自己的类。手写文件可以用自己的工具编辑，也可以经 Core 用 Native `write_file(path, text, expected_sha256=...)` 替换；不传哈希的 `write_file(path, text)` 新建文件，文件已存在时拒绝。经 Core 的写入会先建立恢复点。
+- 纹理、声音和模型用 Native `import_asset(本机文件, 目标相对路径)` 导入：同一用户的宿主为该文件签发导入授权，再走原有的预览、恢复点和引用检查。不支持该授权的旧宿主返回 `NATIVE_OPERATION_UNAVAILABLE`。
+- 先构建，再用 GameTest 证明行为：`prepare_game_tests()` 一次，在 `src/gametest/java` 下编写测试方法，然后 `run_game_tests()` 并等待原任务。构建出的 JAR 不等于玩法验收。
 
 ## 配对与丢失令牌后的恢复
 
@@ -62,7 +72,7 @@ Stage 14B 提供不依赖已有 `.mcreator` 文件的产品级 bootstrap 入口�
   --task-authorization '<user-issued authorization ID>' --no-prompt true
 ```
 
-创建成功的 JSON 会返回新的 `.mcreator` 路径。随后使用正常 headless 或 Desktop MCP 入口读取真实工程环境；headless 形式为：
+数据包工作区可以加 `--import-archive <数据包.zip>` 从已有数据包开始，见[数据包工作区](../user/data-packs.md#agent-与命令行)。创建成功的 JSON 会返回新的 `.mcreator` 路径。随后使用正常 headless 或 Desktop MCP 入口读取真实工程环境；headless 形式为：
 
 ```powershell
 .\copperbench.exe headless --workspace <path.mcreator> environment

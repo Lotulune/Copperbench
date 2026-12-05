@@ -58,7 +58,7 @@ public final class ModelPreviewService {
         }
         if (!Set.of("block", "item", "tool", "rangeditem", "food", "plant").contains(type)) return unavailable("element_type_unsupported");
         String section = type.equals("block") || type.equals("plant") ? "block" : "item";
-        String source = "src/main/resources/assets/" + namespace + "/models/" + section + "/" + name + ".json";
+        String source = workspace.modResourceRoot() + "assets/" + namespace + "/models/" + section + "/" + name + ".json";
         String bound = string(values, "modelResource", "");
         if (!bound.isBlank()) return scene(parent(MinecraftModelResolver.resourceId(bound)), source);
         int render = values.has("renderType") && !values.get("renderType").isJsonNull() ? values.get("renderType").getAsInt() : type.equals("plant") ? 12 : section.equals("block") ? 10 : 0;
@@ -146,7 +146,7 @@ public final class ModelPreviewService {
     private void initializeResolver() {
         if (resolver != null) return;
         external = LocalResourceIndex.discover(workspace.workspaceRoot());
-        resolver = new MinecraftModelResolver(workspace.workspaceRoot(), external, assets);
+        resolver = new MinecraftModelResolver(workspace, external, assets);
     }
 
     private JsonObject scene(JsonObject document, String source) throws IOException {

@@ -8,6 +8,7 @@ import {
   CoreEvent,
   WorkbenchProjection,
   ModElementSummary,
+  ModElementType,
   ModElementEditorProjection,
   TaskSummary,
   TaskLogEntry,
@@ -41,6 +42,8 @@ export interface BridgeState {
   expectedUi: ScenarioExpectedUi | null;
   workbench: WorkbenchProjection | null;
   elements: ModElementSummary[];
+  /** Types the workspace generator can create, from list_mod_elements; undefined until Core reports them. */
+  availableElementTypes?: ModElementType[];
   elementEditors: Record<UUID, ModElementEditorProjection>;
   tasks: Record<UUID, TaskSummary>;
   taskLogs: Record<UUID, TaskLogEntry[]>;
@@ -119,5 +122,5 @@ export const UI_SUPPORTED_SCHEMA_VERSIONS = ['1.0'];
 
 export const UI_CLIENT_IDENTITY: HandshakeClient = {
   id: 'product_shell',
-  version: '0.1.20'
+  version: '0.1.21'
 };

@@ -17,6 +17,9 @@ import java.util.Locale;
 /** Local test scaffolding and isolated hosts for the first-party Java generators. */
 public final class GameTestSupport {
     public static final String CONFIG_FILE = "copperbench-tests.json";
+    public static final String DEFAULT_DIRECTORY = "src/gametest";
+    /** For adopted projects: a source set name no template uses, so their own build never compiles these tests. */
+    public static final String ADOPTED_DIRECTORY = "src/copperbenchTest";
     private static final String HOST_ID = "copperbench_test_host";
     private static final String TEST_CLASS = "copperbench.acceptance.AcceptanceTests";
     private GameTestSupport() {}
@@ -27,8 +30,25 @@ public final class GameTestSupport {
         public String code() { return code; }
     }
     public record Configuration(String mode, String task, String reportPath, String sourceDirectory,
-            String resourceDirectory, List<String> entrypoints, int minimumTests) {}
-    public record Host(Path root, Path report, Path jar, String jarSha256) {}
+            String resourceDirectory, List<String> entrypoints, int minimumTests, List<GameTestHostMods.Entry> hostMods) {
+        public Configuration {
+            entrypoints = List.copyOf(entrypoints);
+            hostMods = List.copyOf(hostMods);
+        }
+        public Configuration(String mode, String task, String reportPath, String sourceDirectory,
+                String resourceDirectory, List<String> entrypoints, int minimumTests) {
+            this(mode, task, reportPath, sourceDirectory, resourceDirectory, entrypoints, minimumTests, List.of());
+        }
+    }
+    /** {@code mods} are the configured host mods beside the tested JAR, in the order {@code copperbench-tests.json} lists them. */
+    public record Host(Path root, Path report, Path jar, String jarSha256, List<GameTestHostMods.Deployed> mods) {
+        public Host {
+            mods = List.copyOf(mods);
+        }
+    }
+
+    /** Puts the Gradle Wrapper a new host builds with into its directory. */
+    @FunctionalInterface public interface HostWrapper { void install(Path host) throws IOException; }
 
     public static Configuration configuration(Path root) throws IOException {
         Path path = safePath(root, CONFIG_FILE);
@@ -61,7 +81,11 @@ public final class GameTestSupport {
                 throw new IllegalArgumentException("Provide qualified test entrypoint class names");
             int minimum = value.has("minimumTests") ? value.get("minimumTests").getAsInt() : 1;
             if (minimum < 1 || minimum > 10_000) throw new IllegalArgumentException("minimumTests must be between 1 and 10000");
-            return new Configuration(mode, task, report, source, resources, entrypoints, minimum);
+            List<GameTestHostMods.Entry> hostMods = value.has(GameTestHostMods.FIELD)
+                    ? GameTestHostMods.parse(root, value.get(GameTestHostMods.FIELD)) : List.of();
+            if (!hostMods.isEmpty() && !mode.equals("packaged_jar"))
+                throw new IllegalArgumentException("hostMods apply to the packaged_jar mode; in workspace mode the project's own test task loads its dependencies");
+            return new Configuration(mode, task, report, source, resources, entrypoints, minimum, hostMods);
         } catch (RuntimeException exception) {
             throw new TestSetupException("GAMETEST_CONFIGURATION_INVALID", exception.getMessage());
         }
@@ -76,24 +100,30 @@ public final class GameTestSupport {
             Configuration configuration = configuration(root);
             value.addProperty("state", Files.isRegularFile(root.resolve(CONFIG_FILE)) ? "configured" : "not_configured");
             value.addProperty("mode", configuration.mode()); value.addProperty("minimumTests", configuration.minimumTests());
+            if (!configuration.hostMods().isEmpty()) value.addProperty("hostMods", configuration.hostMods().size());
         } catch (IOException exception) { value.addProperty("state", "invalid_configuration"); value.addProperty("detail", exception.getMessage()); }
         return value;
     }
 
     public static JsonObject prepare(Path root, JsonObject environment, String modId) throws IOException {
+        return prepare(root, environment, modId, DEFAULT_DIRECTORY);
+    }
+
+    /** Writes the starter into {@code directory}; an adopted project may already use the default one for its own tests. */
+    public static JsonObject prepare(Path root, JsonObject environment, String modId, String directory) throws IOException {
         requireSupported(environment);
         Path configPath = safePath(root, CONFIG_FILE);
         if (Files.exists(configPath)) { configuration(root); return describe(root, environment); }
         String loader = environment.get("loader").getAsString();
         String version = environment.get("minecraftVersion").getAsString();
         String source = starter(loader, version, modId);
-        Path sourcePath = safePath(root, "src/gametest/java/copperbench/acceptance/AcceptanceTests.java");
-        Path readme = safePath(root, "src/gametest/README.md");
+        Path sourcePath = safePath(root, directory + "/java/copperbench/acceptance/AcceptanceTests.java");
+        Path readme = safePath(root, directory + "/README.md");
         for (Path path : List.of(configPath, sourcePath, readme))
             if (Files.exists(path)) throw new TestSetupException("GAMETEST_SETUP_CONFLICT", "Existing test files will not be overwritten: " + path);
         JsonObject config = new JsonObject(); config.addProperty("schemaVersion", "1.0");
-        config.addProperty("mode", "packaged_jar"); config.addProperty("sourceDirectory", "src/gametest/java");
-        config.addProperty("resourceDirectory", "src/gametest/resources"); config.addProperty("minimumTests", 1);
+        config.addProperty("mode", "packaged_jar"); config.addProperty("sourceDirectory", directory + "/java");
+        config.addProperty("resourceDirectory", directory + "/resources"); config.addProperty("minimumTests", 1);
         JsonArray entrypoints = new JsonArray(); entrypoints.add(TEST_CLASS); config.add("entrypoints", entrypoints);
         List<Path> created = new ArrayList<>();
         try {
@@ -114,26 +144,45 @@ public final class GameTestSupport {
     }
 
     public static Host host(Path snapshot, Path host, Configuration configuration, JsonObject environment) throws IOException {
+        return host(snapshot, host, configuration, environment, target -> copyWrapper(snapshot, target));
+    }
+
+    public static Host host(Path snapshot, Path host, Configuration configuration, JsonObject environment, HostWrapper wrapper)
+            throws IOException {
+        try {
+            return host(snapshot, host, configuration, environment, wrapper, snapshot.resolve("build/libs"), GameTestHostMods.system(), ignored -> {});
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new java.io.InterruptedIOException("Host mod download was interrupted");
+        }
+    }
+
+    /**
+     * Takes the mod JAR from {@code artifactDirectory}, which is a module's {@code build/libs} when the mod is an included
+     * module, and resolves the configured host mods before the host exists, so a failed download leaves no partial host.
+     */
+    public static Host host(Path snapshot, Path host, Configuration configuration, JsonObject environment, HostWrapper wrapper,
+            Path artifactDirectory, GameTestHostMods hostMods, java.util.function.Consumer<String> log) throws IOException, InterruptedException {
         requireSupported(environment);
         String loader = environment.get("loader").getAsString(), version = environment.get("minecraftVersion").getAsString();
         boolean oldNeo = loader.equals("neoforge") && version.equals("1.20.1");
         WorkspaceExecutionSnapshot.rejectLinks(host);
         if (Files.exists(host)) throw new TestSetupException("GAMETEST_HOST_EXISTS", "Test host must be new for each run");
-        Path artifact = artifact(snapshot, loader);
+        Path libs = artifactDirectory.toAbsolutePath().normalize();
+        if (!libs.startsWith(snapshot.toAbsolutePath().normalize())) throw new TestSetupException("GAMETEST_UNSAFE_PATH", "The artifact folder is outside the workspace");
+        Path artifact = artifactIn(libs, loader);
+        var resolved = hostMods.resolve(snapshot, configuration.hostMods(), loader, log);
         Path report = host.resolve("run/gametest-results.xml");
         Files.createDirectories(report.getParent());
-        for (String path : List.of("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties")) {
-            Path from = safePath(snapshot, path), to = safePath(host, path);
-            if (!Files.isRegularFile(from)) throw new TestSetupException("GAMETEST_WRAPPER_MISSING", "Workspace wrapper is incomplete: " + path);
-            Files.createDirectories(to.getParent()); Files.copy(from, to);
-        }
-        dev.copperbench.platform.ExecutableFilePermissions.ensureOwnerExecutable(host.resolve("gradlew"));
+        wrapper.install(host);
         copyTree(safePath(snapshot, configuration.sourceDirectory()), host.resolve("src/main/java"));
         copyTree(safePath(snapshot, configuration.resourceDirectory()), host.resolve("src/main/resources"));
         Path deployed = host.resolve("run/mods").resolve(artifact.getFileName()); Files.createDirectories(deployed.getParent());
         Files.copy(artifact, deployed);
         String fingerprint = WorkspaceExecutionSnapshot.sha256(artifact);
         if (!fingerprint.equals(WorkspaceExecutionSnapshot.sha256(deployed))) throw new IOException("Deployed artifact differs from built artifact");
+        // The host compiles against everything in run/mods, so the tests can use these mods' types too.
+        var mods = GameTestHostMods.deploy(resolved, deployed.getParent());
         String repo = loader.equals("fabric") ? "https://maven.fabricmc.net/" : "https://maven.neoforged.net/releases";
         writeNew(host.resolve("settings.gradle"), "pluginManagement { repositories { maven { url = " + quote(repo)
                 + " }; mavenCentral(); gradlePluginPortal() } }\nrootProject.name = 'copperbench-gametest-host'\n", new ArrayList<>());
@@ -141,7 +190,17 @@ public final class GameTestSupport {
                 + (oldNeo ? "net.neoforged.gradle.caching.enabled=false\n" : ""), new ArrayList<>());
         writeNew(host.resolve("build.gradle"), hostBuild(environment, report), new ArrayList<>());
         writeMetadata(host, loader, version, configuration.entrypoints());
-        return new Host(host, report, deployed, fingerprint);
+        return new Host(host, report, deployed, fingerprint, mods);
+    }
+
+    /** Uses the tested workspace's own wrapper for its host. */
+    static void copyWrapper(Path snapshot, Path host) throws IOException {
+        for (String path : List.of("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties")) {
+            Path from = safePath(snapshot, path), to = safePath(host, path);
+            if (!Files.isRegularFile(from)) throw new TestSetupException("GAMETEST_WRAPPER_MISSING", "Workspace wrapper is incomplete: " + path);
+            Files.createDirectories(to.getParent()); Files.copy(from, to);
+        }
+        dev.copperbench.platform.ExecutableFilePermissions.ensureOwnerExecutable(host.resolve("gradlew"));
     }
 
     public static boolean requiresServerEula(JsonObject environment) {
@@ -155,7 +214,11 @@ public final class GameTestSupport {
     }
 
     static Path artifact(Path snapshot, String loader) throws IOException {
-        Path libs = safePath(snapshot, "build/libs");
+        return artifactIn(safePath(snapshot, "build/libs"), loader);
+    }
+
+    private static Path artifactIn(Path libs, String loader) throws IOException {
+        WorkspaceExecutionSnapshot.rejectLinks(libs);
         if (!Files.isDirectory(libs)) throw new TestSetupException("GAMETEST_ARTIFACT_MISSING", "Build did not create a mod JAR");
         List<Path> candidates = new ArrayList<>();
         try (var stream = Files.list(libs)) {
@@ -236,6 +299,18 @@ public final class GameTestSupport {
                 """.formatted(annotation), new ArrayList<>());
     }
 
+    // A per-test actor: vanilla 1.21.1 makeMockServerPlayerInLevel() hardcodes isCreative() to true.
+    private static final String FABRIC_1211_SURVIVAL_PLAYER = """
+                // For survival item use and block breaking; not a logged-in client or a packet recorder.
+                private static net.minecraft.server.level.ServerPlayer survivalPlayer(GameTestHelper helper) {
+                    var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "cb-test");
+                    var player = net.fabricmc.fabric.api.entity.FakePlayer.get(helper.getLevel(), profile);
+                    player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    return player;
+                }
+
+            """;
+
     private static String starter(String loader, String version, String modId) {
         String quotedId = new GsonBuilder().disableHtmlEscaping().create().toJson(modId);
         if (loader.equals("fabric")) return """
@@ -244,7 +319,7 @@ public final class GameTestSupport {
                 import net.minecraft.gametest.framework.GameTestHelper;
                 %s
                 public final class AcceptanceTests %s {
-                    %s
+                %s    %s
                     public void modLoads(GameTestHelper helper) {
                         if (!FabricLoader.getInstance().isModLoaded(%s)) throw new IllegalStateException("Tested mod was not loaded");
                         // Replace or extend this smoke check with assertions about your mod's behavior.
@@ -254,6 +329,7 @@ public final class GameTestSupport {
                 """.formatted(version.startsWith("26.") ? "import net.fabricmc.fabric.api.gametest.v1.GameTest;"
                 : "import net.minecraft.gametest.framework.GameTest; import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;",
                 version.startsWith("26.") ? "" : "implements FabricGameTest",
+                version.equals("1.21.1") ? FABRIC_1211_SURVIVAL_PLAYER : "",
                 version.startsWith("26.") ? "@GameTest" : "@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)", quotedId);
         if (version.startsWith("26.")) return neoModernStarter(quotedId);
         String namespace = version.equals("1.20.1") ? "net.minecraftforge" : "net.neoforged.neoforge";

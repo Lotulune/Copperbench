@@ -236,8 +236,8 @@ public class ${name}Menu extends AbstractContainerMenu implements ${JavaModName}
 			return itemstack;
 		}
 
-		@Override public void clicked(int slotId, int button, ContainerInput containerInput, Player player) {
-			if (containerInput == ContainerInput.SWAP && boundItem != null) {
+		@Override public void clicked(int slotId, int button, ClickType clickType, Player player) {
+			if (clickType == ClickType.SWAP && boundItem != null) {
 				if (slotId >= 0 && slotId < this.slots.size()) {
 					ItemStack slotItem = this.slots.get(slotId).getItem();
 					ItemStack hotbarItem = player.getInventory().getItem(button);
@@ -246,7 +246,7 @@ public class ${name}Menu extends AbstractContainerMenu implements ${JavaModName}
 					}
 				}
 			}
-			super.clicked(slotId, button, containerInput, player);
+			super.clicked(slotId, button, clickType, player);
 		}
 
 		@Override

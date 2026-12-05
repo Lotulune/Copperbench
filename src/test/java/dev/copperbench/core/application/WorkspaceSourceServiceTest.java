@@ -103,6 +103,123 @@ class WorkspaceSourceServiceTest {
 				() -> service.apply(edit, () -> fail("stale edit committed"))).code);
 	}
 
+	@Test void createsHandWrittenFilesWithMissingParentsButNeverReplacesOrClaimsGeneratedPaths() throws Exception {
+		write("src/main/java/example/Existing.java", "class Existing {}");
+		WorkspaceSourceService service = new WorkspaceSourceService(root, Map.of(
+				"src/main/java/example/Generated.java", "generated", "src/main/resources/assets/example/lang/", "generated"), true);
+		String path = "src/main/java/example/behavior/EmberWand.java";
+		WorkspaceSourceService.Edit edit = service.prepareCreate(path, "class EmberWand {}\n");
+		assertTrue(edit.creates());
+		assertTrue(edit.changed());
+		boolean[] committed = { false };
+		service.apply(edit, () -> committed[0] = true);
+		assertTrue(committed[0]);
+		assertEquals("class EmberWand {}\n", Files.readString(root.resolve(path)));
+		JsonObject read = service.read(path);
+		assertEquals("manual", read.get("ownership").getAsString());
+		assertEquals(edit.result().get("sha256").getAsString(), read.get("sha256").getAsString());
+		WorkspaceSourceService.Edit empty = service.prepareCreate("src/main/resources/data/example/tags/item/empty.json", "");
+		service.apply(empty, () -> { });
+		assertEquals(0, Files.size(root.resolve("src/main/resources/data/example/tags/item/empty.json")));
+		// Functions are text in both layouts: mod resources and a standalone data pack's src/main/data.
+		for (String function : new String[]{"src/main/resources/data/example/function/mark.mcfunction", "src/main/data/example/function/mark.mcfunction"}) {
+			service.apply(service.prepareCreate(function, "setblock ~ ~ ~ minecraft:gold_block\n"), () -> { });
+			assertEquals("manual", service.read(function).get("ownership").getAsString(), function);
+		}
+		service.apply(service.prepareCreate("copperbench-tests.json", "{\"schemaVersion\":\"1.0\"}"), () -> { });
+		assertEquals("manual", service.read("copperbench-tests.json").get("ownership").getAsString(),
+				"the GameTest configuration is hand-maintained alongside src/gametest");
+
+		for (String existing : new String[]{"src/main/java/example/Existing.java", path})
+			assertEquals("WORKSPACE_SOURCE_CONFLICT", assertThrows(WorkspaceSourceService.SourceFailure.class,
+					() -> service.prepareCreate(existing, "replaced")).code, existing);
+		assertEquals("class Existing {}", Files.readString(root.resolve("src/main/java/example/Existing.java")));
+		for (String owned : new String[]{"src/main/java/example/Generated.java", "src/main/resources/assets/example/lang/en_us.json"})
+			assertEquals("WORKSPACE_SOURCE_READ_ONLY", assertThrows(WorkspaceSourceService.SourceFailure.class,
+					() -> service.prepareCreate(owned, "{}")).code, owned);
+		for (String invalid : new String[]{"../outside.java", "build/Out.java", "src/main/resources/assets/example/textures/item/a.png",
+				"src/main/java/example/Existing.java/Nested.java", "src/.hidden/Entry.java"})
+			assertEquals("WORKSPACE_SOURCE_PATH_INVALID", assertThrows(WorkspaceSourceService.SourceFailure.class,
+					() -> service.prepareCreate(invalid, "x")).code, invalid);
+		assertEquals("WORKSPACE_SOURCE_READ_ONLY", assertThrows(WorkspaceSourceService.SourceFailure.class,
+				() -> new WorkspaceSourceService(root, Map.of(), false).prepareCreate("src/main/java/ReadOnly.java", "x")).code);
+		assertFalse(Files.exists(root.resolve("src/main/java/ReadOnly.java")));
+	}
+
+	@Test void generatedJavaAcceptsChangesOnlyInsideUserCodeBlocks() throws Exception {
+		String path = "src/main/java/example/ExampleMod.java";
+		String generated = """
+				public class ExampleMod {
+					public void onInitialize() {
+						// Start of user code block mod init
+						// End of user code block mod init
+					}
+				}
+				""".replace("\n", "\r\n");
+		write(path, generated);
+		write("src/main/java/example/NoBlocks.java", "class NoBlocks {}");
+		WorkspaceSourceService service = new WorkspaceSourceService(root, Map.of(path, "generated",
+				"src/main/java/example/NoBlocks.java", "generated"), true);
+		JsonObject read = service.read(path);
+		assertFalse(read.get("editable").getAsBoolean(), "the file as a whole stays generator-owned");
+		assertEquals("[\"mod init\"]", read.getAsJsonArray("userCodeBlocks").toString());
+
+		String hooked = generated.replace("// Start of user code block mod init\r\n",
+				"// Start of user code block mod init\r\n\t\tmy.content.Content.register();\r\n");
+		WorkspaceSourceService.Edit edit = service.prepare(path, hooked, read.get("sha256").getAsString());
+		service.apply(edit, () -> { });
+		assertEquals(hooked, Files.readString(root.resolve(path)));
+
+		String sha = service.read(path).get("sha256").getAsString();
+		for (String outside : new String[]{hooked.replace("onInitialize", "onInit"), hooked.replace("\r\n", "\n"),
+				hooked.replace("// End of user code block mod init", "// End of user code block other"),
+				hooked + "// Start of user code block extra\r\n// End of user code block extra\r\n"})
+			assertEquals("WORKSPACE_SOURCE_READ_ONLY", assertThrows(WorkspaceSourceService.SourceFailure.class,
+					() -> service.prepare(path, outside, sha)).code);
+		String noBlocksSha = service.read("src/main/java/example/NoBlocks.java").get("sha256").getAsString();
+		assertFalse(service.read("src/main/java/example/NoBlocks.java").has("userCodeBlocks"));
+		assertEquals("WORKSPACE_SOURCE_READ_ONLY", assertThrows(WorkspaceSourceService.SourceFailure.class,
+				() -> service.prepare("src/main/java/example/NoBlocks.java", "class NoBlocks {}", noBlocksSha)).code);
+		WorkspaceSourceService readOnly = new WorkspaceSourceService(root, Map.of(path, "generated"), false);
+		assertEquals("WORKSPACE_SOURCE_READ_ONLY", assertThrows(WorkspaceSourceService.SourceFailure.class,
+				() -> readOnly.prepare(path, hooked.replace("register()", "register(); "), sha)).code);
+		assertEquals(hooked, Files.readString(root.resolve(path)));
+	}
+
+	@Test void failedCreationRemovesOnlyItsOwnFileAndDirectoriesAndRacesBecomeConflicts() throws Exception {
+		write("src/main/java/Keep.java", "keep");
+		WorkspaceSourceService service = new WorkspaceSourceService(root, Map.of(), true);
+		String path = "src/main/java/example/deep/Created.java";
+		WorkspaceSourceService.Edit edit = service.prepareCreate(path, "created");
+		assertThrows(IOException.class, () -> service.apply(edit, () -> { throw new IOException("disk metadata failed"); }));
+		assertFalse(Files.exists(root.resolve("src/main/java/example")), "directories created for the failed file are removed");
+		assertTrue(Files.exists(root.resolve("src/main/java/Keep.java")));
+
+		assertThrows(IOException.class, () -> service.apply(edit, () -> {
+			Files.writeString(root.resolve(path), "external"); throw new IOException("disk metadata failed");
+		}));
+		assertEquals("external", Files.readString(root.resolve(path)), "rollback must not delete concurrent content");
+
+		String raced = "src/main/java/Raced.java";
+		WorkspaceSourceService.Edit stale = service.prepareCreate(raced, "mine");
+		write(raced, "theirs");
+		assertEquals("WORKSPACE_SOURCE_CONFLICT", assertThrows(WorkspaceSourceService.SourceFailure.class,
+				() -> service.apply(stale, () -> fail("stale creation committed"))).code);
+		assertEquals("theirs", Files.readString(root.resolve(raced)));
+	}
+
+	@Test void creationCannotFollowALinkedParentDirectory() throws Exception {
+		Path outside = Files.createTempDirectory(root.getParent(), "source-outside-dir-");
+		try {
+			Files.createDirectories(root.resolve("src/main/java"));
+			try { Files.createSymbolicLink(root.resolve("src/main/java/linked"), outside); }
+			catch (IOException | UnsupportedOperationException exception) { assumeTrue(false, "Host cannot create symlinks: " + exception.getMessage()); }
+			assertEquals("WORKSPACE_SOURCE_PATH_INVALID", assertThrows(WorkspaceSourceService.SourceFailure.class,
+					() -> new WorkspaceSourceService(root, Map.of(), true).prepareCreate("src/main/java/linked/Escape.java", "x")).code);
+			assertFalse(Files.exists(outside.resolve("Escape.java")));
+		} finally { Files.deleteIfExists(outside); }
+	}
+
 	@Test void discoveryUsesJavaSyntaxAndManifestEvidenceWithStableIds() throws Exception {
 		write("src/main/java/example/Entry.java", """
 				package example;
@@ -150,6 +267,32 @@ class WorkspaceSourceServiceTest {
 		write("src/main/java/Many.java", source);
 		assertEquals(300, service.index().getAsJsonArray("entries").size());
 		assertTrue(service.index().get("truncated").getAsBoolean());
+	}
+
+	/** ADR-0021: an adopted project's included modules keep their sources and build files in their own folders. */
+	@Test void includedModulesExposeTheirSourcesAndBuildFilesButNotTheirOutputs() throws Exception {
+		write("build.gradle", "plugins { id 'base' }\n");
+		write("settings.gradle", "include 'lib', ':mod'\n");
+		write("mod/build.gradle", "plugins { id 'fabric-loom' }\n");
+		write("mod/src/main/resources/fabric.mod.json", "{\"id\":\"emberkit\"}");
+		write("lib/src/main/java/com/example/EmberMath.java", "class EmberMath {}");
+		write("mod/build/generated/Hidden.java", "ignored");
+		write("other/src/main/java/Other.java", "not an included module");
+		WorkspaceSourceService service = new WorkspaceSourceService(root, Map.of(), true);
+		assertEquals("{\"id\":\"emberkit\"}", service.read("mod/src/main/resources/fabric.mod.json").get("content").getAsString());
+		assertEquals("plugins { id 'fabric-loom' }\n", service.read("mod/build.gradle").get("content").getAsString());
+		JsonObject library = service.read("lib/src/main/java/com/example/EmberMath.java");
+		service.apply(service.prepare("lib/src/main/java/com/example/EmberMath.java", "class EmberMath { int x; }",
+				library.get("sha256").getAsString()), () -> { });
+		assertEquals("class EmberMath { int x; }", Files.readString(root.resolve("lib/src/main/java/com/example/EmberMath.java")));
+		service.apply(service.prepareCreate("mod/src/main/java/com/example/Shard.java", "class Shard {}"), () -> { });
+		JsonArray listed = service.list("", 0, 200).getAsJsonArray("files");
+		java.util.List<String> paths = listed.asList().stream().map(file -> file.getAsJsonObject().get("relativePath").getAsString()).toList();
+		assertTrue(paths.containsAll(java.util.List.of("mod/build.gradle", "mod/src/main/resources/fabric.mod.json",
+				"mod/src/main/java/com/example/Shard.java", "lib/src/main/java/com/example/EmberMath.java")), paths.toString());
+		for (String refused : java.util.List.of("mod/build/generated/Hidden.java", "other/src/main/java/Other.java", "mod/settings.gradle"))
+			assertEquals("WORKSPACE_SOURCE_PATH_INVALID", assertThrows(WorkspaceSourceService.SourceFailure.class, () -> service.read(refused)).code, refused);
+		assertFalse(paths.contains("other/src/main/java/Other.java"));
 	}
 
 	private void write(String relative, String content) throws IOException {

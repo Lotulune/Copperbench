@@ -26,6 +26,7 @@ import dev.copperbench.core.application.McpWorkspaceEntryAdapter;
 import dev.copperbench.core.contract.UiCore.Command;
 import dev.copperbench.core.contract.UiCore.Operation;
 import dev.copperbench.core.contract.UiCore.Query;
+import dev.copperbench.core.workspace.project.GradleProjectOperations;
 import dev.copperbench.release.ElementCoverageCatalog;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
@@ -50,6 +51,9 @@ final class McpToolCatalog {
 	private final JsonLineAuditLog audit;
 	private final Clock clock;
 	private final AssetWorkspaceService assets;
+	private final boolean gradleProject;
+	/** Core operation behind each generic tool, so an adopted project can leave out what it never offers. */
+	private final Map<String, Operation> operations = new java.util.HashMap<>();
 
 	McpToolCatalog(UUID workspaceId, McpWorkspaceEntryAdapter adapter, JsonLineAuditLog audit, Clock clock) {
 		this(workspaceId, adapter, audit, clock, null);
@@ -152,6 +156,25 @@ final class McpToolCatalog {
 		this.audit = audit;
 		this.clock = clock;
 		this.assets = assets;
+		this.gradleProject = gradleProject();
+	}
+
+	private boolean gradleProject() {
+		var workbench = adapter.query(Query.of(UUID.randomUUID(), workspaceId, Operation.GET_WORKBENCH, new JsonObject()));
+		if (!"succeeded".equals(workbench.status()) || !workbench.data().isJsonObject()) return false;
+		var workspace = workbench.data().getAsJsonObject().get("workspace");
+		return workspace != null && workspace.isJsonObject() && workspace.getAsJsonObject().has("kind")
+				&& GradleProjectOperations.KIND.equals(workspace.getAsJsonObject().get("kind").getAsString());
+	}
+
+	/** Why an adopted project's tool list is shorter (ADR-0020); {@code null} for generated workspaces. */
+	String instructions() {
+		return !gradleProject ? null : "This workspace is an existing Gradle mod project that Copperbench did not create. "
+				+ "Every file is hand-written: edit the project's files directly, create a recovery point first, then use build_workspace, "
+				+ "prepare_game_tests, run_gametest and export_verified_artifact. Tools for structured elements, procedures, registries, "
+				+ "generation, workspace plans, datagen, publish batches, loader migration and version copies are not offered, because "
+				+ "they need the MCreator workspace model. get_workspace_environment reports the identified target, the project's own Gradle "
+				+ "distribution and the acceptance host's pinned versions.";
 	}
 
 	List<McpServerFeatures.SyncToolSpecification> tools() {
@@ -235,6 +258,8 @@ final class McpToolCatalog {
 						"modId", Map.of("type", "string", "minLength", 1),
 						"packageName", Map.of("type", "string"),
 						"workspaceFolderPath", Map.of("type", "string", "minLength", 1),
+						"importArchivePath", Map.of("type", "string", "minLength", 1, "description",
+								"Absolute path to an existing data pack ZIP; data pack generators only"),
 						"version", Map.of("type", "string"),
 						"userApproved", Map.of("type", "boolean"),
 						"expectedRevision", Map.of("type", "integer", "minimum", 0)),
@@ -284,10 +309,10 @@ final class McpToolCatalog {
 				Map.of("type", "object", "properties", Map.of("target", Map.of("type", "string")),
 						"additionalProperties", false),
 				arguments -> GSON.toJsonTree(arguments).getAsJsonObject()));
-		tools.add(queryTool("list_workspace_registries", "List variables, tags, and language keys with stable IDs",
+		tools.add(queryTool("list_workspace_registries", "List variables, tags, language keys and sound events with stable IDs",
 				Operation.LIST_WORKSPACE_REGISTRIES,
 				Map.of("type", "object", "properties", Map.of(
-						"registry", Map.of("type", "string", "enum", List.of("variables", "tags", "languageKeys")),
+						"registry", Map.of("type", "string", "enum", List.of("variables", "tags", "languageKeys", "sounds")),
 						"cursor", Map.of("type", "string"),
 						"limit", Map.of("type", "integer", "minimum", 1, "maximum", 200),
 						"sort", Map.of("type", "string", "enum", List.of("name", "-name", "kind", "-kind", "id", "-id")),
@@ -364,10 +389,11 @@ final class McpToolCatalog {
 						List.of("elementId", "mode", "expectedRevision")), McpToolCatalog::mutationPayload));
 		tools.add(commandTool("update_procedure", "Commit structured Procedure graph edits",
 				Operation.UPDATE_PROCEDURE, procedureSchema(true), McpToolCatalog::mutationPayload));
-		tools.add(commandTool("create_registry_entry", "Create a variable, tag, or language key",
+		tools.add(commandTool("create_registry_entry", "Create a variable, tag, language key, or sound event"
+						+ " (sounds: {name, files: [path under sounds/ without .ogg], category, subtitle?})",
 				Operation.CREATE_REGISTRY_ENTRY,
 				requiredSchema(Map.of("registry", Map.of("type", "string", "enum",
-						List.of("variables", "tags", "languageKeys")), "entry", Map.of("type", "object"),
+						List.of("variables", "tags", "languageKeys", "sounds")), "entry", Map.of("type", "object"),
 						"expectedRevision", Map.of("type", "integer", "minimum", 0)),
 						List.of("registry", "entry", "expectedRevision")), McpToolCatalog::mutationPayload));
 		tools.add(commandTool("update_registry_entry", "Update registry entry fields without changing its stable ID",
@@ -564,10 +590,30 @@ final class McpToolCatalog {
 				requiredSchema(Map.of("planToken", Map.of("type", "string", "minLength", 1),
 						"expectedRevision", Map.of("type", "integer", "minimum", 0)),
 						List.of("planToken", "expectedRevision")), McpToolCatalog::mutationPayload));
+		tools.add(queryTool("preview_asset_delete",
+				"Preview deleting assets: the files, the asset references that would stop resolving and the workspace usage found."
+						+ " Only cleanup candidates delete without confirming that usage",
+				Operation.PREVIEW_ASSET_DELETE,
+				requiredSchema(Map.of("assetIds", Map.of("type", "array", "minItems", 1, "maxItems", 200, "uniqueItems", true,
+						"items", Map.of("type", "string", "minLength", 1))), List.of("assetIds")),
+				arguments -> GSON.toJsonTree(arguments).getAsJsonObject()));
+		tools.add(commandTool("delete_asset",
+				"Delete reviewed assets as one revision after a recovery point; set confirmAffectedReferences when the preview requires it",
+				Operation.DELETE_ASSET,
+				requiredSchema(Map.of("planToken", Map.of("type", "string", "minLength", 1),
+						"confirmAffectedReferences", Map.of("type", "boolean"),
+						"expectedRevision", Map.of("type", "integer", "minimum", 0)),
+						List.of("planToken", "expectedRevision")), McpToolCatalog::mutationPayload));
 		if (assets != null) {
 			tools.add(assetListTool());
 			tools.add(assetReferencesTool());
 		}
+		if (gradleProject) tools.removeIf(specification -> {
+			String name = specification.tool().name();
+			Operation operation = operations.get(name);
+			return operation != null ? !GradleProjectOperations.offered(operation)
+					: List.of("create_mod_element", "preview", "version_copy_upgrade").contains(name);
+		});
 		return List.copyOf(tools);
 	}
 
@@ -704,6 +750,7 @@ final class McpToolCatalog {
 
 	private McpServerFeatures.SyncToolSpecification queryTool(String name, String description, Operation operation,
 			Map<String, Object> schema, java.util.function.Function<Map<String, Object>, JsonObject> payloadFactory) {
+		operations.put(name, operation);
 		return McpServerFeatures.SyncToolSpecification.builder()
 				.tool(Tool.builder(name, schema).description(description).build())
 				.callHandler((exchange, request) -> {
@@ -725,6 +772,7 @@ final class McpToolCatalog {
 
 	private McpServerFeatures.SyncToolSpecification commandTool(String name, String description, Operation operation,
 			Map<String, Object> schema, java.util.function.Function<Map<String, Object>, JsonObject> payloadFactory) {
+		operations.put(name, operation);
 		return McpServerFeatures.SyncToolSpecification.builder()
 				.tool(Tool.builder(name, authorizationSchema(schema)).description(description).build())
 				.callHandler((exchange, request) -> {
