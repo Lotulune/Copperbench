@@ -60,6 +60,11 @@ test('creation discovery distinguishes availability and validates read-only pagi
   const data = { elementType: 'item', generatorId: 'fabric-1.21.1', contractVersion: '1',
     availability: 'not_exposed', complete: false, reasonCode: 'FIELD_CONTRACT_UNAVAILABLE', fields: [], alternatives: [] };
   assert.equal(validate(data), true, JSON.stringify(validate.errors));
+  const dedicated = { ...data, elementType: 'block', reasonCode: 'FIELD_CONTRACT_DEDICATED',
+    dedicatedContract: { contractVersion: 1, supported: true, fields: [{ name: 'hardness' }] },
+    alternatives: [{ operation: 'get_workspace_environment', requires: [], path: '/fieldContracts/block' }] };
+  assert.equal(validate(dedicated), true, JSON.stringify(validate.errors));
+  assert.equal(validate({ ...dedicated, dedicatedContract: [] }), false, 'A dedicated contract is the published object');
   data.availability = 'unsupported';
   assert.equal(validate(data), true, JSON.stringify(validate.errors));
   data.complete = true;
