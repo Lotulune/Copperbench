@@ -3,7 +3,8 @@
     {
       "type": "field_data_list_selector",
       "name": "feature",
-      "datalist": "configuredfeature"
+      "datalist": "configuredfeature",
+      "testValue": "oak"
     }
   ],
   "output": "Feature",

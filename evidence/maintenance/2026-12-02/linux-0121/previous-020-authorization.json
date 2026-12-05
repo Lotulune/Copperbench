@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "linux-release-authorization",
+  "status": "approved",
+  "releaseTag": "v0.1.20-linux-stable",
+  "releaseEligible": true,
+  "formalSupportClaim": false,
+  "candidateId": "sha256:2df78ecfa00b345423438a9c8c4164b96aa1895a0f7856eb259a733de82a597b",
+  "candidateSourceCommit": "5e1ab97f0a10ebf2792e2622ad0d563f8b4ffc29",
+  "candidateWorkflowRunId": "42973803995",
+  "debSha256": "a474240e1978a9f0f610b0dbb1a57b616f67b4449fa8649e6e241e7f7c7e3af9",
+  "portableSha256": "52756c3736bb18c4c7089c7c1c203897a2f0e7afc52b9f4c1c0687358b15e889",
+  "validationReportPath": "docs/testing/maintenance-linux-0.1.20.md",
+  "validationReportSha256": "8f4857a7533296407fe4b83f2be938973200d89b8ca77701bbca0d6c1205b554",
+  "acceptancePolicy": "maintenance-ci-0.1.20",
+  "fullInstalledAcceptance": "not-repeated",
+  "maintenanceApproval": {
+    "approved": true,
+    "releaseTag": "v0.1.20-linux-stable",
+    "date": "2026-11-11",
+    "scope": "The user requested publishing new installers after merging the Notebook refinements and repository reductions. Authorize only this exact main candidate after consumer 42976562215 verified every frozen file, signed provenance and package content. Full installed/player acceptance was not repeated for this authorization; formalSupportClaim remains false. Preserve signed latest-main tags, production review, allowed source delta and complete downloaded-draft comparison."
+  },
+  "candidateCi": {
+    "run": {
+      "path": "evidence/maintenance/2026-11-11/linux-0120/candidate-run.json",
+      "sha256": "890240459431dcb0b5bff5633566c2e51e7ac1ae8f45a3bbf1f4f7bbbc333c8f"
+    },
+    "jobs": {
+      "path": "evidence/maintenance/2026-11-11/linux-0120/candidate-jobs.json",
+      "sha256": "6ff8b0022fa93770708d79be5f2b94278aa5f7b01058d5ecc6634e4e9af0ff62"
+    }
+  }
+}

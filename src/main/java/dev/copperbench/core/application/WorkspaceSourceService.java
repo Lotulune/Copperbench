@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.copperbench.core.workspace.UserCodeRegions;
 import org.jboss.forge.roaster._shade.org.eclipse.jdt.core.dom.*;
 
 import java.io.IOException;
@@ -21,18 +22,24 @@ import java.util.*;
 final class WorkspaceSourceService {
 	static final int MAX_FILE_BYTES = 1024 * 1024;
 	private static final int MAX_FILES = 2000, MAX_VISITED = 10000, MAX_INDEX_BYTES = 16 * 1024 * 1024, MAX_EVIDENCE = 300;
-	private static final Set<String> EXTENSIONS = Set.of("java", "json", "mcmeta", "xml", "properties", "toml", "yaml", "yml", "txt", "md", "gradle", "kts", "vert", "frag", "glsl", "vsh", "fsh", "lang");
-	private static final Set<String> ROOT_FILES = Set.of("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "mcreator.gradle", "gradle.properties", "README.md", "pack.mcmeta");
+	// mcfunction: data-pack and mod functions are plain text like the JSON beside them.
+	private static final Set<String> EXTENSIONS = Set.of("java", "json", "mcmeta", "mcfunction", "xml", "properties", "toml", "yaml", "yml", "txt", "md", "gradle", "kts", "vert", "frag", "glsl", "vsh", "fsh", "lang");
+	private static final Set<String> ROOT_FILES = Set.of("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "mcreator.gradle", "gradle.properties", "README.md", "pack.mcmeta",
+			dev.copperbench.generator.GameTestSupport.CONFIG_FILE);
 	private static final Set<String> EXCLUDED = Set.of("build", "target", "out", "run", "node_modules", "output", "logs", "cache", "caches");
+	private static final Set<String> MODULE_FILES = Set.of("build.gradle", "build.gradle.kts", "gradle.properties");
 	private final Path root;
 	private final Map<String, String> ownership;
 	private final boolean writable;
+	/** Folders of an adopted project's included modules, whose {@code src} and build files are sources too (ADR-0021). */
+	private final List<String> modules;
 
 	WorkspaceSourceService(Path root, Map<String, String> ownership, boolean writable) {
 		if (root == null) throw failure("WORKSPACE_SOURCE_UNAVAILABLE", "The workspace root is unavailable.");
 		this.root = root.toAbsolutePath().normalize();
 		this.ownership = Map.copyOf(ownership);
 		this.writable = writable;
+		this.modules = dev.copperbench.core.workspace.project.GradleProjectDetector.moduleDirectories(this.root);
 	}
 
 	JsonObject list(String search, int offset, int limit) throws IOException {
@@ -53,7 +60,14 @@ final class WorkspaceSourceService {
 	JsonObject read(String relative) throws IOException {
 		byte[] bytes = readBytes(relative);
 		JsonObject result = describe(relative, bytes.length);
-		result.addProperty("content", decode(bytes)); result.addProperty("sha256", sha256(bytes));
+		String content = decode(bytes);
+		result.addProperty("content", content); result.addProperty("sha256", sha256(bytes));
+		if ("GENERATED_SOURCE".equals(stringOrNull(result, "reasonCode")) && "java".equals(result.get("language").getAsString())) {
+			try {
+				List<String> blocks = UserCodeRegions.parse(content).names();
+				if (!blocks.isEmpty()) { JsonArray names = new JsonArray(); blocks.forEach(names::add); result.add("userCodeBlocks", names); }
+			} catch (UserCodeRegions.InvalidRegions ignored) { /* no editable regions are advertised */ }
+		}
 		return result;
 	}
 
@@ -63,18 +77,48 @@ final class WorkspaceSourceService {
 		if (content.length() > MAX_FILE_BYTES) throw failure("WORKSPACE_SOURCE_TOO_LARGE", "Source text exceeds the 1 MiB limit.");
 		byte[] before = readBytes(relative);
 		JsonObject description = describe(relative, before.length);
-		if (!description.get("editable").getAsBoolean()) throw failure("WORKSPACE_SOURCE_READ_ONLY", "This source file is read-only; use its owning editor or generator.");
+		// describe() reports GENERATED_SOURCE before WORKSPACE_READ_ONLY, so check the session separately.
+		if (!description.get("editable").getAsBoolean() && !(writable && userCodeOnly(description, before, content)))
+			throw failure("WORKSPACE_SOURCE_READ_ONLY", !writable ? "This workspace session is read-only."
+					: "GENERATED_SOURCE".equals(stringOrNull(description, "reasonCode"))
+					? "Generated source is read-only outside its user code blocks. Change only the lines between '"
+							+ UserCodeRegions.START + "<name>' and its end marker, and keep every other byte unchanged."
+					: "This source file is read-only; use its owning editor or generator.");
 		if (!sha256(before).equals(expectedSha256)) throw failure("WORKSPACE_SOURCE_CONFLICT", "The file changed on disk. Reload it before saving.");
-		ByteBuffer encoded;
-		try { encoded = StandardCharsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
-				.onUnmappableCharacter(CodingErrorAction.REPORT).encode(CharBuffer.wrap(content)); }
-		catch (java.nio.charset.CharacterCodingException exception) { throw failure("WORKSPACE_SOURCE_ENCODING", "Source content must be valid UTF-8 text."); }
-		if (encoded.remaining() > MAX_FILE_BYTES) throw failure("WORKSPACE_SOURCE_TOO_LARGE", "Source text exceeds the 1 MiB limit.");
-		byte[] after = new byte[encoded.remaining()]; encoded.get(after);
-		return new Edit(relative, before, after);
+		return new Edit(relative, before, encode(content));
+	}
+
+	/** Regeneration preserves user code blocks, so changing only their contents keeps the generator's ownership intact. */
+	private static boolean userCodeOnly(JsonObject description, byte[] before, String after) throws IOException {
+		if (!"GENERATED_SOURCE".equals(stringOrNull(description, "reasonCode")) || !"java".equals(description.get("language").getAsString()))
+			return false;
+		try {
+			UserCodeRegions.Parsed original = UserCodeRegions.parse(decode(before));
+			return !original.names().isEmpty() && original.equals(UserCodeRegions.parse(after));
+		} catch (UserCodeRegions.InvalidRegions invalid) {
+			return false;
+		}
+	}
+
+	private static String stringOrNull(JsonObject object, String property) {
+		return object.has(property) && object.get(property).isJsonPrimitive() ? object.get(property).getAsString() : null;
+	}
+
+	/**
+	 * Prepares a new hand-written file. The path follows the same allow-list and generator-ownership rules as edits;
+	 * an existing file is a conflict so that replacing it always goes through a hash-checked read.
+	 */
+	Edit prepareCreate(String relative, String content) throws IOException {
+		if (content.length() > MAX_FILE_BYTES) throw failure("WORKSPACE_SOURCE_TOO_LARGE", "Source text exceeds the 1 MiB limit.");
+		resolveAbsent(relative);
+		JsonObject description = describe(relative, 0);
+		if (!description.get("editable").getAsBoolean()) throw failure("WORKSPACE_SOURCE_READ_ONLY",
+				"This path is owned by the generator or the workspace is read-only; use its owning editor or generator.");
+		return new Edit(relative, null, encode(content));
 	}
 
 	void verify(Edit edit) throws IOException {
+		if (edit.creates()) { resolveAbsent(edit.relativePath()); return; }
 		if (!sha256(readBytes(edit.relativePath())).equals(sha256(edit.before())))
 			throw failure("WORKSPACE_SOURCE_CONFLICT", "The file changed on disk. Reload it before saving.");
 	}
@@ -82,6 +126,7 @@ final class WorkspaceSourceService {
 	/** The callback persists the revision/reloads source-backed projections; failure restores this file only. */
 	void apply(Edit edit, Commit commit) throws Exception {
 		verify(edit);
+		if (edit.creates()) { create(edit, commit); return; }
 		atomicWrite(edit.relativePath(), edit.after(), sha256(edit.before()));
 		try { commit.run(); }
 		catch (Exception exception) {
@@ -89,6 +134,59 @@ final class WorkspaceSourceService {
 			catch (Exception rollback) { exception.addSuppressed(rollback); }
 			throw exception;
 		}
+	}
+
+	private void create(Edit edit, Commit commit) throws Exception {
+		Path target = resolveAbsent(edit.relativePath());
+		List<Path> createdDirectories = new ArrayList<>();
+		boolean written = false;
+		try {
+			List<Path> missing = new ArrayList<>();
+			for (Path directory = target.getParent(); !Files.exists(directory, LinkOption.NOFOLLOW_LINKS); directory = directory.getParent())
+				missing.addFirst(directory);
+			for (Path directory : missing) {
+				// A directory created concurrently is not ours to remove on rollback.
+				try { Files.createDirectory(directory); createdDirectories.add(directory); }
+				catch (FileAlreadyExistsException ignored) { }
+			}
+			// Re-check after creating directories so a link raced into the chain is never followed.
+			resolveAbsent(edit.relativePath());
+			Path temporary = Files.createTempFile(target.getParent(), ".copperbench-source-", ".tmp");
+			try {
+				Files.write(temporary, edit.after());
+				// Without REPLACE_EXISTING the move fails instead of overwriting a concurrently created file.
+				Files.move(temporary, target);
+				written = true;
+			} catch (FileAlreadyExistsException exception) {
+				throw failure("WORKSPACE_SOURCE_CONFLICT", "The file was created on disk during save. Read it before saving.");
+			} finally { Files.deleteIfExists(temporary); }
+			commit.run();
+		} catch (Exception exception) {
+			try { removeCreated(edit, target, written, createdDirectories); }
+			catch (Exception rollback) { exception.addSuppressed(rollback); }
+			throw exception;
+		}
+	}
+
+	private void removeCreated(Edit edit, Path target, boolean written, List<Path> createdDirectories) throws IOException {
+		// Leave a file that someone else changed after the write; only the bytes written here are rolled back.
+		if (written && Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)
+				&& sha256(Files.readAllBytes(target)).equals(sha256(edit.after())))
+			Files.delete(target);
+		for (Path directory : createdDirectories.reversed()) {
+			try { Files.deleteIfExists(directory); }
+			catch (DirectoryNotEmptyException ignored) { return; }
+		}
+	}
+
+	private static byte[] encode(String content) throws SourceFailure {
+		ByteBuffer encoded;
+		try { encoded = StandardCharsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
+				.onUnmappableCharacter(CodingErrorAction.REPORT).encode(CharBuffer.wrap(content)); }
+		catch (java.nio.charset.CharacterCodingException exception) { throw failure("WORKSPACE_SOURCE_ENCODING", "Source content must be valid UTF-8 text."); }
+		if (encoded.remaining() > MAX_FILE_BYTES) throw failure("WORKSPACE_SOURCE_TOO_LARGE", "Source text exceeds the 1 MiB limit.");
+		byte[] after = new byte[encoded.remaining()]; encoded.get(after);
+		return after;
 	}
 
 	private void atomicWrite(String relative, byte[] content, String expected) throws IOException {
@@ -123,7 +221,7 @@ final class WorkspaceSourceService {
 	}
 
 	private Path resolve(String relative) throws IOException {
-		if (!allowed(relative)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select a supported workspace-relative source path.");
+		if (!permitted(relative)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select a supported workspace-relative source path.");
 		if (Files.isSymbolicLink(root)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Symbolic workspace roots are not supported for source access.");
 		Path realRoot = root.toRealPath(), current = realRoot;
 		for (String part : relative.split("/")) {
@@ -134,6 +232,26 @@ final class WorkspaceSourceService {
 		}
 		if (!Files.isRegularFile(current, LinkOption.NOFOLLOW_LINKS)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select an existing regular source file.");
 		return current;
+	}
+
+	/** Resolves a supported path whose file does not exist; existing ancestors must be real directories inside the root. */
+	private Path resolveAbsent(String relative) throws IOException {
+		if (!permitted(relative)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select a supported workspace-relative source path.");
+		if (Files.isSymbolicLink(root)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Symbolic workspace roots are not supported for source access.");
+		Path realRoot = root.toRealPath(), current = realRoot;
+		String[] parts = relative.split("/");
+		for (int index = 0; index < parts.length; index++) {
+			current = current.resolve(parts[index]);
+			if (Files.isSymbolicLink(current)) throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Source access cannot follow symbolic links or junctions.");
+			if (!Files.exists(current, LinkOption.NOFOLLOW_LINKS)) return realRoot.resolve(relative).normalize();
+			if (!current.toRealPath().startsWith(realRoot) || !current.toRealPath().equals(current.toAbsolutePath().normalize()))
+				throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Source access cannot follow symbolic links or junctions.");
+			if (index == parts.length - 1) throw failure("WORKSPACE_SOURCE_CONFLICT",
+					"The file already exists. Read it and pass its sha256 as expectedSha256 to replace it.");
+			if (!Files.isDirectory(current, LinkOption.NOFOLLOW_LINKS))
+				throw failure("WORKSPACE_SOURCE_PATH_INVALID", "A parent of this source path is not a directory.");
+		}
+		throw failure("WORKSPACE_SOURCE_PATH_INVALID", "Select a supported workspace-relative source path.");
 	}
 
 	private byte[] readBytes(String relative) throws IOException {
@@ -158,6 +276,17 @@ final class WorkspaceSourceService {
 				&& EXTENSIONS.contains(extension(relative));
 	}
 
+	/** A root-level source, or an included module's {@code src} file or build file. */
+	private boolean permitted(String relative) {
+		if (allowed(relative)) return true;
+		for (String module : modules) {
+			if (relative == null || !relative.startsWith(module + "/")) continue;
+			String inside = relative.substring(module.length() + 1);
+			if ((inside.startsWith("src/") || MODULE_FILES.contains(inside)) && allowed("src/" + inside)) return true;
+		}
+		return false;
+	}
+
 	static boolean supports(String relative, long size) {
 		return allowed(relative) && size <= MAX_FILE_BYTES;
 	}
@@ -165,7 +294,11 @@ final class WorkspaceSourceService {
 	private Inventory inventory() throws IOException {
 		List<String> paths = new ArrayList<>(); boolean[] truncated = { false }; int[] visited = { 0 };
 		Path realRoot = root.toRealPath();
-		for (String directory : List.of("src", "assets", "data", "models")) {
+		List<String> directories = new ArrayList<>(List.of("src", "assets", "data", "models"));
+		modules.forEach(module -> directories.add(module + "/src"));
+		for (String module : modules) for (String file : MODULE_FILES)
+			if (Files.isRegularFile(root.resolve(module).resolve(file), LinkOption.NOFOLLOW_LINKS)) paths.add(module + "/" + file);
+		for (String directory : directories) {
 			if (!Files.isDirectory(root.resolve(directory), LinkOption.NOFOLLOW_LINKS)) continue;
 			Files.walkFileTree(root.resolve(directory), EnumSet.noneOf(FileVisitOption.class), 16, new SimpleFileVisitor<>() {
 				@Override public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
@@ -178,7 +311,7 @@ final class WorkspaceSourceService {
 					if (attrs.isDirectory()) truncated[0] = true;
 					if (++visited[0] > MAX_VISITED || paths.size() >= MAX_FILES) { truncated[0] = true; return FileVisitResult.TERMINATE; }
 					String relative = root.relativize(file).toString().replace('\\', '/');
-					if (attrs.isRegularFile() && !attrs.isSymbolicLink() && allowed(relative)) paths.add(relative);
+					if (attrs.isRegularFile() && !attrs.isSymbolicLink() && permitted(relative)) paths.add(relative);
 					return FileVisitResult.CONTINUE;
 				}
 			});
@@ -315,8 +448,10 @@ final class WorkspaceSourceService {
 		catch (NoSuchAlgorithmException exception) { throw new IllegalStateException(exception); }
 	}
 	private record Inventory(List<String> paths, boolean truncated) {}
+	/** {@code before} is null when the edit creates a new file. */
 	record Edit(String relativePath, byte[] before, byte[] after) {
-		boolean changed() { return !Arrays.equals(before, after); }
+		boolean creates() { return before == null; }
+		boolean changed() { return creates() || !Arrays.equals(before, after); }
 		JsonObject result() { JsonObject result = new JsonObject(); result.addProperty("relativePath", relativePath);
 			result.addProperty("sha256", sha256(after)); result.addProperty("size", after.length); result.addProperty("changed", changed()); return result; }
 	}

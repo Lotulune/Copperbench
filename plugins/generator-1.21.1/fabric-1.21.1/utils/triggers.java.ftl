@@ -79,7 +79,7 @@ public void onEntitySwing(ItemStack itemstack, LivingEntity entity, InteractionH
 		"x": "entity.getX()",
 		"y": "entity.getY()",
 		"z": "entity.getZ()",
-		"world": "world",
+		"world": "entity.level()",
 		"entity": "entity",
 		"itemstack": "itemstack"
 	}/>
@@ -278,7 +278,7 @@ public void onDroppedByPlayer(ItemStack itemstack, Player entity) {
 <#-- Block-related triggers -->
 <#macro onDestroyedByExplosion procedure="">
 <#if hasProcedure(procedure)>
-@Override public void wasExploded(ServerLevel world, BlockPos pos, Explosion e) {
+@Override public void wasExploded(Level world, BlockPos pos, Explosion e) {
 	super.wasExploded(world, pos, e);
 	<@procedureCode procedure, {
 		"x": "pos.getX()",
@@ -330,8 +330,8 @@ public void onDroppedByPlayer(ItemStack itemstack, Player entity) {
 
 <#macro onRedstoneOrNeighborChanged onRedstoneOn="" onRedstoneOff="" onNeighborChanged="">
 <#if hasProcedure(onRedstoneOn) || hasProcedure(onRedstoneOff) || hasProcedure(onNeighborChanged)>
-@Override public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
-	super.neighborChanged(blockstate, world, pos, neighborBlock, orientation, moving);
+@Override public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean moving) {
+	super.neighborChanged(blockstate, world, pos, neighborBlock, fromPos, moving);
 	<#if hasProcedure(onRedstoneOn) || hasProcedure(onRedstoneOff)>
 		if (world.getBestNeighborSignal(pos) > 0) {
 		<#if hasProcedure(onRedstoneOn)>
@@ -405,7 +405,7 @@ public void onDroppedByPlayer(ItemStack itemstack, Player entity) {
 
 <#macro onEntityFallsOn procedure="">
 <#if hasProcedure(data.onEntityFallsOn)>
-@Override public void fallOn(Level world, BlockState blockstate, BlockPos pos, Entity entity, double distance) {
+@Override public void fallOn(Level world, BlockState blockstate, BlockPos pos, Entity entity, float distance) {
 	super.fallOn(world, blockstate, pos, entity, distance);
 	<@procedureCode data.onEntityFallsOn, {
 		"x": "pos.getX()",

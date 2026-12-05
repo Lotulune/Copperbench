@@ -272,7 +272,9 @@
           "enum": [
             "fabric",
             "neoforge",
-            "resource_pack"
+            "resource_pack",
+            "data_pack",
+            "unknown"
           ]
         },
         "minecraftVersion": {
@@ -317,7 +319,8 @@
           "enum": [
             "fabric",
             "neoforge",
-            "resource_pack"
+            "resource_pack",
+            "data_pack"
           ]
         },
         "minecraftVersion": {
@@ -331,7 +334,8 @@
             "previous_stable",
             "minecraft_1_21_1",
             "minecraft_1_20_1",
-            "resource_pack"
+            "resource_pack",
+            "data_pack"
           ]
         },
         "displayName": {
@@ -424,7 +428,9 @@
           "type": "string",
           "enum": [
             "mod",
-            "resource_pack"
+            "resource_pack",
+            "data_pack",
+            "gradle_project"
           ]
         },
         "revision": {
@@ -435,6 +441,9 @@
         },
         "generator": {
           "$ref": "#/$defs/generatorTarget"
+        },
+        "gradleProject": {
+          "$ref": "#/$defs/gradleProjectSummary"
         },
         "lock": {
           "$ref": "#/$defs/workspaceLock"
@@ -459,6 +468,47 @@
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "gradleProjectSummary": {
+      "type": "object",
+      "required": [
+        "modId",
+        "problems"
+      ],
+      "properties": {
+        "modId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "module": {
+          "type": "string",
+          "pattern": "^(:[A-Za-z0-9_][A-Za-z0-9_.-]*)+$"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^GRADLE_PROJECT_[A-Z_]+$"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
@@ -1055,7 +1105,7 @@
         "availableTypes": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/modElementType"
+            "$ref": "#/$defs/modElementListType"
           },
           "uniqueItems": true
         }
@@ -1744,6 +1794,23 @@
         "artifactSha256": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
+        },
+        "hostMods": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": ["source", "fileName", "sha256"],
+            "properties": {
+              "source": { "enum": ["project", "maven"] },
+              "path": { "type": "string" },
+              "coordinate": { "type": "string" },
+              "repository": { "type": "string" },
+              "fileName": { "type": "string" },
+              "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+            },
+            "additionalProperties": false
+          }
         },
         "verificationPath": {
           "type": "string"

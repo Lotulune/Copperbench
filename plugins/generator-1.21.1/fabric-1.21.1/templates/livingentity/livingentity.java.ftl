@@ -295,7 +295,7 @@ public class ${name}Entity extends ${extendsClass} <#if interfaces?size gt 0>imp
 	</#if>
 
 	<#if hasProcedure(data.whenMobFalls) || data.flyingMob>
-	@Override public boolean causeFallDamage(double l, float d, DamageSource source) {
+	@Override public boolean causeFallDamage(float l, float d, DamageSource source) {
 		<#if hasProcedure(data.whenMobFalls)>
 			<@procedureCode data.whenMobFalls, {
 				"x": "this.getX()",
@@ -453,7 +453,7 @@ public class ${name}Entity extends ${extendsClass} <#if interfaces?size gt 0>imp
 		for (int i = 0; i < this.inventory.getContainerSize(); ++i) {
 			ItemStack stack = this.inventory.getItem(i);
 			if (!stack.isEmpty()) {
-				CompoundTag stackTag = stack.saveOptional(this.registryAccess());
+				CompoundTag stackTag = (CompoundTag) stack.save(this.registryAccess());
 				stackTag.putByte("Slot", (byte)i);
 				itemList.add(stackTag);
 			}
@@ -641,8 +641,8 @@ public class ${name}Entity extends ${extendsClass} <#if interfaces?size gt 0>imp
 	</#if>
 
 	<#if hasProcedure(data.whenThisMobKillsAnother)>
-	@Override public void awardKillScore(Entity entity, DamageSource damageSource) {
-		super.awardKillScore(entity, damageSource);
+	@Override public void awardKillScore(Entity entity, int score, DamageSource damageSource) {
+		super.awardKillScore(entity, score, damageSource);
 		<@procedureCode data.whenThisMobKillsAnother, {
 			"x": "this.getX()",
 			"y": "this.getY()",
@@ -942,10 +942,13 @@ public class ${name}Entity extends ${extendsClass} <#if interfaces?size gt 0>imp
 	</#if>
 
 	public static void init() {
-		BiomeModifications.addSpawn(GENERATE_BIOMES
-		<#if hasProcedure(data.spawningCondition)>
-		.and(context -> <@procedureOBJToConditionCode data.spawningCondition/>)
-		</#if>, ${data.mobSpawningType}, ${JavaModName}Entities.${REGISTRYNAME}, ${data.spawningProbability}, ${data.minNumberOfMobsPerGroup}, ${data.maxNumberOfMobsPerGroup});
+		<#-- Fabric API rejects natural spawns in the MISC group because vanilla would replace them with pigs -->
+		<#if data.mobSpawningType.getUnmappedValue() != "misc">
+			BiomeModifications.addSpawn(GENERATE_BIOMES
+			<#if hasProcedure(data.spawningCondition)>
+			.and(context -> <@procedureOBJToConditionCode data.spawningCondition/>)
+			</#if>, ${data.mobSpawningType}, ${JavaModName}Entities.${REGISTRYNAME}, ${data.spawningProbability}, ${data.minNumberOfMobsPerGroup}, ${data.maxNumberOfMobsPerGroup});
+		</#if>
 	}
 	</#if>
 
@@ -977,10 +980,6 @@ public class ${name}Entity extends ${extendsClass} <#if interfaces?size gt 0>imp
 
 		<#if data.aiBase == "Zombie">
 		builder = builder.add(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
-		</#if>
-
-		<#if aiblocks?seq_contains("follow_item_in_hands")>
-		builder = builder.add(Attributes.TEMPT_RANGE, 10);
 		</#if>
 
 		return builder;

@@ -24,6 +24,16 @@ import java.util.List;
 		return List.of();
 	}
 
+	/**
+	 * Rewrites reference spellings in element values to the names the active generator maps, in place.
+	 * Returns one {@code {path, from, to}} object per rewrite. Throws {@link ElementFieldException} for a
+	 * reference that differs from {@code previousValues} and that the generator would replace with a fallback.
+	 */
+	default com.google.gson.JsonArray canonicalizeReferences(String elementType, com.google.gson.JsonObject values,
+			com.google.gson.JsonObject previousValues) {
+		return new com.google.gson.JsonArray();
+	}
+
 	/** Read-only external triggers available to the active generator with its enabled APIs. */
 	default com.google.gson.JsonArray procedureTriggerCatalog() {
 		return new com.google.gson.JsonArray();

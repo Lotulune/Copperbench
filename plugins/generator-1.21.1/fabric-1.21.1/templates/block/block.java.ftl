@@ -37,6 +37,10 @@
 
 <#assign filteredCustomProperties = data.customProperties?filter(e ->
 	e.property().getName().startsWith("CUSTOM:") || generator.map(e.property().getName(), "blockstateproperties") != "")>
+<#-- Vanilla 1.21.1 WallBlock only builds shapes for its own properties, so extra properties would leave states without a shape -->
+<#if data.blockBase?has_content && data.blockBase == "Wall">
+	<#assign filteredCustomProperties = []>
+</#if>
 
 package ${package}.block;
 
@@ -209,8 +213,7 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 			.isViewBlocking((bs, br, bp) -> false)
 		</#if>
 		<#if var_extends_class! == "WallSignBlock" || var_extends_class! == "WallHangingSignBlock">
-			.overrideLootTable(${JavaModName}Blocks.${REGISTRYNAME}.getLootTable())
-			.overrideDescription(${JavaModName}Blocks.${REGISTRYNAME}.getDescriptionId())
+			.dropsLike(${JavaModName}Blocks.${REGISTRYNAME})
 		</#if>
 	</#macro>
 
@@ -218,11 +221,6 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 		<#if data.blockBase?has_content>
 			<#if data.blockBase == "Stairs">
 				super(Blocks.AIR.defaultBlockState(), <@blockProperties/>);
-			<#elseif data.blockBase == "Leaves">
-				super(${data.leavesParticleChance}f,
-						<#if data.leavesParticleType??>${data.leavesParticleType},
-						<#elseif data.tintType == "No tint">ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, ${data.getLeavesParticleColor()}),
-						</#if><@blockProperties/>);
 			<#elseif data.blockBase == "PressurePlate" || data.blockBase == "TrapDoor" || data.blockBase == "Door">
 				super(BlockSetType.${data.blockSetType}, <@blockProperties/>);
 			<#elseif data.blockBase == "Button">
@@ -518,6 +516,24 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 	}
 	</#if>
 
+	<#if data.strippingResult?? && !data.strippingResult.isEmpty()>
+	<#-- Fabric API 0.116 only registers axe stripping between blocks that both have the axis property, so strip here like vanilla AxeItem.useOn -->
+	@Override protected ItemInteractionResult useItemOn(ItemStack itemstack, BlockState blockstate, Level world, BlockPos pos, Player entity, InteractionHand hand, BlockHitResult hit) {
+		boolean shieldUseIntent = hand == InteractionHand.MAIN_HAND && entity.getOffhandItem().is(Items.SHIELD) && !entity.isSecondaryUseActive();
+		if (itemstack.getItem() instanceof AxeItem && !shieldUseIntent) {
+			BlockState stripped = ${mappedBlockToBlock(data.strippingResult)}.withPropertiesOf(blockstate);
+			world.playSound(entity, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 1.0F, 1.0F);
+			if (entity instanceof ServerPlayer serverPlayer)
+				CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(serverPlayer, pos, itemstack);
+			world.setBlock(pos, stripped, 11);
+			world.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, stripped));
+			itemstack.hurtAndBreak(1, entity, LivingEntity.getSlotForHand(hand));
+			return ItemInteractionResult.sidedSuccess(world.isClientSide);
+		}
+		return super.useItemOn(itemstack, blockstate, world, pos, entity, hand, hit);
+	}
+	</#if>
+
 	<#if data.creativePickItem?? && !data.creativePickItem.isEmpty()>
 	@Override public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
 		return ${mappedMCItemToItemStackCode(data.creativePickItem, 1)};
@@ -745,7 +761,8 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 	public static class Item extends <#if data.isDoubleBlock()>DoubleHighBlock<#elseif data.blockBase! == "Sign">Sign<#elseif data.blockBase! == "HangingSign">HangingSign<#else>Block</#if>Item {
 
 		public Item(Item.Properties properties) {
-			super(${JavaModName}Blocks.${REGISTRYNAME}, <#if data.isSign()>${JavaModName}Blocks.${data.getWallRegistryNameUpper()}, </#if>properties);
+			<#-- Minecraft 1.21.1 SignItem takes the properties first, unlike HangingSignItem -->
+			super(<#if data.blockBase! == "Sign">properties, ${JavaModName}Blocks.${REGISTRYNAME}, ${JavaModName}Blocks.${data.getWallRegistryNameUpper()}<#else>${JavaModName}Blocks.${REGISTRYNAME}, <#if data.isSign()>${JavaModName}Blocks.${data.getWallRegistryNameUpper()}, </#if>properties</#if>);
 		}
 
 		<@addSpecialInformation data.specialInformation, "block." + modid + "." + registryname, true/>
@@ -767,12 +784,7 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 	<#elseif data.hasGravity><#return "FallingBlock">
 	<#elseif blockBase == "Stairs"><#return "StairBlock">
 	<#elseif blockBase == "Pane"><#return "IronBarsBlock">
-	<#elseif blockBase == "Leaves">
-		<#if data.leavesParticleType?? || (data.tintType == "No tint")>
-			<#return "UntintedParticleLeavesBlock">
-		<#else>
-			<#return "TintedParticleLeavesBlock">
-		</#if>
+	<#-- 1.21.1 leaves have no falling-leaf particle options; LeavesBlock is the base type. -->
 	<#elseif blockBase == "Sign"><#return "StandingSignBlock">
 	<#elseif blockBase == "HangingSign"><#return "CeilingHangingSignBlock">
 	<#else><#return blockBase + "Block">

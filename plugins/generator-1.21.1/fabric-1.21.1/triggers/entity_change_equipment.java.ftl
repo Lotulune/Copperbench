@@ -8,7 +8,7 @@ public ${name}Procedure() {
 				"z": "entity.getZ()",
 				"world": "entity.level()",
 				"entity": "entity",
-				"equipmentslot": "equipmentSlot.getId()",
+				"equipmentslot": "equipmentSlot.getFilterFlag()",
 				"olditemstack": "previousStack",
 				"newitemstack": "currentStack"
 			}/>

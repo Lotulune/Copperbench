@@ -236,7 +236,7 @@ public final class AssetMoveService {
 		if (!target.startsWith(assets.workspaceRoot()) || target.startsWith(assets.workspaceRoot().resolve(".copperbench")))
 			throw new AssetMoveException("ASSET_MOVE_TARGET_INVALID", "Target asset path escapes the workspace");
 		String normalized = assets.workspaceRoot().relativize(target).toString().replace('\\', '/');
-		if (!isAssetRoot(normalized))
+		if (!assets.isKnownAssetPath(normalized))
 			throw new AssetMoveException("ASSET_MOVE_TARGET_INVALID", "Target path is outside known asset roots");
 		verifyExistingAncestor(target);
 		return normalized;
@@ -330,13 +330,6 @@ public final class AssetMoveService {
 	private static boolean hasKnownPrefix(String value) {
 		String lower = value.toLowerCase(Locale.ROOT);
 		return RESOURCE_PREFIXES.stream().anyMatch(lower::startsWith) || lower.startsWith("assets/");
-	}
-
-	private static boolean isAssetRoot(String relative) {
-		return relative.startsWith("assets/") || relative.startsWith("models/") || relative.startsWith("resourcepacks/")
-				|| relative.startsWith("src/main/resources/assets/") || relative.startsWith("src/main/assets/")
-				|| relative.equals("pack.mcmeta") || relative.equals("pack.png")
-				|| relative.equals("src/main/pack.mcmeta") || relative.equals("src/main/pack.png");
 	}
 
 	private static boolean sameSnapshot(AssetMovePlan expected, AssetMovePlan current) {

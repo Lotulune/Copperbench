@@ -32,6 +32,7 @@ The source-only [contributor verification entry](scripts/performance/README.md#c
 | UI implementation | `npm test --prefix ui-shell` and `npm run build --prefix ui-shell`, then the affected Playwright spec. The existing startup smoke checks are `npm run test:e2e --prefix ui-shell -- e2e/scenarios.spec.ts e2e/new-workspace.spec.ts --project=chromium`. |
 | Python SDK | `python -m unittest discover -s sdk/python -p 'test_*.py'`; native process and desktop integration checks are documented in [sdk/python/README.md](sdk/python/README.md). |
 | TypeScript SDK | After `npm ci --prefix ui-shell`, run `npm run test:sdk --prefix ui-shell`; it uses the UI shell's TypeScript development dependency. |
+| Agent comparison runs | Score the finished Emberkit mod JARs with `./gradlew --no-daemon runAgentEvaluation -PagentEvalManifest=<manifest.json>`; the [evaluation kit](examples/agent-eval/emberkit/README.md) has the tasks, assertions and manifest format. |
 | MCP transport or tool contracts | `pwsh -NoProfile -File ./scripts/verify-mcp-conformance.ps1 -OutputDirectory build/mcp-conformance-results`; consult [MCP setup](docs/ai/getting-started.md) and the affected Java tests. |
 | Product status or release declarations | `node scripts/verify-product-status.mjs`; verify publication and package-specific acceptance separately. |
 
@@ -82,7 +83,7 @@ For ordinary UI code changes covered by smoke-only routing, run the affected Pla
 
 Update the existing user, development or API guide for the affected topic, including its paired translation where present. Use the [documentation index](docs/README.md) for navigation and keep published versions in [current downloads](docs/releases/current.md).
 
-Keep one-off plans, agent handoffs and debugging logs in ignored `output/`. Commit durable guidance and required release evidence; summarize implementation work in the pull request. Historical plans and reports remain accessible through the [fixed Git snapshot](docs/maintenance/repository-maintenance.md#history). Preserve paths and bytes for hash-bound release evidence.
+Keep one-off plans, agent handoffs, debugging logs and ordinary validation records in ignored `output/`. Commit durable guidance, and add to `evidence/` only what a release binding needs ([release process](docs/build/release-process.md#入库证据)); summarize implementation work and verification in the pull request. Changes that do not alter a published artifact need no release authorization. Historical plans and reports remain accessible through the [fixed Git snapshot](docs/maintenance/repository-maintenance.md#history). Preserve paths and bytes for hash-bound release evidence.
 
 ## Upstream and release records
 

@@ -284,7 +284,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 					tests.add(DynamicTest.dynamicTest(generator + " - Stop Gradle and close workspace", () -> {
 						workspace.get().markDirty();
 						workspace.get().close();
-						FileIO.deleteDir(workspace.get().getWorkspaceFolder());
+						// Keeping the generated sources lets a failed build be inspected file by file.
+						if (Boolean.getBoolean("copperbench.workspaceGeneratorKeepWorkspace"))
+							LOG.info("[{}] Kept workspace {}", generator, workspace.get().getWorkspaceFolder());
+						else
+							FileIO.deleteDir(workspace.get().getWorkspaceFolder());
 					}));
 
 					LOG.info("[{}] Registered {} reported phases (profile={})", generator, tests.size(), profile.id);

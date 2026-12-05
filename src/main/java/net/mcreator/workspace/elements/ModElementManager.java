@@ -58,7 +58,6 @@ import java.util.function.Consumer;
 	private static final Logger LOG = LogManager.getLogger("ModElementManager");
 
 	private final Gson gson;
-	private final Gson mergeShapeGson;
 
 	private final Map<ModElement, GeneratableElement> cache = new ConcurrentHashMap<>();
 
@@ -69,17 +68,14 @@ import java.util.function.Consumer;
 	public ModElementManager(@Nonnull Workspace workspace) {
 		this.workspace = workspace;
 
-		this.gson = createGson(false);
-		this.mergeShapeGson = createGson(true);
+		this.gson = createGson();
 	}
 
-	private Gson createGson(boolean serializeNulls) {
+	private Gson createGson() {
 		GsonBuilder builder = new GsonBuilder().registerTypeHierarchyAdapter(GeneratableElement.class,
 						new GeneratableElement.GSONAdapter(this.workspace)).disableHtmlEscaping().setPrettyPrinting()
 				.setStrictness(Strictness.LENIENT);
 		RetvalProcedure.GSON_ADAPTERS.forEach(builder::registerTypeAdapter);
-		if (serializeNulls)
-			builder.serializeNulls();
 		return builder.create();
 	}
 
@@ -108,7 +104,7 @@ import java.util.function.Consumer;
 				element.getModElement().getName() + ".mod.json");
 		try {
 			String merged = UnknownFieldPreservingJsonMerge.mergeExistingFile(definitionFile.toPath(),
-					generatableElementToJSON(element), mergeShapeGson.toJson(element), gson);
+					generatableElementToJSON(element), GeneratableElement.GSONAdapter.mergeShape(element), gson);
 			FileIO.writeStringToFile(merged, definitionFile);
 		} catch (Exception exception) {
 			LOG.error("Refusing to overwrite mod element because its existing JSON could not be preserved: {}",

@@ -1,5 +1,6 @@
 package dev.copperbench.core.application;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.List;
@@ -38,6 +39,36 @@ final class FieldContractProjection {
             if (contract.get("complete").getAsBoolean()) contracts.add(type, contract);
         }
         return contracts;
+    }
+
+    /**
+     * The creation contract a type other than the generic ones (item, recipe, tool, entities) has of its own, exactly
+     * as {@link #environment} publishes it for this generator, or null when it publishes none or marks it unsupported.
+     */
+    static JsonObject dedicated(String type, String generatorId) {
+        if (ElementFieldContract.supports(type)) return null;
+        JsonElement contract = environment(generatorId).get(type);
+        if (contract == null || !contract.isJsonObject()) return null;
+        JsonObject object = contract.getAsJsonObject();
+        return object.has("supported") && !object.get("supported").getAsBoolean() ? null : object;
+    }
+
+    /**
+     * Keeps each contract's name, version and availability with its field count. The full contract stays one
+     * {@code get_workspace_environment} (default detail) or {@code get_mod_element_field_contract} query away.
+     */
+    static JsonObject summary(JsonObject contracts) {
+        JsonObject result = new JsonObject();
+        for (var entry : contracts.entrySet()) {
+            if (!entry.getValue().isJsonObject()) continue;
+            JsonObject contract = entry.getValue().getAsJsonObject(), item = new JsonObject();
+            for (String key : List.of("contractVersion", "availability", "complete", "supported", "scope"))
+                if (contract.has(key) && contract.get(key).isJsonPrimitive()) item.add(key, contract.get(key).deepCopy());
+            if (contract.has("fields") && contract.get("fields").isJsonArray())
+                item.addProperty("fieldCount", contract.getAsJsonArray("fields").size());
+            result.add(entry.getKey(), item);
+        }
+        return result;
     }
 
     /** Returns a fresh contract, or null when this editor does not expose one. */

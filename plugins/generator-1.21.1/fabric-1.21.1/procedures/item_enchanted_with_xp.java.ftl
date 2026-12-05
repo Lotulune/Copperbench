@@ -4,6 +4,6 @@
 	${mappedMCItemToItemStackCode(input$item, 1)},
 	${opt.toInt(input$levels)},
 	(${input$treasure}) ?
-		world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).listElements().map(reference -> (Holder<Enchantment>) reference) :
-		world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.IN_ENCHANTING_TABLE).get().stream()
+		world.registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders().map(reference -> (Holder<Enchantment>) reference) :
+		world.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getTag(EnchantmentTags.IN_ENCHANTING_TABLE).get().stream()
 ))

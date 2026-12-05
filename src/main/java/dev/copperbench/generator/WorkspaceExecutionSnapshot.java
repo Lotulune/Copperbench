@@ -30,9 +30,11 @@ import java.util.function.BooleanSupplier;
 /** Freezes real workspace inputs without copying caches, credentials or player worlds. */
 public final class WorkspaceExecutionSnapshot {
     private static final Set<String> EXCLUDED_ROOTS = Set.of(
-            ".git", ".gradle", ".copperbench", ".idea", ".vscode", "build", "out", "run", "runs",
+            ".git", ".gradle", ".kotlin", ".copperbench", ".idea", ".vscode", "build", "out", "run", "runs",
             "logs", "node_modules", ".env");
+    private static final Set<String> BUILD_LOGIC = Set.of("buildSrc", "build-logic");
     private static final Set<String> EXCLUDED_ANYWHERE = Set.of(".git", ".gradle", "node_modules");
+    private static final Set<String> MODULE_OUTPUTS = Set.of("build", "out", "run", "runs", ".kotlin");
     private static final Set<String> LEGACY_RUNTIME_ENTRIES = Set.of("localHistory", "workspaceBackups", "userSettings");
     private static final int MAX_FILES = 100_000;
     private static final long MAX_BYTES = 2L * 1024 * 1024 * 1024;
@@ -133,9 +135,9 @@ public final class WorkspaceExecutionSnapshot {
             @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
                     throws IOException {
                 checkCancelled(cancelled);
-                if (!directory.equals(root) && excluded(root.relativize(directory))) return FileVisitResult.SKIP_SUBTREE;
+                if (!directory.equals(root) && excluded(root, root.relativize(directory))) return FileVisitResult.SKIP_SUBTREE;
                 if (attributes.isSymbolicLink()) throw unsafe("Snapshot input contains a symbolic link: " + directory);
-                rejectLinks(directory);
+                if (!directory.equals(root)) rejectLinkedEntry(directory, attributes);
                 return FileVisitResult.CONTINUE;
             }
             @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
@@ -144,7 +146,7 @@ public final class WorkspaceExecutionSnapshot {
                 if (excluded(relative)) return FileVisitResult.CONTINUE;
                 if (!attributes.isRegularFile() || attributes.isSymbolicLink())
                     throw unsafe("Snapshot input is not a regular file: " + relative);
-                rejectLinks(file);
+                rejectLinkedEntry(file, attributes);
                 String hash = null, ownedHash = deliveries.get(file.toAbsolutePath().normalize());
                 if (ownedHash != null) {
                     hash = sha256(file);
@@ -187,9 +189,9 @@ public final class WorkspaceExecutionSnapshot {
             @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes)
                     throws IOException {
                 checkCancelled(cancelled);
-                if (!directory.equals(normalized) && excluded(normalized.relativize(directory)))
+                if (!directory.equals(normalized) && excluded(normalized, normalized.relativize(directory)))
                     return FileVisitResult.SKIP_SUBTREE;
-                rejectLinks(directory);
+                if (!directory.equals(normalized)) rejectLinkedEntry(directory, attributes);
                 return FileVisitResult.CONTINUE;
             }
             @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
@@ -210,10 +212,27 @@ public final class WorkspaceExecutionSnapshot {
         return !newer[0] && expected.equals(fingerprint(normalized, cancelled));
     }
 
+    /**
+     * Like {@link #excluded(Path)}, and also a module's {@code build}, {@code out}, {@code run}, {@code runs} or
+     * {@code .kotlin} folder: one beside a {@code build.gradle} or {@code build.gradle.kts} below the root.
+     */
+    static boolean excluded(Path root, Path relative) {
+        if (excluded(relative)) return true;
+        for (int index = 1; index < relative.getNameCount(); index++) {
+            if (!MODULE_OUTPUTS.contains(relative.getName(index).toString())) continue;
+            Path module = root.resolve(relative.subpath(0, index));
+            if (Files.isRegularFile(module.resolve("build.gradle"), LinkOption.NOFOLLOW_LINKS)
+                    || Files.isRegularFile(module.resolve("build.gradle.kts"), LinkOption.NOFOLLOW_LINKS)) return true;
+        }
+        return false;
+    }
+
     static boolean excluded(Path relative) {
         if (relative.getNameCount() == 0) return false;
         String first = relative.getName(0).toString();
         if (EXCLUDED_ROOTS.contains(first) || first.startsWith(".env.")) return true;
+        // Gradle compiles these build-logic projects during every build; their output is not an authored input.
+        if (BUILD_LOGIC.contains(first) && relative.getNameCount() > 1 && relative.getName(1).toString().equals("build")) return true;
         if (first.equals(".mcreator") && relative.getNameCount() > 1
                 && LEGACY_RUNTIME_ENTRIES.contains(relative.getName(1).toString())) return true;
         for (Path component : relative) if (EXCLUDED_ANYWHERE.contains(component.toString())) return true;
@@ -222,13 +241,34 @@ public final class WorkspaceExecutionSnapshot {
 
     public static void rejectLinks(Path path) throws IOException {
         Path absolute = path.toAbsolutePath().normalize();
+        boolean resolved = false;
         for (Path current = absolute; current != null; current = current.getParent()) {
             if (Files.isSymbolicLink(current)) throw unsafe("Symbolic links are not allowed: " + current);
-            if (Files.exists(current, LinkOption.NOFOLLOW_LINKS)
-                    && (!current.toRealPath().equals(current.toRealPath(LinkOption.NOFOLLOW_LINKS))
-                    || Files.readAttributes(current, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isOther()))
-                throw unsafe("A path redirects outside its declared location: " + current);
+            BasicFileAttributes attributes;
+            try {
+                attributes = Files.readAttributes(current, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            } catch (IOException missing) {
+                continue;
+            }
+            // A link or junction at or above the deepest existing entry changes that entry's resolved path, so one
+            // comparison covers every ancestor. Comparing each ancestor again repeated the per-component Windows
+            // path resolution for every level, which dominated input fingerprints and task log writes.
+            if (!resolved) {
+                resolved = true;
+                if (!current.toRealPath().equals(current.toRealPath(LinkOption.NOFOLLOW_LINKS)))
+                    throw unsafe("A path redirects outside its declared location: " + current);
+            }
+            if (attributes.isOther()) throw unsafe("A path redirects outside its declared location: " + current);
         }
+    }
+
+    /**
+     * Rejects a walked entry from the attributes {@link Files#walkFileTree} read without following links. The walk's
+     * root and each entered directory were already checked, so only the entry itself can redirect.
+     */
+    static void rejectLinkedEntry(Path entry, BasicFileAttributes attributes) throws SnapshotException {
+        if (attributes.isSymbolicLink()) throw unsafe("Symbolic links are not allowed: " + entry);
+        if (attributes.isOther()) throw unsafe("A path redirects outside its declared location: " + entry);
     }
 
     /** Resolves ordinary Windows short-name aliases while rejecting symbolic links and junctions. */

@@ -33,9 +33,14 @@ final class WorkspaceDeliveryOutputs {
         Path publish(Path artifact) throws IOException { return publish(artifact, null); }
 
         Path publish(Path artifact, String declaredSha256) throws IOException {
-            Path source = artifact.toAbsolutePath().normalize();
+            return publish(artifact, declaredSha256, root.resolve("build"));
+        }
+
+        /** {@code buildDirectory} is the build folder of the project that produced the artifact, such as a mod module's. */
+        Path publish(Path artifact, String declaredSha256, Path buildDirectory) throws IOException {
+            Path source = artifact.toAbsolutePath().normalize(), builds = buildDirectory.toAbsolutePath().normalize();
             WorkspaceExecutionSnapshot.rejectLinks(source);
-            if (!source.startsWith(root.resolve("build")) || !Files.isRegularFile(source))
+            if (!builds.startsWith(root) || !source.startsWith(builds) || !Files.isRegularFile(source))
                 throw new IOException("The export artifact is not a regular workspace build output");
             String sourceSha256 = WorkspaceExecutionSnapshot.sha256(source);
             if (declaredSha256 != null && !declaredSha256.equals(sourceSha256))

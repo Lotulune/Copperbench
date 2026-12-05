@@ -20,6 +20,7 @@
 package net.mcreator.element;
 
 import com.google.gson.*;
+import dev.copperbench.core.workspace.UnknownFieldPreservingJsonMerge;
 import net.mcreator.Launcher;
 import net.mcreator.element.converter.ConverterRegistry;
 import net.mcreator.element.converter.ConverterUtils;
@@ -114,17 +115,30 @@ public abstract class GeneratableElement {
 	public static class GSONAdapter
 			implements JsonSerializer<GeneratableElement>, JsonDeserializer<GeneratableElement> {
 
-		private static final Gson gson;
+		private static final Gson gson = definitionGsonBuilder().create();
 
-		static {
+		// The known shape for preserving saves: cleared fields appear as null and maps are marked, so neither a
+		// removed map entry nor a cleared field is kept from the previous definition file.
+		private static final Gson shapeGson = definitionGsonBuilder().serializeNulls()
+				.registerTypeAdapterFactory(UnknownFieldPreservingJsonMerge.MAP_SHAPE).create();
+
+		private static GsonBuilder definitionGsonBuilder() {
 			GsonBuilder gsonBuilder = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting()
 					.setStrictness(Strictness.LENIENT).registerTypeAdapter(Color.class, new ColorGsonAdapter());
 
 			RetvalProcedure.GSON_ADAPTERS.forEach(gsonBuilder::registerTypeAdapter);
 			gsonBuilder.registerTypeHierarchyAdapter(MappableElement.class, new MappableElement.GSONAdapter());
 			gsonBuilder.registerTypeAdapter(StateMap.class, new StateMap.GSONAdapter());
+			return gsonBuilder;
+		}
 
-			gson = gsonBuilder.create();
+		/** The known shape of {@link #serialize}, for {@link UnknownFieldPreservingJsonMerge#mergeExistingFile}. */
+		public static String mergeShape(GeneratableElement modElement) {
+			JsonObject root = new JsonObject();
+			root.add("_fv", new JsonPrimitive(GeneratableElement.formatVersion));
+			root.add("_type", new JsonPrimitive(modElement.getModElement().getType().getRegistryName()));
+			root.add("definition", shapeGson.toJsonTree(modElement));
+			return shapeGson.toJson(root);
 		}
 
 		private static final class ColorGsonAdapter implements JsonSerializer<Color>, JsonDeserializer<Color> {

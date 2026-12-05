@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -126,6 +127,87 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 				.contains("\"java\": \">=21\""));
 	}
 
+	/** These templates once used 1.21.2+ signatures, so generated mods failed to compile on 1.21.1. */
+	@Test void fabric1211TemplatesUse1211Signatures() throws Exception {
+		Path root = Path.of("plugins/generator-1.21.1/fabric-1.21.1");
+		String triggers = Files.readString(root.resolve("utils/triggers.java.ftl"));
+		assertTrue(triggers.contains("Block neighborBlock, BlockPos fromPos, boolean moving)"));
+		assertTrue(triggers.contains("Entity entity, float distance)"));
+		String tool = Files.readString(root.resolve("templates/tool.java.ftl"));
+		assertFalse(tool.contains(".attributes(SwordItem.createAttributes("), "Vanilla 1.21.1 only accepts an int damage");
+		Map<String, List<String>> removed = Map.of(
+				"templates/block/block.java.ftl", List.of("ParticleLeavesBlock", "overrideLootTable", "overrideDescription"),
+				"templates/block/blockentity.java.ftl", List.of("preRemoveSideEffects"),
+				"templates/block/blockentity_renderer.java.ftl", List.of("@SubscribeEvent", "EntityRenderersEvent"),
+				"templates/gui/gui_container.java.ftl", List.of("ContainerInput"),
+				"templates/item/item.java.ftl", List.of("RangeSelectItemModelProperty", "ItemOwner"),
+				"templates/elementinits/itemproperties.java.ftl", List.of("ItemModelProperty", "ID_MAPPER"),
+				"templates/modbase/mod_client.java.ftl", List.of("LegacyOverrideSelectItemModel"),
+				"templates/biome/tree_fruits_decorator.java.ftl", List.of("mcc.getMethod"));
+		for (var entry : removed.entrySet()) {
+			String source = Files.readString(root.resolve(entry.getKey()));
+			for (String api : entry.getValue()) assertFalse(source.contains(api), entry.getKey() + " uses " + api);
+		}
+		assertFalse(Files.exists(root.resolve("templates/item/overrides_model.java.ftl")));
+		assertTrue(Files.readString(root.resolve("templates/elementinits/itemproperties.java.ftl"))
+				.contains("ItemProperties.register("));
+	}
+
+	/**
+	 * Fabric 1.21.1 reuses NeoForge 1.21.1 element templates and once carried Minecraft 1.21.2+ and Fabric 26.x
+	 * names, so generated mods failed to compile. These guards keep every override on APIs that exist in
+	 * Minecraft 1.21.1 and Fabric API 0.116.
+	 */
+	@Test void fabric1211TemplatesAvoidLaterMinecraftFabricAndNeoForgeApis() throws Exception {
+		Path root = Path.of("plugins/generator-1.21.1/fabric-1.21.1");
+		List<String> laterApis = List.of("ServerLevelEvents", "END_LEVEL_TICK", "FuelValueEvents", "SpecialModelRenderers",
+				"PROVIDES_BANNER_PATTERNS", ".repairable(", ".enchantable(", "Projectile.spawnProjectile", "causeUseVibration",
+				"canInteractWithLevel", "TEMPT_RANGE", "LevelBasedPermissionSet", "getRespawnData", "getRespawnConfig",
+				"ServerClockManager", "TeleportTransition", "DataComponents.EQUIPPABLE", "addValidBlock(", "FabricPotionBrewingBuilder",
+				"neoforge:separate_transforms");
+		try (var files = Files.walk(root)) {
+			for (Path file : files.filter(f -> f.toString().endsWith(".ftl")).toList()) {
+				String source = Files.readString(file);
+				for (String api : laterApis) assertFalse(source.contains(api), root.relativize(file) + " uses " + api);
+			}
+		}
+		assertTrue(Files.readString(root.resolve("utils/triggers.java.ftl")).contains("wasExploded(Level world, BlockPos pos, Explosion e)"));
+		// Patching CFR-decompiled vanilla text only fails loudly in tests, so the portal logic is an explicit port
+		for (String template : List.of("blockportal", "portalshape", "teleporter")) {
+			String source = Files.readString(root.resolve("templates/dimension/" + template + ".java.ftl"));
+			assertFalse(source.contains("mcc.getMethod") || source.contains("mcc.getClassBody"), template);
+		}
+		// Fabric registers plain objects, not NeoForge DeferredHolders
+		try (var mappings = Files.list(root.resolve("mappings"))) {
+			for (Path mapping : mappings.toList())
+				assertFalse(Files.readString(mapping).contains(".get()"), mapping.toString());
+		}
+		// The imported NeoForge item models use the separate_transforms loader for GUI textures, which Fabric cannot load
+		for (String model : List.of("item", "tool", "rangeditem", "item_cmodel", "item_cmodel_obj", "item_model_blocking"))
+			assertTrue(Files.exists(root.resolve("templates/json/" + model + ".json.ftl")), model);
+		assertTrue(Files.readString(root.resolve("item.definition.yaml")).contains("guiTexture]"));
+		assertTrue(Files.readString(root.resolve("tool.definition.yaml")).contains("field_exclusions: [guiTexture]"));
+		assertTrue(Files.readString(root.resolve("templates/elementinits/itemrenderers.java.ftl")).contains("BuiltinItemRendererRegistry"));
+	}
+
+	/** Each of these once compiled but stopped the generated mod's dedicated server from starting on Minecraft 1.21.1. */
+	@Test void fabric1211TemplatesKeepTheDedicatedServerStarting() throws Exception {
+		Path root = Path.of("plugins/generator-1.21.1/fabric-1.21.1");
+		// Every trigger is created in common init, so client-only Fabric API events must stay behind an environment check
+		for (String trigger : List.of("entity_spawns", "entity_joins_world", "mod_clientload"))
+			assertTrue(Files.readString(root.resolve("triggers/" + trigger + ".java.ftl"))
+					.contains("getEnvironmentType() == EnvType.CLIENT"), trigger);
+		// 1.21.1 checks bookshelves inside a lambda of EnchantmentMenu.slotsChanged, which a slotsChanged injector never matches
+		assertFalse(Files.exists(root.resolve("templates/mixin/enchantmentmenu_mixin.java.ftl")));
+		assertTrue(Files.readString(root.resolve("templates/mixin/enchantingtableblock_mixin.java.ftl")).contains("method = \"isValidBookShelf("));
+		// Fabric API 0.116 rejects stripping between blocks without the axis property, so the block strips with axes itself
+		assertFalse(Files.readString(root.resolve("templates/elementinits/blocks.java.ftl")).contains("StrippableBlockRegistry"));
+		String block = Files.readString(root.resolve("templates/block/block.java.ftl"));
+		assertTrue(block.contains("ItemInteractionResult useItemOn("));
+		// Vanilla 1.21.1 WallBlock has no collision shape for states added by custom properties
+		assertTrue(block.contains("<#if data.blockBase?has_content && data.blockBase == \"Wall\">"));
+	}
+
 	@Test void fabric1211ServerPlayerMixinTargetsTheBooleanDropSignature() throws Exception {
 		Path template = Path.of("plugins/generator-1.21.1/fabric-1.21.1/templates/mixin/serverplayer_mixin.java.ftl");
 		String source = Files.readString(template);
@@ -172,7 +254,6 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 	@Test void itemModelBooleanPredicatesCompareAgainstTheRequestedValue() throws Exception {
 		for (Path template : List.of(
 				Path.of("plugins/generator-1.20.1/fabric-1.20.1/templates/item/overrides_model.java.ftl"),
-				Path.of("plugins/generator-1.21.1/fabric-1.21.1/templates/item/overrides_model.java.ftl"),
 				Path.of("plugins/generator-fabric-26.1.2/fabric-26.1.2/templates/item/overrides_model.java.ftl"),
 				fabric262Template("templates/item/overrides_model.java.ftl"),
 				Path.of("plugins/generator-26.1.x/neoforge-26.1.2/templates/item/overrides_model.java.ftl"),

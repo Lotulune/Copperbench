@@ -7,6 +7,7 @@ import { hasUnsavedDrafts, setUnsavedDraftCount } from '../hooks/unsavedDraftGua
 import { useWorkbench } from '../context/WorkbenchContext';
 import { useWorkbenchMode } from '../context/WorkbenchModeContext';
 import { useFirstCreation } from '../onboarding/FirstCreationContext';
+import { creationIdeas } from '../onboarding/simpleCreationDefaults';
 import { assetRecordsFromProjection, type AssetRecord } from '../types/assets';
 import type { EditorField, FieldChange, ModElementEditorProjection } from '../types/contract';
 import { elementShortLabel } from '../i18n/labels';
@@ -439,7 +440,7 @@ export function SimpleCreationView({ active, children }: { active: boolean; chil
         <div className="creation-heading">{!home && <button type="button" className="creation-back" onClick={() => setActiveView('hub')} aria-label={uiText('返回创作', 'Back to creation')} data-testid="simple-back"><ArrowLeft size={18} /></button>}
           {/* The sidebar already names the work; the heading names what is open in it. */}
           <div><h1>{home ? conversationTitle ?? workspace?.name ?? uiText('开始创作', 'Start creating')
-            : activeView === 'new-workspace' ? uiText('新建作品', 'New creation') : workbenchNavigation().find(item => item.id === activeView)?.label}</h1>
+            : activeView === 'new-workspace' ? uiText('新建作品', 'New creation') : workbenchNavigation(state.workbench?.workspace.kind).find(item => item.id === activeView)?.label}</h1>
             {home && conversationTitle && <span className="creation-version">{providerNames[effectiveProvider]}</span>}</div>
         </div>
         <div className="creation-header-actions">
@@ -462,9 +463,7 @@ export function SimpleCreationView({ active, children }: { active: boolean; chil
           <div className="creation-messages" ref={messagesRef} role="log" aria-label={uiText('对话记录', 'Conversation messages')} aria-live="off"
             onScroll={event => { const list = event.currentTarget; following.current = list.scrollHeight - list.scrollTop - list.clientHeight < 72; }}>
             {!snapshot?.messages.length && <div className="creation-empty-chat"><span className="creation-empty-mark" aria-hidden="true"><Box size={26} strokeWidth={1.6} /></span><h3>{uiText('你想在 Minecraft 里添加什么？', 'What would you add to Minecraft?')}</h3>
-              {workspace ? <div className="creation-ideas">{[
-                uiText('做一块会发光的矿石', 'Create a glowing ore'), uiText('做一把有特殊效果的剑', 'Create a sword with a special effect')
-              ].map(text => <button type="button" key={text} onClick={() => { changeDraft(text); composerRef.current?.focus(); }}>{text}<ArrowUp size={13} aria-hidden="true" /></button>)}</div>
+              {workspace ? <div className="creation-ideas" data-testid="simple-creation-ideas">{creationIdeas(workspace.kind).map(([zh, en]) => uiText(zh, en)).map(text => <button type="button" key={text} onClick={() => { changeDraft(text); composerRef.current?.focus(); }}>{text}<ArrowUp size={13} aria-hidden="true" /></button>)}</div>
                 : <button type="button" className="creation-primary" onClick={() => setActiveView('new-workspace')}>{uiText('创建第一件作品', 'Create your first project')}</button>}
             </div>}
             {snapshot?.messages.map(message => message.role === 'tool' ? <details key={message.id} className="creation-tool-message"><summary>{uiText('操作详情', 'Action details')}<ChevronDown size={13} aria-hidden="true" /></summary><pre>{agentText(message.text, message.textText)}</pre></details>

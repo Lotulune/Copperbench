@@ -141,6 +141,11 @@ public class TestWorkspaceDataProvider {
 			generatableElements.add(getToolExample(me(workspace, type, "11"), "Shears", random, true, false));
 			generatableElements.add(getToolExample(me(workspace, type, "12"), "Fishing rod", random, true, false));
 			generatableElements.add(getToolExample(me(workspace, type, "13"), "Shield", random, true, false));
+			// Melee tools without attribute modifiers use each loader's createAttributes helper, not the modifier list
+			generatableElements.add(getToolExample(me(workspace, type, "14"), "Sword", random, false, true));
+			generatableElements.add(getToolExample(me(workspace, type, "15"), "Axe", random, false, true));
+			generatableElements.add(getToolExample(me(workspace, type, "16"), "Spade", random, false, true));
+			generatableElements.add(getToolExample(me(workspace, type, "17"), "Hoe", random, false, true));
 		} else if (type.equals(ModElementType.BLOCK)) {
 			generatableElements.add(getBlockExample(me(workspace, type, "1"), random, true, true, 0, null));
 			generatableElements.add(getBlockExample(me(workspace, type, "2"), random, true, false, 1, null));

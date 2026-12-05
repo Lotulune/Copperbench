@@ -29,14 +29,49 @@ public interface GradleWorkspaceBackend {
 
 	List<ValidationIssue> validate(WorkspaceState workspace);
 
+	/**
+	 * Checks the content on disk: after generation for builds and exports, as it stands for validation tasks. Issues
+	 * fail the task like {@link #validate}. Backends without content rules accept everything.
+	 */
+	default List<ValidationIssue> validateContent(Path targetRoot, WorkspaceState workspace,
+			java.util.function.Consumer<String> log) throws java.io.IOException {
+		return List.of();
+	}
+
 	GenerationResult generate(Path targetRoot, WorkspaceState workspace) throws Exception;
+
+	/** Whether tasks generate sources first. Adopted Gradle projects keep every file as it is and have no datagen publishing. */
+	default boolean generatesSources() { return true; }
 
 	/** Pinned loader coordinates used to create an independent acceptance-test host. */
 	default JsonObject gameTestEnvironment() { return new JsonObject(); }
 
+	/** Directory that new GameTest starters are written to. */
+	default String gameTestDirectory() { return GameTestSupport.DEFAULT_DIRECTORY; }
+
+	/** Like {@link #gameTestDirectory()} for the project at {@code root}, whose mod may be an included module. */
+	default String gameTestDirectory(Path root) { return gameTestDirectory(); }
+
+	/** Folder the build writes the mod JAR to. */
+	default Path artifactDirectory(Path root) { return root.resolve("build/libs"); }
+
+	/** Gradle path of the project whose archive task builds the mod: {@code :} for the root project. */
+	default String archiveProject(Path root) { return ":"; }
+
+	/** Installs the Gradle Wrapper a new acceptance host builds with; by default the tested workspace's own. */
+	default void installHostWrapper(Path snapshot, Path host) throws java.io.IOException {
+		GameTestSupport.copyWrapper(snapshot, host);
+	}
+
+	/** Whether the frozen build prepared its Loom cache with the same Loom version as the acceptance host. */
+	default boolean hostSharesProjectCache(Path snapshot) throws java.io.IOException { return true; }
+
 	default String gameTestModId(WorkspaceState workspace) {
 		return dev.copperbench.core.workspace.WorkspaceModIdentity.resolve(workspace);
 	}
+
+	/** Like {@link #gradleArguments(Operation)} for the project at {@code root}, whose mod may be an included module. */
+	default List<String> gradleArguments(Operation operation, Path root) { return gradleArguments(operation); }
 
 	/** Gradle arguments for the task operation; resource-pack generators use a nested client task. */
 	default List<String> gradleArguments(Operation operation) {

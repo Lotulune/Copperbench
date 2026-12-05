@@ -36,6 +36,14 @@ final class TaskAuthorizationLauncher {
             switch (arguments[0]) {
                 case "list-authorizations" -> result.add("data", json.toJsonTree(store.list(options.containsKey("--root") ? Path.of(options.get("--root")) : null)));
                 case "revoke-authorization" -> result.add("data", store.revoke(required(options, "--authorization-id"), null));
+                case "allow-unattended-create" -> {
+                    Path root = absolute(required(options, "--root"));
+                    new PrintWriter(new FileOutputStream(FileDescriptor.err), true).println(
+                            "Copperbench will create workspaces under " + root + " without asking. Use this only on a test or CI machine.");
+                    result.add("data", store.allowUnattendedCreate(root, required(options, "--label")));
+                }
+                case "revoke-unattended-create" -> result.add("data", store.revokeUnattendedCreate(absolute(required(options, "--root"))));
+                case "list-unattended-create" -> result.add("data", store.unattendedCreateRoots());
                 case "authorize-task" -> {
                     Path root = Path.of(required(options, "--root"));
                     if (!root.isAbsolute()) throw new IllegalArgumentException("--root must be an absolute directory");
@@ -85,6 +93,12 @@ final class TaskAuthorizationLauncher {
             case "restore" -> "恢复历史版本（restore）";
             default -> capability;
         };
+    }
+
+    private static Path absolute(String value) {
+        Path root = Path.of(value);
+        if (!root.isAbsolute()) throw new IllegalArgumentException("--root must be an absolute directory");
+        return root;
     }
 
     private static String required(Map<String, String> options, String name) {
