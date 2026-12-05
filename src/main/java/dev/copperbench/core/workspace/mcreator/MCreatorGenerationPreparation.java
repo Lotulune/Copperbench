@@ -94,6 +94,10 @@ final class MCreatorGenerationPreparation implements dev.copperbench.core.applic
         }
         Set<String> selected = new LinkedHashSet<>();
         pending.getAsJsonArray("elements").forEach(value -> selected.add(value.getAsString())); selected.addAll(names);
+        // Deleted elements have nothing left to generate; their files stay above as removed-path guards.
+        Set<String> present = new HashSet<>();
+        workspace.getModElements().forEach(element -> present.add(element.getName()));
+        selected.retainAll(present);
         JsonArray elements = new JsonArray(); selected.forEach(elements::add); pending.add("elements", elements);
         workspace.putMetadata(PENDING, WorkspaceFileManager.gson.fromJson(pending, Object.class));
     }
