@@ -118,6 +118,45 @@ class WorkspacePersistenceFoundationTest {
 		assertEquals("{\"tag_elements\":{\"ITEMS:mod:kept\":[\"Items.BREAD\"]},\"dev.copperbench\":{\"revision\":2}}", merged);
 	}
 
+	@Test void removedMapKeysLeaveTheFileWhileUnknownObjectFieldsStay() throws Exception {
+		// Language keys, tab order, metadata and item custom properties are maps: their keys are data, not fields.
+		Path file = temporaryDirectory.resolve("maps.mcreator");
+		Files.writeString(file, """
+				{"settings":{"known":"old","future":17},
+				"language":{"en_us":{"item.mod.kept":"Kept","item.mod.deleted":"Deleted"},"de_de":{"item.mod.deleted":"Weg"}},
+				"rows":[{"name":"first","values":{"a":1,"b":2},"pluginField":"keep"}]}""", StandardCharsets.UTF_8);
+		var model = new MapModel();
+		model.settings.known = "new";
+		model.language.put("en_us", new java.util.LinkedHashMap<>(java.util.Map.of("item.mod.kept", "Kept")));
+		model.rows.add(new MapModel.Row("first", java.util.Map.of("a", 1)));
+		var gson = new com.google.gson.Gson();
+		var shape = new com.google.gson.GsonBuilder().serializeNulls()
+				.registerTypeAdapterFactory(UnknownFieldPreservingJsonMerge.MAP_SHAPE).create();
+
+		String merged = UnknownFieldPreservingJsonMerge.mergeExistingFile(file, gson.toJson(model), shape.toJson(model), gson);
+		JsonObject result = JsonParser.parseString(merged).getAsJsonObject();
+
+		assertEquals(JsonParser.parseString("{\"en_us\":{\"item.mod.kept\":\"Kept\"}}"), result.get("language"));
+		assertEquals(17, result.getAsJsonObject("settings").get("future").getAsInt());
+		JsonObject row = result.getAsJsonArray("rows").get(0).getAsJsonObject();
+		assertEquals(JsonParser.parseString("{\"a\":1}"), row.get("values"));
+		assertEquals("keep", row.get("pluginField").getAsString());
+		assertFalse(merged.contains("dev.copperbench.map"), merged);
+	}
+
+	private static final class MapModel {
+		final Settings settings = new Settings();
+		final java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, String>> language = new java.util.LinkedHashMap<>();
+		final java.util.List<Row> rows = new java.util.ArrayList<>();
+
+		private static final class Settings {
+			String known;
+		}
+
+		private record Row(String name, java.util.Map<String, Integer> values) {
+		}
+	}
+
 	@Test void onlyOneWriterLeaseCanBeHeldForAWorkspace() throws Exception {
 		try (WorkspaceFileLease first = WorkspaceFileLease.tryAcquire(temporaryDirectory).orElseThrow()) {
 			assertFalse(WorkspaceFileLease.tryAcquire(temporaryDirectory).isPresent());
