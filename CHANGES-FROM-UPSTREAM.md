@@ -2,6 +2,10 @@
 
 This distribution is based on MCreator `2026.2.33518` at commit `361429609b772039a3eb9ab81662c25b225f1d0d`. The built-in Fabric generator is based on `26.1.2-2026.2-2.8` at commit `abfe19329126b679a26baafe5cade5a75d455528`.
 
+## 2026-11-14 Preferences dialog layout (unreleased source)
+
+- Laid out the preferences dialog as a fixed navigation column and bordered pages: each page has its heading above a rule, preference rows sit in one framed sheet separated by rules, and the plugin, theme and template lists are framed. The minimum width is 900 px where the screen allows it.
+
 ## 2026-11-29 adopted Gradle projects (0.1.21)
 
 - Open Fabric and NeoForge Gradle projects that Copperbench did not create (ADR-0020, ADR-0021): a folder with `build.gradle` or `build.gradle.kts` opens from the start page's "Open folder", `Workspace.attach`/`open` and `headless --workspace` as a `gradle_project` workspace whose files are all hand-written. Core keeps its metadata, recovery points and task records under `.copperbench/`, builds with the project's own Gradle Wrapper and never rewrites build scripts. Building, running, GameTest acceptance in the pinned host and verified export use the version track the project targets; the mod may be the root project or one literally included module. `copperbench-tests.json` `hostMods` adds listed mods (Maven coordinates resolved through Gradle module metadata, or project JARs) to the acceptance host with their hashes in the verification record. Structured elements, Procedures, registries, generation and version copies are refused with their reason.
