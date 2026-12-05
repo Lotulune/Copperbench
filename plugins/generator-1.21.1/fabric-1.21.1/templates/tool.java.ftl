@@ -168,15 +168,21 @@ public class ${name}Item extends Item implements net.fabricmc.fabric.api.item.v1
 			<#if data.immuneToFire>
 			.fireResistant()
 			</#if>
-			<#if data.repairItems?has_content>
-			.repairable(TagKey.create(Registries.ITEM, ResourceLocation.parse("${modid}:${registryname}_repair_items")))
-			</#if>
 			.attributes(<@itemAttributeModifiers true/>)
-			<#if data.enchantability != 0>
-			.enchantable(${data.enchantability})
-			</#if>
 		);
 	}
+
+	<#if data.repairItems?has_content>
+	@Override public boolean isValidRepairItem(ItemStack itemstack, ItemStack repairitem) {
+		return ${mappedMCItemsToIngredient(data.repairItems)}.test(repairitem);
+	}
+	</#if>
+
+	<#if data.enchantability != 0>
+	@Override public int getEnchantmentValue() {
+		return ${data.enchantability};
+	}
+	</#if>
 
 	@Override public float getDestroySpeed(ItemStack itemstack, BlockState blockstate) {
 		return <#if data.blocksAffected?has_content>${containsAnyOfBlocks(data.blocksAffected "blockstate")} ? ${data.efficiency}f : </#if>1;
@@ -206,14 +212,20 @@ public class ${name}Item extends FishingRodItem implements net.fabricmc.fabric.a
 			<#if data.immuneToFire>
 			.fireResistant()
 			</#if>
-			.repairable(TagKey.create(Registries.ITEM, ResourceLocation.parse("${modid}:${registryname}_repair_items")))
-			<#if data.enchantability != 0>
-			.enchantable(${data.enchantability})
-			</#if>
 			<#if data.attributeModifiers?size gt 0>
 			.attributes(<@itemAttributeModifiers/>)
 			</#if>
 		);
+	}
+
+	<#if data.repairItems?has_content>
+	@Override public boolean isValidRepairItem(ItemStack itemstack, ItemStack repairitem) {
+		return ${mappedMCItemsToIngredient(data.repairItems)}.test(repairitem);
+	}
+	</#if>
+
+	@Override public int getEnchantmentValue() {
+		return ${data.enchantability};
 	}
 
 	<@onBlockDestroyedWith data.onBlockDestroyedWithTool/>
@@ -228,25 +240,25 @@ public class ${name}Item extends FishingRodItem implements net.fabricmc.fabric.a
                 itemStack.hurtAndBreak(dmg, (LivingEntity) entity, LivingEntity.getSlotForHand(hand));
             }
             world.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 1.0f, 0.4f / (world.getRandom().nextFloat() * 0.4f + 0.8f));
-            itemStack.causeUseVibration(entity, GameEvent.ITEM_INTERACT_FINISH);
+            entity.gameEvent(GameEvent.ITEM_INTERACT_FINISH);
         } else {
             world.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.NEUTRAL, 0.5f, 0.4f / (world.getRandom().nextFloat() * 0.4f + 0.8f));
             if (world instanceof ServerLevel) {
                 ServerLevel serverLevel = (ServerLevel) world;
                 int lureSpeed = (int)(EnchantmentHelper.getFishingTimeReduction(serverLevel, itemStack, entity) * 20.0f);
                 int luck = EnchantmentHelper.getFishingLuckBonus(serverLevel, itemStack, entity);
-                Projectile.spawnProjectile(new FishingHook(entity, world, luck, lureSpeed) {
+                world.addFreshEntity(new FishingHook(entity, world, luck, lureSpeed) {
                     @Override protected boolean shouldStopFishing(Player owner) {
-                        if (owner.canInteractWithLevel() && this.distanceToSqr(owner) <= 1024 && (owner.getMainHandItem().is(${JavaModName}Items.${REGISTRYNAME}) || owner.getOffhandItem().is(${JavaModName}Items.${REGISTRYNAME})))
+                        if (!owner.isRemoved() && owner.isAlive() && this.distanceToSqr(owner) <= 1024 && (owner.getMainHandItem().is(${JavaModName}Items.${REGISTRYNAME}) || owner.getOffhandItem().is(${JavaModName}Items.${REGISTRYNAME})))
                             return false;
 
                         this.discard();
                         return true;
                     }
-                }, serverLevel, itemStack);
+                });
             }
             entity.awardStat(Stats.ITEM_USED.get(this));
-            itemStack.causeUseVibration(entity, GameEvent.ITEM_INTERACT_START);
+            entity.gameEvent(GameEvent.ITEM_INTERACT_START);
         }
 
 		<#if hasProcedure(data.onRightClickedInAir)>

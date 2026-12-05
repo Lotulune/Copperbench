@@ -37,6 +37,10 @@
 
 <#assign filteredCustomProperties = data.customProperties?filter(e ->
 	e.property().getName().startsWith("CUSTOM:") || generator.map(e.property().getName(), "blockstateproperties") != "")>
+<#-- Vanilla 1.21.1 WallBlock only builds shapes for its own properties, so extra properties would leave states without a shape -->
+<#if data.blockBase?has_content && data.blockBase == "Wall">
+	<#assign filteredCustomProperties = []>
+</#if>
 
 package ${package}.block;
 
@@ -512,6 +516,24 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 	}
 	</#if>
 
+	<#if data.strippingResult?? && !data.strippingResult.isEmpty()>
+	<#-- Fabric API 0.116 only registers axe stripping between blocks that both have the axis property, so strip here like vanilla AxeItem.useOn -->
+	@Override protected ItemInteractionResult useItemOn(ItemStack itemstack, BlockState blockstate, Level world, BlockPos pos, Player entity, InteractionHand hand, BlockHitResult hit) {
+		boolean shieldUseIntent = hand == InteractionHand.MAIN_HAND && entity.getOffhandItem().is(Items.SHIELD) && !entity.isSecondaryUseActive();
+		if (itemstack.getItem() instanceof AxeItem && !shieldUseIntent) {
+			BlockState stripped = ${mappedBlockToBlock(data.strippingResult)}.withPropertiesOf(blockstate);
+			world.playSound(entity, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 1.0F, 1.0F);
+			if (entity instanceof ServerPlayer serverPlayer)
+				CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(serverPlayer, pos, itemstack);
+			world.setBlock(pos, stripped, 11);
+			world.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, stripped));
+			itemstack.hurtAndBreak(1, entity, LivingEntity.getSlotForHand(hand));
+			return ItemInteractionResult.sidedSuccess(world.isClientSide);
+		}
+		return super.useItemOn(itemstack, blockstate, world, pos, entity, hand, hit);
+	}
+	</#if>
+
 	<#if data.creativePickItem?? && !data.creativePickItem.isEmpty()>
 	@Override public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
 		return ${mappedMCItemToItemStackCode(data.creativePickItem, 1)};
@@ -739,7 +761,8 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 	public static class Item extends <#if data.isDoubleBlock()>DoubleHighBlock<#elseif data.blockBase! == "Sign">Sign<#elseif data.blockBase! == "HangingSign">HangingSign<#else>Block</#if>Item {
 
 		public Item(Item.Properties properties) {
-			super(${JavaModName}Blocks.${REGISTRYNAME}, <#if data.isSign()>${JavaModName}Blocks.${data.getWallRegistryNameUpper()}, </#if>properties);
+			<#-- Minecraft 1.21.1 SignItem takes the properties first, unlike HangingSignItem -->
+			super(<#if data.blockBase! == "Sign">properties, ${JavaModName}Blocks.${REGISTRYNAME}, ${JavaModName}Blocks.${data.getWallRegistryNameUpper()}<#else>${JavaModName}Blocks.${REGISTRYNAME}, <#if data.isSign()>${JavaModName}Blocks.${data.getWallRegistryNameUpper()}, </#if>properties</#if>);
 		}
 
 		<@addSpecialInformation data.specialInformation, "block." + modid + "." + registryname, true/>

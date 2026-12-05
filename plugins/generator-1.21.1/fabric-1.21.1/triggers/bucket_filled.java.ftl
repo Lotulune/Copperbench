@@ -16,6 +16,6 @@ public ${name}Procedure() {
 				execute(${dependenciesCode});
 		boolean result = eventResult;
 		eventResult = true;
-		return result ? InteractionResult.PASS : InteractionResult.FAIL;
+		return result ? InteractionResultHolder.pass(player.getItemInHand(hand)) : InteractionResultHolder.fail(player.getItemInHand(hand));
 	});
 }

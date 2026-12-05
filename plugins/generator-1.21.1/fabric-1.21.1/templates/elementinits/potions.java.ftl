@@ -43,7 +43,7 @@ public class ${JavaModName}Potions {
 	}
 
 	private static Holder<Potion> register(String registryname, Potion element) {
-		return Holder.direct(Registry.register(BuiltInRegistries.POTION, ResourceLocation.fromNamespaceAndPath(${JavaModName}.MODID, registryname), element));
+		return Registry.registerForHolder(BuiltInRegistries.POTION, ResourceLocation.fromNamespaceAndPath(${JavaModName}.MODID, registryname), element);
 	}
 }
 <#-- @formatter:on -->
