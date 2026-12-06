@@ -19,12 +19,12 @@
 <#-- @formatter:off -->
 package ${package}.mixin;
 
+<#-- Explicit port of the Minecraft 26.1.2 EnchantmentMenu.slotsChanged cost roll: copying CFR-decompiled lines by number breaks whenever the decompiler output shifts -->
 @Mixin(EnchantmentMenu.class)
 public abstract class EnchantmentMenuMixin {
 
 	@Unique
 	private static final HashMap<Block, Integer> VALUES = new HashMap<>() {{
-		put(Blocks.BOOKSHELF, 1);
 		<#list w.getGElementsOfType('block')?filter(e -> e.enchantPowerBonus gt 0) as block>
 		put(${JavaModName}Blocks.${block.getModElement().getRegistryNameUpper()}, ${block.enchantPowerBonus?round});
 		</#list>
@@ -35,31 +35,57 @@ public abstract class EnchantmentMenuMixin {
 	@Final @Shadow private RandomSource random;
 	@Final @Shadow private DataSlot enchantmentSeed;
 
+	@Shadow private List<EnchantmentInstance> getEnchantmentList(RegistryAccess registryAccess, ItemStack itemStack, int slot, int enchantmentCost) {
+		throw new AssertionError();
+	}
+
 	@Unique private final EnchantmentMenu self = (EnchantmentMenu) (Object) this;
 
 	@Inject(method = "slotsChanged(Lnet/minecraft/world/Container;)V", at = @At(value = "TAIL"))
 	public void slotsChangedInject(Container container, CallbackInfo ci) {
-		${mcc.getCodeFor("net.minecraft.world.inventory.EnchantmentMenu", 115, 127)
-				.replace("this.costs", "self.costs")
-				.replace("this.enchantClue", "self.enchantClue")
-				.replace("this.levelClue", "self.levelClue")
-				.replace("IdMap<Holder<Holder<Enchantment>>> holders", "IdMap<Holder<Enchantment>> holders")
-				.replace("this.", "")}
-
-		for (BlockPos blockPos2 : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
-			Block block = level.getBlockState(pos.offset(blockPos2)).getBlock();
-			if (EnchantingTableBlock.isValidBookShelf(level, pos, blockPos2))
-				bookcases++;
-			else if (VALUES.containsKey(block))
-				bookcases += VALUES.get(block);
-		}
-
-		${mcc.getCodeFor("net.minecraft.world.inventory.EnchantmentMenu", 132, 150).replace("this.getEnchantmentList", "self.getEnchantmentList")
-				.replace("this.costs", "self.costs")
-				.replace("this.enchantClue", "self.enchantClue")
-				.replace("this.levelClue", "self.levelClue")
-				.replace("this.broadcastChanges()", "self.broadcastChanges()")
-				.replace("this.", "")}
+		if (container != this.enchantSlots)
+			return;
+		ItemStack itemStack = container.getItem(0);
+		if (itemStack.isEmpty() || !itemStack.isEnchantable())
+			return;
+		this.access.execute((level, pos) -> {
+			int bookcases = 0;
+			boolean customBookcases = false;
+			for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
+				if (EnchantingTableBlock.isValidBookShelf(level, pos, offset)) {
+					bookcases++;
+					continue;
+				}
+				Integer bonus = VALUES.get(level.getBlockState(pos.offset(offset)).getBlock());
+				if (bonus != null && level.getBlockState(pos.offset(offset.getX() / 2, offset.getY(), offset.getZ() / 2)).is(BlockTags.ENCHANTMENT_POWER_TRANSMITTER)) {
+					bookcases += bonus;
+					customBookcases = true;
+				}
+			}
+			<#-- Without custom bookcases vanilla has already rolled the same costs -->
+			if (!customBookcases)
+				return;
+			IdMap<Holder<Enchantment>> holders = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
+			this.random.setSeed(this.enchantmentSeed.get());
+			for (int i = 0; i < 3; ++i) {
+				self.costs[i] = EnchantmentHelper.getEnchantmentCost(this.random, i, bookcases, itemStack);
+				self.enchantClue[i] = -1;
+				self.levelClue[i] = -1;
+				if (self.costs[i] < i + 1)
+					self.costs[i] = 0;
+			}
+			for (int i = 0; i < 3; ++i) {
+				if (self.costs[i] <= 0)
+					continue;
+				List<EnchantmentInstance> list = this.getEnchantmentList(level.registryAccess(), itemStack, i, self.costs[i]);
+				if (list.isEmpty())
+					continue;
+				EnchantmentInstance enchantment = list.get(this.random.nextInt(list.size()));
+				self.enchantClue[i] = holders.getId(enchantment.enchantment());
+				self.levelClue[i] = enchantment.level();
+			}
+			self.broadcastChanges();
+		});
 	}
 
 }

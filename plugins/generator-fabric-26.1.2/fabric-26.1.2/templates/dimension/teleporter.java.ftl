@@ -23,6 +23,7 @@
 
 package ${package}.world.teleporter;
 
+<#-- Explicit port of the Minecraft 26.1.2 PortalForcer: Fabric decompiles vanilla with CFR, so patching its source text is not reliable -->
 public class ${name}Teleporter {
 
 	public static Holder<PoiType> poi = null;
@@ -38,16 +39,119 @@ public class ${name}Teleporter {
 		this.level = level;
 	}
 
-	${mcc.getMethod("net.minecraft.world.level.portal.PortalForcer", "findClosestPortalPosition", "BlockPos", "boolean", "WorldBorder")
-		 .replace("PoiTypes.NETHER_PORTAL", "poi.unwrapKey().get()")
-		 .replace("Comparator.comparingDouble", "Comparator.<BlockPos>comparingDouble")}
+	public Optional<BlockPos> findClosestPortalPosition(BlockPos pos, boolean insideDimension, WorldBorder worldBorder) {
+		PoiManager poiManager = this.level.getPoiManager();
+		int searchRadius = insideDimension ? 16 : 128;
+		poiManager.ensureLoadedAndValid(this.level, pos, searchRadius);
+		ResourceKey<PoiType> poiKey = poi.unwrapKey().get();
+		return poiManager.getInSquare(type -> type.is(poiKey), pos, searchRadius, PoiManager.Occupancy.ANY)
+				.map(PoiRecord::getPos)
+				.filter(worldBorder::isWithinBounds)
+				.filter(candidate -> this.level.getBlockState(candidate).hasProperty(BlockStateProperties.HORIZONTAL_AXIS))
+				.min(Comparator.<BlockPos>comparingDouble(candidate -> candidate.distSqr(pos)).thenComparingInt(Vec3i::getY));
+	}
 
-	${mcc.getMethod("net.minecraft.world.level.portal.PortalForcer", "createPortal", "BlockPos", "Direction.Axis")
-		 .replace("Blocks.OBSIDIAN", mappedBlockToBlock(data.portalFrame)?string)
-		 .replace(",portalBlockState,18);", ", portalBlockState, 18);\nthis.level.getPoiManager().add(mutable, poi);")
-		 .replace("Blocks.NETHER_PORTAL", JavaModName + "Blocks." + REGISTRYNAME + "_PORTAL")}
+	public Optional<BlockUtil.FoundRectangle> createPortal(BlockPos pos, Direction.Axis axis) {
+		Direction direction = Direction.get(Direction.AxisDirection.POSITIVE, axis);
+		double bestDistance = -1;
+		BlockPos bestPos = null;
+		double fallbackDistance = -1;
+		BlockPos fallbackPos = null;
+		WorldBorder worldBorder = this.level.getWorldBorder();
+		int maxY = Math.min(this.level.getMaxY(), this.level.getMinY() + this.level.getLogicalHeight() - 1);
+		BlockPos.MutableBlockPos cursor = pos.mutable();
 
-	${mcc.getMethod("net.minecraft.world.level.portal.PortalForcer", "canHostFrame", "BlockPos", "BlockPos.MutableBlockPos", "Direction", "int")}
+		for (BlockPos.MutableBlockPos column : BlockPos.spiralAround(pos, 16, Direction.EAST, Direction.SOUTH)) {
+			int top = Math.min(maxY, this.level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()));
+			if (!worldBorder.isWithinBounds(column) || !worldBorder.isWithinBounds(column.move(direction, 1)))
+				continue;
+			column.move(direction.getOpposite(), 1);
+			for (int y = top; y >= this.level.getMinY(); --y) {
+				column.setY(y);
+				if (!this.canPortalReplaceBlock(column))
+					continue;
+				int airTop = y;
+				while (y > this.level.getMinY() && this.canPortalReplaceBlock(column.move(Direction.DOWN)))
+					--y;
+				int airHeight = airTop - y;
+				if (y + 4 > maxY || (airHeight > 0 && airHeight < 3))
+					continue;
+				column.setY(y);
+				if (!this.canHostFrame(column, cursor, direction, 0))
+					continue;
+				double distance = pos.distSqr(column);
+				if (this.canHostFrame(column, cursor, direction, -1) && this.canHostFrame(column, cursor, direction, 1)
+						&& (bestDistance == -1 || bestDistance > distance)) {
+					bestDistance = distance;
+					bestPos = column.immutable();
+				}
+				if (bestDistance == -1 && (fallbackDistance == -1 || fallbackDistance > distance)) {
+					fallbackDistance = distance;
+					fallbackPos = column.immutable();
+				}
+			}
+		}
+
+		if (bestDistance == -1 && fallbackDistance != -1) {
+			bestPos = fallbackPos;
+			bestDistance = fallbackDistance;
+		}
+
+		if (bestDistance == -1) {
+			int highestY = maxY - 9;
+			int lowestY = Math.max(this.level.getMinY() + 1, 70);
+			if (highestY < lowestY)
+				return Optional.empty();
+			bestPos = new BlockPos(pos.getX() - direction.getStepX(), Mth.clamp(pos.getY(), lowestY, highestY), pos.getZ() - direction.getStepZ()).immutable();
+			bestPos = worldBorder.clampToBounds(bestPos);
+			Direction sideways = direction.getClockWise();
+			for (int side = -1; side < 2; ++side) {
+				for (int depth = 0; depth < 2; ++depth) {
+					for (int height = -1; height < 3; ++height) {
+						BlockState platformState = height < 0 ? ${mappedBlockToBlock(data.portalFrame)}.defaultBlockState() : Blocks.AIR.defaultBlockState();
+						cursor.setWithOffset(bestPos, depth * direction.getStepX() + side * sideways.getStepX(), height,
+								depth * direction.getStepZ() + side * sideways.getStepZ());
+						this.level.setBlockAndUpdate(cursor, platformState);
+					}
+				}
+			}
+		}
+
+		for (int width = -1; width < 3; ++width) {
+			for (int height = -1; height < 4; ++height) {
+				if (width == -1 || width == 2 || height == -1 || height == 3) {
+					cursor.setWithOffset(bestPos, width * direction.getStepX(), height, width * direction.getStepZ());
+					this.level.setBlock(cursor, ${mappedBlockToBlock(data.portalFrame)}.defaultBlockState(), 3);
+				}
+			}
+		}
+
+		BlockState portalState = ${JavaModName}Blocks.${REGISTRYNAME}_PORTAL.defaultBlockState().setValue(NetherPortalBlock.AXIS, axis);
+		for (int width = 0; width < 2; ++width) {
+			for (int height = 0; height < 3; ++height) {
+				cursor.setWithOffset(bestPos, width * direction.getStepX(), height, width * direction.getStepZ());
+				this.level.setBlock(cursor, portalState, 18);
+				this.level.getPoiManager().add(cursor, poi);
+			}
+		}
+
+		return Optional.of(new BlockUtil.FoundRectangle(bestPos.immutable(), 2, 3));
+	}
+
+	private boolean canHostFrame(BlockPos origin, BlockPos.MutableBlockPos cursor, Direction direction, int offset) {
+		Direction sideways = direction.getClockWise();
+		for (int width = -1; width < 3; ++width) {
+			for (int height = -1; height < 4; ++height) {
+				cursor.setWithOffset(origin, direction.getStepX() * width + sideways.getStepX() * offset, height,
+						direction.getStepZ() * width + sideways.getStepZ() * offset);
+				if (height < 0 && !this.level.getBlockState(cursor).isSolid())
+					return false;
+				if (height >= 0 && !this.canPortalReplaceBlock(cursor))
+					return false;
+			}
+		}
+		return true;
+	}
 
 	private boolean canPortalReplaceBlock(BlockPos.MutableBlockPos pos) {
 		BlockState blockstate = this.level.getBlockState(pos);
