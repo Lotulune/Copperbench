@@ -1,5 +1,4 @@
 <#include "procedures.java.ftl">
-<#include "procedures.java.ftl">
 public ${name}Procedure() {
 	LivingEntityEvents.START_USE_ITEM.register((entity, itemstack) -> {
 		<#assign dependenciesCode>
@@ -8,7 +7,7 @@ public ${name}Procedure() {
 			"y": "entity.getY()",
 			"z": "entity.getZ()",
 			"itemstack": "itemstack",
-			"duration": "itemstack.getUseDuration((LivingEntity) entity)",
+			"duration": "itemstack.getUseDuration()",
 			"world": "entity.level()",
 			"entity": "entity"
 			}/>

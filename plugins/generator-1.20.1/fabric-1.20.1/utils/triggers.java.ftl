@@ -27,9 +27,13 @@ public boolean makesPiglinsNeutral(ItemStack itemstack, LivingEntity entity) {
 	</#if>
 	<#local blockFlag = (blockArg?is_boolean && blockArg) || (blockArg?is_string && blockArg == "true")>
 	<#if procedure?has_content || hasProcedure(procedure)>
-		@Override public void appendHoverText(ItemStack itemstack, <#if blockFlag>BlockGetter<#else>Level</#if> world, List<Component> list, TooltipFlag flag) {
-		super.appendHoverText(itemstack, world, list, flag);
+		@Override public void appendHoverText(ItemStack itemstack, <#if blockFlag>BlockGetter blockGetter<#else>Level world</#if>, List<Component> list, TooltipFlag flag) {
+		super.appendHoverText(itemstack, <#if blockFlag>blockGetter<#else>world</#if>, list, flag);
 		<#if hasProcedure(procedure)>
+			<#if blockFlag>
+			<#-- Minecraft 1.20.1 passes blocks a BlockGetter; procedures need a LevelAccessor, which the client level is -->
+			LevelAccessor world = blockGetter instanceof LevelAccessor levelAccessor ? levelAccessor : null;
+			</#if>
 			Entity entity = itemstack.getEntityRepresentation();
 			double x = entity != null ? entity.getX() : 0.0;
 			double y = entity != null ? entity.getY() : 0.0;
@@ -144,7 +148,7 @@ public boolean makesPiglinsNeutral(ItemStack itemstack, LivingEntity entity) {
 
 <#macro onDroppedByPlayer procedure="">
 <#if hasProcedure(procedure)>
-@Override public boolean onDroppedByPlayer(ItemStack itemstack, Player entity) {
+public void onDroppedByPlayer(ItemStack itemstack, Player entity) {
 	<@procedureCode procedure, {
 		"x": "entity.getX()",
 		"y": "entity.getY()",
@@ -153,7 +157,21 @@ public boolean makesPiglinsNeutral(ItemStack itemstack, LivingEntity entity) {
 		"entity": "entity",
 		"itemstack": "itemstack"
 	}/>
-	return true;
+}
+</#if>
+</#macro>
+
+<#macro onEntitySwing procedure="">
+<#if hasProcedure(procedure)>
+public void onEntitySwing(ItemStack itemstack, LivingEntity entity, InteractionHand hand) {
+	<@procedureCode procedure, {
+		"x": "entity.getX()",
+		"y": "entity.getY()",
+		"z": "entity.getZ()",
+		"world": "entity.level()",
+		"entity": "entity",
+		"itemstack": "itemstack"
+	}/>
 }
 </#if>
 </#macro>
@@ -462,7 +480,7 @@ public boolean makesPiglinsNeutral(ItemStack itemstack, LivingEntity entity) {
 </#macro>
 
 <#macro bonemealEvents isBonemealTargetCondition="" bonemealSuccessCondition="" onBonemealSuccess="">
-@Override public boolean isValidBonemealTarget(BlockGetter worldIn, BlockPos pos, BlockState blockstate, boolean clientSide) {
+@Override public boolean isValidBonemealTarget(LevelReader worldIn, BlockPos pos, BlockState blockstate, boolean clientSide) {
 	<#if hasProcedure(isBonemealTargetCondition)>
 	if (worldIn instanceof LevelAccessor world) {
 		int x = pos.getX();
@@ -476,7 +494,7 @@ public boolean makesPiglinsNeutral(ItemStack itemstack, LivingEntity entity) {
 	</#if>
 }
 
-@Override public boolean isBonemealSuccess(Level world, Random random, BlockPos pos, BlockState blockstate) {
+@Override public boolean isBonemealSuccess(Level world, RandomSource random, BlockPos pos, BlockState blockstate) {
 	<#if hasProcedure(bonemealSuccessCondition)>
 		int x = pos.getX();
 		int y = pos.getY();
@@ -487,7 +505,7 @@ public boolean makesPiglinsNeutral(ItemStack itemstack, LivingEntity entity) {
 	</#if>
 }
 
-@Override public void performBonemeal(ServerLevel world, Random random, BlockPos pos, BlockState blockstate) {
+@Override public void performBonemeal(ServerLevel world, RandomSource random, BlockPos pos, BlockState blockstate) {
 	<#if hasProcedure(onBonemealSuccess)>
 	<@procedureCode onBonemealSuccess, {
 	"x": "pos.getX()",

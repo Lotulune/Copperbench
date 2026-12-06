@@ -1,3 +1,3 @@
 /*@int*/<#if generator.map(field$gamerulesnumber, "gamerules") != "null">
-(world instanceof ServerLevel _serverLevelGR${cbi} ? _serverLevelGR${cbi}.getGameRules().get(${generator.map(field$gamerulesnumber, "gamerules")}) : 0)
+(world.getLevelData().getGameRules().getInt(${generator.map(field$gamerulesnumber, "gamerules")}))
 <#else>0</#if>

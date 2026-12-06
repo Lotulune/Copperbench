@@ -18,8 +18,8 @@
     <#if mappedBlock.getUnmappedValue().startsWith("CUSTOM:")>
         <#assign customelement = generator.getRegistryNameFromFullName(mappedBlock.getUnmappedValue())!""/>
         <#if customelement?has_content>
-            <#assign extension = mappedBlock?keep_after_last(".")?replace("body", "chestplate")?replace("legs", "leggings")>
-            <#return "${modid}:" + ((extension?has_content)?then(customelement + "_" + extension, customelement))>
+            <#-- wall variants of signs are registered as xxx_wall_sign / wall_xxx, not xxx_wall -->
+            <#return "${modid}:" + handleExtension(mappedBlock, customelement)>
         <#else>
             <#return "minecraft:air">
         </#if>

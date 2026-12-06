@@ -5,7 +5,14 @@ import ${package}.${JavaModName};
 
 import net.minecraft.nbt.Tag;
 
+<#-- Minecraft 1.20.1 and Fabric API 0.92: SavedData saves to a CompoundTag, packets are FabricPackets with a
+     PacketType, and the player attachment is registered through the data attachment builder -->
 public class ${JavaModName}Variables {
+	<#if w.hasVariablesOfScope("PLAYER_LIFETIME") || w.hasVariablesOfScope("PLAYER_PERSISTENT")>
+	public static final AttachmentType<PlayerVariables> PLAYER_VARIABLES = AttachmentRegistry.<PlayerVariables>builder()
+			.persistent(PlayerVariables.CODEC).initializer(PlayerVariables::new)
+			.buildAndRegister(new ResourceLocation(${JavaModName}.MODID, "player_variables"));
+	</#if>
 
 	<#if w.hasVariablesOfScope("GLOBAL_SESSION")>
 		<#list variables as var>
@@ -15,34 +22,77 @@ public class ${JavaModName}Variables {
 		</#list>
 	</#if>
 
-	<#if w.hasVariablesOfScope("GLOBAL_WORLD") || w.hasVariablesOfScope("GLOBAL_MAP")>
+	public static void variablesLoad() {
+		<#if w.hasVariablesOfScope("PLAYER_LIFETIME") || w.hasVariablesOfScope("PLAYER_PERSISTENT")>
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				ServerPlayNetworking.send(handler.player, new PlayerVariablesSyncMessage(handler.player.getAttachedOrCreate(PLAYER_VARIABLES))));
+
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
+				ServerPlayNetworking.send(newPlayer, new PlayerVariablesSyncMessage(newPlayer.getAttachedOrCreate(PLAYER_VARIABLES))));
+
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
+				ServerPlayNetworking.send(player, new PlayerVariablesSyncMessage(player.getAttachedOrCreate(PLAYER_VARIABLES))));
+
+		ServerTickEvents.END_SERVER_TICK.register((server) -> {
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				PlayerVariables vars = player.getAttached(PLAYER_VARIABLES);
+				if (vars != null && vars._syncDirty) {
+					ServerPlayNetworking.send(player, new PlayerVariablesSyncMessage(vars));
+					vars._syncDirty = false;
+				}
+			}
+		});
+
+		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+			PlayerVariables original = oldPlayer.getAttachedOrCreate(PLAYER_VARIABLES);
+			PlayerVariables clone = new PlayerVariables();
+			<#list variables as var>
+				<#if var.getScope().name() == "PLAYER_PERSISTENT">
+				clone.${var.getName()} = original.${var.getName()};
+				</#if>
+			</#list>
+			if (alive) {
+				<#list variables as var>
+					<#if var.getScope().name() == "PLAYER_LIFETIME">
+					clone.${var.getName()} = original.${var.getName()};
+					</#if>
+				</#list>
+			}
+			newPlayer.setAttached(PLAYER_VARIABLES, clone);
+		});
+		</#if>
 
 		<#if w.hasVariablesOfScope("GLOBAL_WORLD") || w.hasVariablesOfScope("GLOBAL_MAP")>
-		public static void SyncJoin() {
-			ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
-				if (entity instanceof Player) {
-					if (!world.isClientSide()) {
-						SavedData mapdata = MapVariables.get(world);
-						SavedData worlddata = WorldVariables.get(world);
-					}
-				}
-			});
-		}
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			ServerPlayNetworking.send(handler.player, new SavedDataSyncMessage(0, MapVariables.get(handler.player.level())));
+			ServerPlayNetworking.send(handler.player, new SavedDataSyncMessage(1, WorldVariables.get(handler.player.level())));
+		});
 
-		public static void SyncChangeWorld() {
-			ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
-				if (!destination.isClientSide()) {
-					SavedData worlddata = WorldVariables.get(destination);
-				}
-			});
-		}
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
+				ServerPlayNetworking.send(player, new SavedDataSyncMessage(1, WorldVariables.get(destination))));
+
+		ServerTickEvents.END_WORLD_TICK.register((level) -> {
+			WorldVariables worldVariables = WorldVariables.get(level);
+			if (worldVariables._syncDirty) {
+				level.players().forEach(player -> ServerPlayNetworking.send(player, new SavedDataSyncMessage(1, worldVariables)));
+				worldVariables._syncDirty = false;
+			}
+
+			MapVariables mapVariables = MapVariables.get(level);
+			if (mapVariables._syncDirty) {
+				level.getServer().getPlayerList().getPlayers().forEach(player -> ServerPlayNetworking.send(player, new SavedDataSyncMessage(0, mapVariables)));
+				mapVariables._syncDirty = false;
+			}
+		});
 		</#if>
-	</#if>
+	}
 
 	<#if w.hasVariablesOfScope("GLOBAL_WORLD") || w.hasVariablesOfScope("GLOBAL_MAP")>
 	public static class WorldVariables extends SavedData {
 
 		public static final String DATA_NAME = "${modid}_worldvars";
+
+		boolean _syncDirty = false;
 
 		<#list variables as var>
 			<#if var.getScope().name() == "GLOBAL_WORLD">
@@ -73,25 +123,27 @@ public class ${JavaModName}Variables {
 			return nbt;
 		}
 
-		public void syncData(LevelAccessor world) {
+		public void markSyncDirty() {
 			this.setDirty();
+			this._syncDirty = true;
 		}
 
 		static WorldVariables clientSide = new WorldVariables();
 
 		public static WorldVariables get(LevelAccessor world) {
 			if (world instanceof ServerLevel level) {
-				return level.getDataStorage().computeIfAbsent(e -> WorldVariables.load(e), WorldVariables::new, DATA_NAME);
+				return level.getDataStorage().computeIfAbsent(WorldVariables::load, WorldVariables::new, DATA_NAME);
 			} else {
 				return clientSide;
 			}
 		}
-
 	}
 
 	public static class MapVariables extends SavedData {
 
 		public static final String DATA_NAME = "${modid}_mapvars";
+
+		boolean _syncDirty = false;
 
 		<#list variables as var>
 			<#if var.getScope().name() == "GLOBAL_MAP">
@@ -122,46 +174,119 @@ public class ${JavaModName}Variables {
 			return nbt;
 		}
 
-		public void syncData(LevelAccessor world) {
+		public void markSyncDirty() {
 			this.setDirty();
+			this._syncDirty = true;
 		}
 
 		static MapVariables clientSide = new MapVariables();
 
 		public static MapVariables get(LevelAccessor world) {
-			if (world instanceof ServerLevelAccessor serverLevelAcc) {
-				return serverLevelAcc.level().getServer().getLevel(Level.OVERWORLD).getDataStorage()
-						.computeIfAbsent(e -> MapVariables.load(e), MapVariables::new, DATA_NAME);
+			if (world instanceof ServerLevelAccessor serverLevelAccessor) {
+				return serverLevelAccessor.getLevel().getServer().getLevel(Level.OVERWORLD).getDataStorage()
+						.computeIfAbsent(MapVariables::load, MapVariables::new, DATA_NAME);
 			} else {
 				return clientSide;
 			}
 		}
-
 	}
 
-	public static class SavedDataSyncMessage {
+	public record SavedDataSyncMessage(int dataType, CompoundTag data) implements FabricPacket {
 
-		public int type;
-		public SavedData data;
+		public static final PacketType<SavedDataSyncMessage> TYPE = PacketType.create(new ResourceLocation(${JavaModName}.MODID, "saved_data_sync"), SavedDataSyncMessage::read);
 
-		public SavedDataSyncMessage(FriendlyByteBuf buffer) {
-			this.type = buffer.readInt();
-			this.data = this.type == 0 ? new MapVariables() : new WorldVariables();
-
-			if(this.data instanceof MapVariables _mapvars)
-				_mapvars.read(buffer.readNbt());
-			else if(this.data instanceof WorldVariables _worldvars)
-				_worldvars.read(buffer.readNbt());
+		public SavedDataSyncMessage(int dataType, SavedData data) {
+			this(dataType, data.save(new CompoundTag()));
 		}
 
-		public SavedDataSyncMessage(int type, SavedData data) {
-			this.type = type;
-			this.data = data;
+		private static SavedDataSyncMessage read(FriendlyByteBuf buffer) {
+			int dataType = buffer.readInt();
+			CompoundTag data = buffer.readNbt();
+			return new SavedDataSyncMessage(dataType, data == null ? new CompoundTag() : data);
 		}
 
-		public static void buffer(SavedDataSyncMessage message, FriendlyByteBuf buffer) {
-			buffer.writeInt(message.type);
-			buffer.writeNbt(message.data.save(new CompoundTag()));
+		@Override public void write(FriendlyByteBuf buffer) {
+			buffer.writeInt(dataType);
+			buffer.writeNbt(data);
+		}
+
+		@Override public PacketType<?> getType() {
+			return TYPE;
+		}
+
+		<#-- Fabric runs typed client receivers on the client thread -->
+		@Environment(EnvType.CLIENT) public static void handleData(SavedDataSyncMessage message, LocalPlayer player, PacketSender responseSender) {
+			if (message.dataType == 0)
+				MapVariables.clientSide.read(message.data);
+			else
+				WorldVariables.clientSide.read(message.data);
+		}
+	}
+	</#if>
+
+	<#if w.hasVariablesOfScope("PLAYER_LIFETIME") || w.hasVariablesOfScope("PLAYER_PERSISTENT")>
+	<#assign playerVars = []>
+	<#list variables as var>
+		<#if var.getScope().name() == "PLAYER_LIFETIME" || var.getScope().name() == "PLAYER_PERSISTENT">
+			<#assign playerVars = playerVars + [var]>
+		</#if>
+	</#list>
+	public static class PlayerVariables {
+		public static final Codec<PlayerVariables> CODEC = RecordCodecBuilder.create(builder -> builder.group(
+		<#list playerVars as var>
+			<#if var.getScope().name() == "PLAYER_LIFETIME">
+				<@var.getType().getScopeDefinition(generator.getWorkspace(), "PLAYER_LIFETIME")['codec']?interpret/>
+			<#elseif var.getScope().name() == "PLAYER_PERSISTENT">
+				<@var.getType().getScopeDefinition(generator.getWorkspace(), "PLAYER_PERSISTENT")['codec']?interpret/>
+			</#if><#sep>,
+		</#list>
+		).apply(builder, PlayerVariables::new));
+
+		boolean _syncDirty = false;
+
+		<#list variables as var>
+			<#if var.getScope().name() == "PLAYER_LIFETIME">
+				<@var.getType().getScopeDefinition(generator.getWorkspace(), "PLAYER_LIFETIME")['init']?interpret/>
+			<#elseif var.getScope().name() == "PLAYER_PERSISTENT">
+				<@var.getType().getScopeDefinition(generator.getWorkspace(), "PLAYER_PERSISTENT")['init']?interpret/>
+			</#if>
+		</#list>
+
+		public PlayerVariables() {
+		}
+
+		public PlayerVariables(<#list playerVars as var>${var.getType().getJavaType(generator.getWorkspace())} ${var.getName()}<#sep>, </#list>) {
+			<#list playerVars as var>
+			this.${var.getName()} = ${var.getName()};
+			</#list>
+		}
+
+		public void markSyncDirty() {
+			_syncDirty = true;
+		}
+	}
+
+	public record PlayerVariablesSyncMessage(PlayerVariables data) implements FabricPacket {
+
+		public static final PacketType<PlayerVariablesSyncMessage> TYPE = PacketType.create(new ResourceLocation(${JavaModName}.MODID, "player_variables_sync"), PlayerVariablesSyncMessage::read);
+
+		private static PlayerVariablesSyncMessage read(FriendlyByteBuf buffer) {
+			CompoundTag tag = buffer.readNbt();
+			PlayerVariables data = tag == null ? new PlayerVariables() : PlayerVariables.CODEC.parse(NbtOps.INSTANCE, tag).result().orElseGet(PlayerVariables::new);
+			return new PlayerVariablesSyncMessage(data);
+		}
+
+		@Override public void write(FriendlyByteBuf buffer) {
+			buffer.writeNbt((CompoundTag) PlayerVariables.CODEC.encodeStart(NbtOps.INSTANCE, data).result().orElseGet(CompoundTag::new));
+		}
+
+		@Override public PacketType<?> getType() {
+			return TYPE;
+		}
+
+		<#-- Fabric runs typed client receivers on the client thread -->
+		@Environment(EnvType.CLIENT) public static void handleData(PlayerVariablesSyncMessage message, LocalPlayer player, PacketSender responseSender) {
+			player.setAttached(PLAYER_VARIABLES, message.data);
 		}
 	}
 	</#if>

@@ -25,8 +25,7 @@
 package ${package}.init;
 
 <#assign hasBlocks = false>
-<#assign hasItemsWithProperties = w.getGElementsOfType("item")?filter(e -> e.customProperties?has_content)?size != 0
-	|| w.getGElementsOfType("tool")?filter(e -> e.toolType == "Shield")?size != 0>
+<#assign hasShields = w.getGElementsOfType("tool")?filter(e -> e.toolType == "Shield")?size != 0>
 
 public class ${JavaModName}Items {
 
@@ -46,7 +45,11 @@ public class ${JavaModName}Items {
 			</#if>
 		<#elseif item.getModElement().getTypeString() == "livingentity">
 			public static Item ${item.getModElement().getRegistryNameUpper()}_SPAWN_EGG;
-		<#elseif item.getModElement().getTypeString() != "dimension">
+		<#elseif item.getModElement().getTypeString() == "fluid">
+			<#if item.generateBucket>public static Item ${item.getModElement().getRegistryNameUpper()}_BUCKET;</#if>
+		<#elseif item.getModElement().getTypeString() == "dimension">
+			<#if item.hasIgniter()>public static Item ${item.getModElement().getRegistryNameUpper()};</#if>
+		<#else>
 			public static Item ${item.getModElement().getRegistryNameUpper()};
 		</#if>
 	</#list>
@@ -72,50 +75,48 @@ public class ${JavaModName}Items {
 				<#if !item.creativeTabs?has_content>
 					ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(content -> content.accept(${item.getModElement().getRegistryNameUpper()}_SPAWN_EGG));
 				</#if>
+			<#elseif item.getModElement().getTypeString() == "block" && item.blockBase! == "Sign">
+				${item.getModElement().getRegistryNameUpper()} = register("${item.getModElement().getRegistryName()}", new SignItem(<@blockItemProperties item/>,
+						${JavaModName}Blocks.${item.getModElement().getRegistryNameUpper()}, ${JavaModName}Blocks.${item.getWallRegistryNameUpper()}));
+			<#elseif item.getModElement().getTypeString() == "block" && item.blockBase! == "HangingSign">
+				${item.getModElement().getRegistryNameUpper()} = register("${item.getModElement().getRegistryName()}", new HangingSignItem(${JavaModName}Blocks.${item.getModElement().getRegistryNameUpper()},
+						${JavaModName}Blocks.${item.getWallRegistryNameUpper()}, <@blockItemProperties item/>));
 			<#elseif item.getModElement().getTypeString() == "block" || item.getModElement().getTypeString() == "plant">
 				${item.getModElement().getRegistryNameUpper()} = register("${item.getModElement().getRegistryName()}", new BlockItem(${JavaModName}Blocks.${item.getModElement().getRegistryNameUpper()}, <@blockItemProperties item/>));
-			<#else>
-				<#if item.getModElement().getTypeString() != "dimension">
+			<#elseif item.getModElement().getTypeString() == "fluid">
+				<#if item.generateBucket>
+					${item.getModElement().getRegistryNameUpper()}_BUCKET = register("${item.getModElement().getRegistryName()}_bucket", new ${item.getModElement().getName()}Item(new Item.Properties()));
+				</#if>
+			<#elseif item.getModElement().getTypeString() == "dimension">
+				<#if item.hasIgniter()>
 					${item.getModElement().getRegistryNameUpper()} = register("${item.getModElement().getRegistryName()}", new ${item.getModElement().getName()}Item());
 				</#if>
+			<#else>
+				${item.getModElement().getRegistryNameUpper()} = register("${item.getModElement().getRegistryName()}", new ${item.getModElement().getName()}Item());
 			</#if>
 		</#list>
 	}
 
-	public static void clientLoad() {
-		<#if hasItemsWithProperties>
-			<#list items as item>
-				<#if item.getModElement().getTypeString() == "item">
-					<#list item.customProperties.entrySet() as property>
-					ItemProperties.register(${item.getModElement().getRegistryNameUpper()},
-						new ResourceLocation(${JavaModName}.MODID, "${item.getModElement().getRegistryName()}_${property.getKey()}"),
-						(itemStackToRender, clientWorld, entity, itemEntityId) ->
-							<#if hasProcedure(property.getValue())>
-								(float) <@procedureCode property.getValue(), {
-									"x": "entity != null ? entity.getX() : 0",
-									"y": "entity != null ? entity.getY() : 0",
-									"z": "entity != null ? entity.getZ() : 0",
-									"world": "entity != null ? entity.level : clientWorld",
-									"entity": "entity",
-									"itemstack": "itemStackToRender"
-								}, false/>
-							<#else>0</#if>
-					);
-					</#list>
-				<#elseif item.getModElement().getTypeString() == "tool" && item.toolType == "Shield">
-				    registerBlockingProperty(${item.getModElement().getRegistryNameUpper()});
-				</#if>
-			</#list>
-		</#if>
+	<#-- Item model properties of custom items are registered by ${JavaModName}ItemProperties on the client -->
+	<#if hasShields>
+	@Environment(EnvType.CLIENT) public static void clientLoad() {
+		<#list items as item>
+			<#if item.getModElement().getTypeString() == "tool" && item.toolType == "Shield">
+				registerBlockingProperty(${item.getModElement().getRegistryNameUpper()});
+			</#if>
+		</#list>
 	}
+	</#if>
 
 	private static Item register(String registryName, Item item) {
 		return Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(${JavaModName}.MODID, registryName), item);
 	}
 
-	private static void registerBlockingProperty(Item item) {
+	<#if hasShields>
+	@Environment(EnvType.CLIENT) private static void registerBlockingProperty(Item item) {
 	    ItemProperties.register(item, new ResourceLocation("blocking"), (ClampedItemPropertyFunction) ItemProperties.getProperty(Items.SHIELD, new ResourceLocation("blocking")));
 	}
+	</#if>
 
 }
 </#compress>

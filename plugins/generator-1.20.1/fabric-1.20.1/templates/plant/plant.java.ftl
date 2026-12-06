@@ -48,10 +48,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 <#if data.hasTileEntity>
 	<#assign interfaces += ["EntityBlock"]>
 </#if>
-<#if data.isBonemealable>
+<#-- SaplingBlock is already bonemealable and grows its trees through vanilla bonemeal -->
+<#if data.isBonemealable && data.plantType != "sapling">
 	<#assign interfaces += ["BonemealableBlock"]>
 </#if>
-public class ${name}Block extends <#if data.plantType == "normal">Flower<#elseif data.plantType == "growapable">SugarCane<#elseif data.plantType == "double">DoublePlant</#if>Block
+public class ${name}Block extends <#if data.plantType == "normal">Flower<#elseif data.plantType == "growapable">SugarCane<#elseif data.plantType == "double">DoublePlant<#elseif data.plantType == "sapling">Sapling</#if>Block
 	<#if interfaces?size gt 0>
 		implements ${interfaces?join(",")}
 	</#if>{
@@ -85,13 +86,36 @@ public class ${name}Block extends <#if data.plantType == "normal">Flower<#elseif
 			</#if>;
 	</#if>
 		
+	<#if data.plantType == "sapling">
+	<#-- Minecraft 1.20.1 has no data-driven TreeGrower; saplings pick their configured features in an AbstractTreeGrower -->
+	public static final AbstractTreeGrower TREE_GROWER = new Abstract<#if data.megaTrees[0]?has_content || data.megaTrees[1]?has_content>Mega</#if>TreeGrower() {
+		@Override protected ResourceKey<ConfiguredFeature<?, ?>> getConfiguredFeature(RandomSource random, boolean hasFlowers) {
+			<#if data.flowerTrees[0]?has_content || data.flowerTrees[1]?has_content>
+			if (hasFlowers)
+				return <@pickTree data.flowerTrees[0] data.flowerTrees[1]/>;
+			</#if>
+			return <@pickTree data.trees[0] data.trees[1]/>;
+		}
+
+		<#if data.megaTrees[0]?has_content || data.megaTrees[1]?has_content>
+		@Override protected ResourceKey<ConfiguredFeature<?, ?>> getConfiguredMegaFeature(RandomSource random) {
+			return <@pickTree data.megaTrees[0] data.megaTrees[1]/>;
+		}
+		</#if>
+	};
+
+	private static ResourceKey<ConfiguredFeature<?, ?>> getFeatureKey(String feature) {
+		return ResourceKey.create(Registries.CONFIGURED_FEATURE, new ResourceLocation(feature));
+	}
+	</#if>
+
 	public ${name}Block() {
-		super(<#if data.plantType == "normal"><#if data.suspiciousStewEffect.getUnmappedValue().startsWith("CUSTOM:")>${JavaModName}MobEffects.${generator.getRegistryNameFromFullName(data.suspiciousStewEffect.getUnmappedValue())?upper_case}<#else>${generator.map(data.suspiciousStewEffect, "effects")}</#if>, ${data.suspiciousStewDuration},</#if>
+		super(<#if data.plantType == "sapling">TREE_GROWER, </#if><#if data.plantType == "normal"><#if data.suspiciousStewEffect.getUnmappedValue().startsWith("CUSTOM:")>${JavaModName}MobEffects.${generator.getRegistryNameFromFullName(data.suspiciousStewEffect.getUnmappedValue())?upper_case}<#else>${generator.map(data.suspiciousStewEffect, "effects")}</#if>, ${data.suspiciousStewDuration},</#if>
 		BlockBehaviour.Properties.of()
 		<#if generator.map(data.colorOnMap, "mapcolors") != "DEFAULT">
 			.mapColor(MapColor.${generator.map(data.colorOnMap, "mapcolors")})
 		</#if>
-		<#if data.plantType == "growapable" || data.forceTicking>
+		<#if data.plantType == "growapable" || data.plantType == "sapling" || data.forceTicking>
 			.randomTicks()
 		</#if>
 		<#if data.isCustomSoundType>
@@ -194,14 +218,7 @@ public class ${name}Block extends <#if data.plantType == "normal">Flower<#elseif
 		}
 	</#if>
 
-	<#if data.specialInfo?has_content>
-		@Override public void appendHoverText(ItemStack itemstack, BlockGetter world, List<Component> list, TooltipFlag flag) {
-			super.appendHoverText(itemstack, world, list, flag);
-			<#list data.specialInfo as entry>
-				list.add(Component.literal("${JavaConventions.escapeStringForJava(entry)}"));
-			</#list>
-		}
-	</#if>
+	<@addSpecialInformation data.specialInformation, "", true/>
 
 	<#if !(data.useLootTableForDrops || (data.dropAmount == 0))>
 		<#if data.dropAmount != 1 && !(data.customDrop?? && !data.customDrop.isEmpty())>
@@ -270,7 +287,7 @@ public class ${name}Block extends <#if data.plantType == "normal">Flower<#elseif
 			BlockPos blockpos = pos.below();
 			BlockState groundState = worldIn.getBlockState(blockpos);
 
-			<#if data.plantType = "normal">
+			<#if data.plantType == "normal" || data.plantType == "sapling">
 				return this.mayPlaceOn(groundState, worldIn, blockpos)
 			<#elseif data.plantType == "growapable">
 				<#if hasProcedure(data.placingCondition)>
@@ -339,7 +356,7 @@ public class ${name}Block extends <#if data.plantType == "normal">Flower<#elseif
 
 	<@onHitByProjectile data.onHitByProjectile/>
 
-	<#if data.isBonemealable>
+	<#if data.isBonemealable && data.plantType != "sapling">
 		<@bonemealEvents data.isBonemealTargetCondition, data.bonemealSuccessCondition, data.onBonemealSuccess/>
 	</#if>
 
@@ -367,11 +384,11 @@ public class ${name}Block extends <#if data.plantType == "normal">Flower<#elseif
 				<#elseif data.tintType == "Water">
 					BiomeColors.getAverageWaterColor(world, pos) : -1
 				<#elseif data.tintType == "Sky">
-					Minecraft.getInstance().level.getBiome(pos).getSkyColor() : 8562943
+					Minecraft.getInstance().level.getBiome(pos).value().getSkyColor() : 8562943
 				<#elseif data.tintType == "Fog">
-					Minecraft.getInstance().level.getBiome(pos).getFogColor() : 12638463
+					Minecraft.getInstance().level.getBiome(pos).value().getFogColor() : 12638463
 				<#else>
-					Minecraft.getInstance().level.getBiome(pos).getWaterFogColor() : 329011
+					Minecraft.getInstance().level.getBiome(pos).value().getWaterFogColor() : 329011
 				</#if>, ${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()});
 
 
@@ -400,6 +417,24 @@ public class ${name}Block extends <#if data.plantType == "normal">Flower<#elseif
 <#macro canPlaceOnList blockList condition>
 <#if (blockList?size > 1) && condition>(</#if>
 <#list blockList as canBePlacedOn>
-groundState.is(${mappedBlockToBlock(canBePlacedOn)})<#if canBePlacedOn?has_next>||</#if>
+<#if canBePlacedOn.getUnmappedValue().startsWith("TAG:")>
+groundState.is(TagKey.create(Registries.BLOCK, new ResourceLocation("${canBePlacedOn.asTagEntry()}")))
+<#elseif canBePlacedOn.getMappedValue(1).startsWith("#")>
+groundState.is(TagKey.create(Registries.BLOCK, new ResourceLocation("${canBePlacedOn.getMappedValue(1)?remove_beginning("#")}")))
+<#else>
+groundState.is(${mappedBlockToBlock(canBePlacedOn)})
+</#if><#if canBePlacedOn?has_next>||</#if>
 </#list><#if (blockList?size > 1) && condition>)</#if>
+</#macro>
+
+<#macro pickTree first="" second="">
+	<#if first?has_content && second?has_content>
+	(random.nextFloat() < ${data.secondaryTreeChance} ? getFeatureKey("${second}") : getFeatureKey("${first}"))
+	<#elseif first?has_content>
+	getFeatureKey("${first}")
+	<#elseif second?has_content>
+	getFeatureKey("${second}")
+	<#else>
+	null
+	</#if>
 </#macro>

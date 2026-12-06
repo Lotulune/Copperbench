@@ -34,9 +34,6 @@ templates:
 #    name: "@MODASSETSROOT/models/item/@registryname.json"
 
 global_templates:
-  - template: item/overrides_model.java.ftl
-    name: "@SRCROOT/@BASEPACKAGEPATH/client/renderer/item/LegacyOverrideSelectItemModel.java"
-    condition: "${w.getGElementsOfType('item')?filter(e -> e.getModels()?has_content)?size != 0}"
   - template: elementinits/itemrenderers.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameItemRenderers.java"
     condition: "${w.getGElementsOfType('item')?filter(e -> e.getModels()?filter(a -> a.hasCustomJAVAModel())?has_content || e.hasCustomJAVAModel())?size != 0}"
@@ -98,4 +95,4 @@ localizationkeys:
   - fromlist: data.getFixedSpecialInformation()
     key: item.@modid.@registryname.description_@item_index
 
-field_exclusions: [isPiglinCurrency]
+field_exclusions: [isPiglinCurrency, guiTexture]

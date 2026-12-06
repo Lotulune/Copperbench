@@ -24,34 +24,35 @@
 package ${package}.potion;
 
 <@javacompress>
+<#-- Minecraft 1.20.1 MobEffect: no particle option, added sound, onEffectStarted, onMobHurt or onMobRemoved hooks; modifiers are keyed by UUID -->
+<#assign operations = {"ADD_VALUE": "ADDITION", "ADD_MULTIPLIED_BASE": "MULTIPLY_BASE", "ADD_MULTIPLIED_TOTAL": "MULTIPLY_TOTAL"}>
 public class ${name}MobEffect extends <#if data.isInstant>Instantenous</#if>MobEffect {
 
 	public ${name}MobEffect() {
-		super(MobEffectCategory.${data.mobEffectCategory}, ${data.color.getRGB()}<#if data.hasCustomParticle()>, ${data.particle}</#if>);
-		<#if data.onAddedSound?has_content && data.onAddedSound.getMappedValue()?has_content>
-		this.withSoundOnAdded(BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("${data.onAddedSound}")));
-		</#if>
+		super(MobEffectCategory.${data.mobEffectCategory}, ${data.color.getRGB()});
 		<#list data.modifiers as modifier>
 		this.addAttributeModifier(${modifier.attribute},
-				new ResourceLocation(${JavaModName}.MODID, "effect.${registryname}_${modifier?index}"),
-				${modifier.amount}, AttributeModifier.Operation.${modifier.operation});
+				UUID.nameUUIDFromBytes("${modid}:effect.${registryname}_${modifier?index}".getBytes(StandardCharsets.UTF_8)).toString(),
+				${modifier.amount}, AttributeModifier.Operation.${operations[modifier.operation]});
 		</#list>
 	}
 
 	<#if hasProcedure(data.onStarted)>
 		<#if data.isInstant>
-			@Override public void applyInstantenousEffect(ServerLevel level, Entity source, Entity indirectSource, LivingEntity entity, int amplifier, double health) {
+			@Override public void applyInstantenousEffect(Entity source, Entity indirectSource, LivingEntity entity, int amplifier, double health) {
 				<@procedureCode data.onStarted, {
 					"x": "entity.getX()",
 					"y": "entity.getY()",
 					"z": "entity.getZ()",
-					"world": "level",
+					"world": "entity.level()",
 					"entity": "entity",
 					"amplifier": "amplifier"
 				}/>
 			}
 		<#else>
-			@Override public void onEffectStarted(LivingEntity entity, int amplifier) {
+			<#-- Minecraft 1.20.1 calls addAttributeModifiers when the effect is added to an entity -->
+			@Override public void addAttributeModifiers(LivingEntity entity, AttributeMap attributeMap, int amplifier) {
+				super.addAttributeModifiers(entity, attributeMap, amplifier);
 				<@procedureCode data.onStarted, {
 					"x": "entity.getX()",
 					"y": "entity.getY()",
@@ -65,7 +66,7 @@ public class ${name}MobEffect extends <#if data.isInstant>Instantenous</#if>MobE
 	</#if>
 
 	<#if hasProcedure(data.activeTickCondition) || hasProcedure(data.onActiveTick)>
-		@Override public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+		@Override public boolean isDurationEffectTick(int duration, int amplifier) {
 			<#if hasProcedure(data.activeTickCondition)>
 				return <@procedureOBJToConditionCode data.activeTickCondition/>;
 			<#else>
@@ -75,46 +76,16 @@ public class ${name}MobEffect extends <#if data.isInstant>Instantenous</#if>MobE
 	</#if>
 
 	<#if hasProcedure(data.onActiveTick)>
-		@Override public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+		@Override public void applyEffectTick(LivingEntity entity, int amplifier) {
 			<@procedureCode data.onActiveTick, {
 				"x": "entity.getX()",
 				"y": "entity.getY()",
 				"z": "entity.getZ()",
-				"world": "level",
+				"world": "entity.level()",
 				"entity": "entity",
 				"amplifier": "amplifier"
 			}/>
-			return super.applyEffectTick(level, entity, amplifier);
-		}
-	</#if>
-
-	<#if hasProcedure(data.onMobHurt)>
-		@Override public void onMobHurt(ServerLevel level, LivingEntity entity, int amplifier, DamageSource damagesource, float damage) {
-			<@procedureCode data.onMobHurt, {
-				"x": "entity.getX()",
-				"y": "entity.getY()",
-				"z": "entity.getZ()",
-				"world": "level",
-				"entity": "entity",
-				"amplifier": "amplifier",
-				"damagesource": "damagesource",
-				"amount": "damage"
-			}/>
-		}
-	</#if>
-
-	<#if hasProcedure(data.onMobRemoved)>
-		@Override public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
-			if (reason == Entity.RemovalReason.KILLED) {
-				<@procedureCode data.onMobRemoved, {
-					"x": "entity.getX()",
-					"y": "entity.getY()",
-					"z": "entity.getZ()",
-					"world": "level",
-					"entity": "entity",
-					"amplifier": "amplifier"
-				}/>
-			}
+			super.applyEffectTick(entity, amplifier);
 		}
 	</#if>
 }

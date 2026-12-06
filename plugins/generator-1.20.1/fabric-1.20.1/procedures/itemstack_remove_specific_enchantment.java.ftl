@@ -1,6 +1,7 @@
 <#include "mcitems.ftl">
-EnchantmentHelper.updateEnchantments(${mappedMCItemToItemStackCode(input$item, 1)}, mutableEnchantments ->
-	mutableEnchantments.removeIf(
-		enchantment -> enchantment.is(world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(${generator.map(field$enhancement, "enchantments")}))
-	)
-);
+{
+	ItemStack _stackRemEnch = ${mappedMCItemToItemStackCode(input$item, 1)};
+	Map<Enchantment, Integer> _enchRemEnch = EnchantmentHelper.getEnchantments(_stackRemEnch);
+	if (_enchRemEnch.remove(${generator.map(field$enhancement, "enchantments")}) != null)
+		EnchantmentHelper.setEnchantments(_enchRemEnch, _stackRemEnch);
+}

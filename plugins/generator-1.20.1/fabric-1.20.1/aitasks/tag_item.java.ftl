@@ -1,1 +1,1 @@
-(itemstack -> itemstack.is(TagKey.create(Registries.ITEM, new ResourceLocation("${field$tag?lower_case}"))))
+Ingredient.of(TagKey.create(Registries.ITEM, new ResourceLocation("${field$tag?lower_case}")))
