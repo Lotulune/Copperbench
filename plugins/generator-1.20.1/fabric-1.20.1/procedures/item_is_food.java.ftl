@@ -1,2 +1,2 @@
 <#include "mcitems.ftl">
-(${mappedMCItemToItemStackCode(input$item)}.has(DataComponents.FOOD))
+(${mappedMCItemToItem(input$item)}.isEdible())

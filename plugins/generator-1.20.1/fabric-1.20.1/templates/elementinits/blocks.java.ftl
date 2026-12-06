@@ -31,6 +31,9 @@ public class ${JavaModName}Blocks {
 			<#if block.enablePortal>public static Block ${block.getModElement().getRegistryNameUpper()}_PORTAL;</#if>
 		<#else>
 			public static Block ${block.getModElement().getRegistryNameUpper()};
+			<#if block.getModElement().getTypeString() == "block" && block.isSign()>
+			public static Block ${block.getWallRegistryNameUpper()};
+			</#if>
 		</#if>
 	</#list>
 
@@ -40,6 +43,9 @@ public class ${JavaModName}Blocks {
 				<#if block.enablePortal>${block.getModElement().getRegistryNameUpper()}_PORTAL = register("${block.getModElement().getRegistryName()}_portal", new ${block.getModElement().getName()}PortalBlock());</#if>
 			<#else>
 				${block.getModElement().getRegistryNameUpper()} = register("${block.getModElement().getRegistryName()}", new ${block.getModElement().getName()}Block());
+				<#if block.getModElement().getTypeString() == "block" && block.isSign()>
+				${block.getWallRegistryNameUpper()} = register("${block.getWallRegistryName()}", new ${block.getWallName()}Block());
+				</#if>
 			</#if>
 		</#list>
 	}

@@ -158,25 +158,23 @@
     <#if shears>
     {
       "condition": "minecraft:match_tool",
-      "predicate": {
-        "items": "minecraft:shears"
+      "predicate": { <#-- Minecraft 1.20.1 item predicates take a list of items -->
+        "items": [ "minecraft:shears" ]
       }
     }<#if silkTouch>,</#if>
     </#if>
     <#if silkTouch>
     {
       "condition": "minecraft:match_tool",
-      "predicate": {
-        "predicates": {
-          "minecraft:enchantments": [
-            {
-              "enchantments": "minecraft:silk_touch",
-              "levels": {
-                "min": 1
-              }
+      "predicate": { <#-- Minecraft 1.20.1 ignores the 1.21 "predicates" key, which would match every tool -->
+        "enchantments": [
+          {
+            "enchantment": "minecraft:silk_touch",
+            "levels": {
+              "min": 1
             }
-          ]
-        }
+          }
+        ]
       }
     }
     </#if>

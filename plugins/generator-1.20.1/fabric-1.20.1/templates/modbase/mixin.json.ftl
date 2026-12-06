@@ -1,7 +1,7 @@
 <#assign mixins = ['LivingEntityMixin', 'PlayerMixin', 'ItemStackMixin', 'BlockItemMixin', 'BoneMealItemMixin', 'CommandsMixin', 'ExperienceOrbMixin']>
 <#assign client_mixins = []>
 <#if w.getGElementsOfType('biome')?filter(e -> e.spawnBiome || e.spawnInCaves || e.spawnBiomeNether)?size != 0>
-  <#assign mixins = mixins + ['NoiseGeneratorSettingsAccess']>
+  <#assign mixins = mixins + ['NoiseGeneratorSettingsMixin', 'BiomeSourcePresetMixin']>
 </#if>
 <#if w.hasElementsOfBaseType('item')>
 	<#assign mixins = mixins + ['RepairItemRecipeMixin']>
@@ -16,8 +16,11 @@
 <#if w.getGElementsOfType('tool')?filter(e -> e.toolType.equals('Shears'))?size != 0>
 	<#assign mixins = mixins + ['SheepMixin']>
 </#if>
+<#if w.getGElementsOfType('block')?filter(e -> e.isSign())?size != 0>
+	<#assign mixins = mixins + ['BlockEntityTypeMixin']>
+</#if>
 <#if w.getGElementsOfType('block')?filter(e -> e.enchantPowerBonus gt 0)?size gt 0>
-	<#assign mixins = mixins + ['EnchantmentMenuMixin']>
+	<#assign mixins = mixins + ['EnchantmentTableBlockMixin']>
 </#if>
 {
   "required": true,

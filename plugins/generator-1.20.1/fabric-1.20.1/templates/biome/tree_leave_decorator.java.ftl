@@ -26,7 +26,7 @@ package ${package}.world.features.treedecorators;
 
 public class ${name}LeaveDecorator extends LeaveVineDecorator {
 
-	public static MapCodec<${name}LeaveDecorator> CODEC = MapCodec.unit(${name}LeaveDecorator::new);
+	public static final Codec<${name}LeaveDecorator> CODEC = Codec.unit(${name}LeaveDecorator::new);
 
 	public static TreeDecoratorType<?> DECORATOR_TYPE = new TreeDecoratorType<>(CODEC);
 

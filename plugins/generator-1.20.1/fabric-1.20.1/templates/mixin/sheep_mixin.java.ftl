@@ -28,11 +28,13 @@ public abstract class SheepMixin {
 		ItemStack itemStack = player.getItemInHand(hand);
 
 		if (<#list shears as tool>itemStack.is(${JavaModName}Items.${tool.getModElement().getRegistryNameUpper()})<#sep>||</#list>) {
-			if (sheep.level() instanceof ServerLevel serverLevel && sheep.readyForShearing()) {
-				sheep.shear(serverLevel, SoundSource.PLAYERS, itemStack);
+			<#-- same flow as vanilla 1.20.1 Sheep.mobInteract for shears -->
+			if (!sheep.level().isClientSide() && sheep.readyForShearing()) {
+				sheep.shear(SoundSource.PLAYERS);
 				sheep.gameEvent(GameEvent.SHEAR, player);
-				itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
-				cir.setReturnValue(InteractionResult.SUCCESS_SERVER);
+				itemStack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+				cir.setReturnValue(InteractionResult.SUCCESS);
+				return;
 			}
 
 			cir.setReturnValue(InteractionResult.CONSUME);

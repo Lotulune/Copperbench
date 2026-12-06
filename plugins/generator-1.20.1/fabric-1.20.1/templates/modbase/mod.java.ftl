@@ -43,6 +43,7 @@ public class ${JavaModName} implements ModInitializer {
 		<#if w.hasVariables()>${JavaModName}Variables.variablesLoad();</#if>
 		<#if types["base:features"]??>${JavaModName}Features.load();</#if>
 		<#if types["particles"]??>${JavaModName}ParticleTypes.load();</#if>
+		<#if types["potioneffects"]??>${JavaModName}MobEffects.load();</#if>
 		<#if types["fluids"]??>${JavaModName}Fluids.load();</#if>
 		<#if types["base:entities"]??>${JavaModName}Entities.load();</#if>
 		<#if types["base:blocks"]??>${JavaModName}Blocks.load();</#if>
@@ -50,7 +51,6 @@ public class ${JavaModName} implements ModInitializer {
 		<#if w.getGElementsOfType('block')?filter(e -> e.isSign())?size != 0>${JavaModName}WoodTypes.load();</#if>
 		<#if types["base:items"]??>${JavaModName}Items.load();</#if>
 		<#if types["attributes"]??>${JavaModName}Attributes.load();</#if>
-		<#if w.getGElementsOfType("recipe")?filter(e -> e.recipeType == "Brewing")?size != 0>${JavaModName}BrewingRecipes.load();</#if>
 		<#if w.getGElementsOfType('biome')?filter(e -> e.hasVines() || e.hasFruits())?size != 0>${JavaModName}BiomeDecorators.load();</#if>
 		<#if w.getGElementsOfType('biome')?filter(e -> e.spawnBiome || e.spawnInCaves || e.spawnBiomeNether)?size != 0>${JavaModName}Biomes.load();</#if>
 		<#if w.getGElementsOfType('dimension')?filter(e -> e.hasDimensionTriggers() || e.enablePortal)?size != 0>${JavaModName}Dimensions.load();</#if>
@@ -59,9 +59,11 @@ public class ${JavaModName} implements ModInitializer {
 		<#if types["villagertrades"]??>${JavaModName}Trades.load();</#if>
 		<#if w.getGElementsOfType('itemextension')?filter(e -> (e.compostLayerChance gt 0) || e.enableFuel)?size != 0>${JavaModName}ItemExtensions.load();</#if>
 		<#if w.getGElementsOfType('itemextension')?filter(e -> e.hasDispenseBehavior)?size != 0 || types["specialentities"]??>${JavaModName}DispenseBehaviors.load();</#if>
-		<#if types["potioneffects"]??>${JavaModName}MobEffects.load();</#if>
 		<#if types["potions"]??>${JavaModName}Potions.load();</#if>
+		<#if w.getGElementsOfType("recipe")?filter(e -> e.recipeType == "Brewing")?size != 0>${JavaModName}BrewingRecipes.load();</#if>
 		<#if types["enchantments"]??>${JavaModName}Enchantments.load();</#if>
+		<#if w.hasElementsOfType("painting")>${JavaModName}Paintings.load();</#if>
+		<#if w.hasElementsOfType("bannerpattern")>${JavaModName}BannerPatterns.load();</#if>
 		<#if types["gamerules"]??>${JavaModName}GameRules.load();</#if>
 		<#if w.getGElementsOfType("command")?filter(e -> e.type != "CLIENTSIDE")?size != 0>${JavaModName}Commands.load();</#if>
 		<#if w.getGElementsOfType('procedure')?filter(e -> !e.procedurexml?contains('no_ext_trigger'))?size != 0>${JavaModName}Procedures.load();</#if>

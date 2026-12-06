@@ -32,4 +32,9 @@ templates:
     name: "@MODDATAROOT/advancements/recipes/@registryname.json"
     condition: "hasAdvancement()"
 
+global_templates:
+  - template: elementinits/brewingrecipes.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameBrewingRecipes.java"
+    condition: "${w.getGElementsOfType('recipe')?filter(e -> e.recipeType == 'Brewing')?size != 0}"
+
 field_exclusions: [brewingRecipeMaker]

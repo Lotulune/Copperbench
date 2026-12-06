@@ -146,7 +146,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		@Override protected void defineSynchedData() {
 			super.defineSynchedData();
 			<#list data.entityDataEntries as entry>
-				this.entityData.define(DATA_${entry.property().getName()}, ${entry.value()?is_string?then("\"" + entry.value() + "\"", entry.value())});
+				this.entityData.define(DATA_${entry.property().getName()}, ${entry.value()?is_string?then("\"" + JavaConventions.escapeStringForJava(entry.value()) + "\"", entry.value())});
 			</#list>
 		}
 	</#if>
@@ -368,7 +368,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 				"sourceentity": "source.getEntity()",
 				"immediatesourceentity": "source.getDirectEntity()",
 				"entity": "this",
-				"world": "this.level",
+				"world": "this.level()",
 				"damagesource": "source"
 			}/>
 		}
@@ -582,7 +582,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 				"entity": "entity",
 				"sourceentity": "this",
 				"immediatesourceentity": "damageSource.getDirectEntity()",
-				"world": "this.level",
+				"world": "this.level()",
 				"damagesource": "damageSource"
 			}/>
 		}
@@ -781,20 +781,51 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	</#if>
 
 	public static void init() {
-		<#if data.spawnThisMob>BiomeModifications.create(new ResourceLocation(${JavaModName}.MODID, "${name?lower_case}_entity_spawn"))
-			.add(ModificationPhase.ADDITIONS, BiomeSelectors.
-				<#if data.restrictionBiomes?has_content>
-					includeByKey(
-						<#list data.restrictionBiomes as restrictionBiome>
-							ResourceKey.create(Registries.BIOME, new ResourceLocation("${restrictionBiome}"))<#if restrictionBiome?has_next>,</#if>
-						</#list>
-					)
+		<#-- Vanilla replaces natural spawns in the MISC group with pigs, so Fabric API refuses them -->
+		<#if data.spawnThisMob && data.mobSpawningType.getUnmappedValue() != "misc">
+		<#-- Restriction entries starting with # are biome tags, which a ResourceLocation path cannot contain -->
+		<#assign biomeKeys = []>
+		<#assign biomeTags = []>
+		<#list w.filterBrokenReferences(data.restrictionBiomes) as restrictionBiome>
+			<#if restrictionBiome?contains("#")>
+				<#assign biomeTags += [restrictionBiome?replace("#", "")]>
+			<#else>
+				<#assign biomeKeys += ["${restrictionBiome}"]>
+			</#if>
+		</#list>
+		<#assign selectors = []>
+		<#if biomeKeys?has_content>
+			<#assign keyList><#list biomeKeys as biomeKey>ResourceKey.create(Registries.BIOME, new ResourceLocation("${biomeKey}"))<#sep>, </#list></#assign>
+			<#assign selectors += ["BiomeSelectors.includeByKey(" + keyList + ")"]>
+		</#if>
+		<#list biomeTags as biomeTag>
+			<#assign selectors += ["BiomeSelectors.tag(TagKey.create(Registries.BIOME, new ResourceLocation(\"" + biomeTag + "\")))"]>
+		</#list>
+		BiomeModifications.create(new ResourceLocation(${JavaModName}.MODID, "${name?lower_case}_entity_spawn"))
+			.add(ModificationPhase.ADDITIONS,
+				<#if selectors?has_content>
+					${selectors?first}<#list selectors[1..] as selector>.or(${selector})</#list>
+				<#elseif data.restrictionBiomes?has_content>
+					context -> false
 				<#else>
-					all()
+					BiomeSelectors.all()
 				</#if>, ctx -> ctx.getSpawnSettings().addSpawn(${generator.map(data.mobSpawningType, "mobspawntypes")},
 					new MobSpawnSettings.SpawnerData(${JavaModName}Entities.${data.getModElement().getRegistryNameUpper()}, ${data.spawningProbability}, ${data.minNumberOfMobsPerGroup}, ${data.maxNumberOfMobsPerGroup})));
 		</#if>
 	}
+
+	<#if data.mobBehaviourType == "Raider">
+	@Override public SoundEvent getCelebrateSound() {
+		<#if data.raidCelebrationSound?has_content && data.raidCelebrationSound.getMappedValue()?has_content>
+		return BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("${data.raidCelebrationSound}"));
+		<#else>
+		return SoundEvents.EMPTY;
+		</#if>
+	}
+
+	@Override public void applyRaidBuffs(int num, boolean logic) {
+	}
+	</#if>
 
 	public static AttributeSupplier.Builder createAttributes() {
 		AttributeSupplier.Builder builder = Mob.createMobAttributes();

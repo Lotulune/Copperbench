@@ -1,7 +1,7 @@
-templates:
-  - template: json/painting.json.ftl
-    writer: json
-    name: "@MODDATAROOT/painting_variant/@registryname.json"
+# Minecraft 1.20.1 has no data-driven painting variants, so they are registered in code
+global_templates:
+  - template: elementinits/paintings.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNamePaintings.java"
 
 tags:
   - tag: PAINTING_VARIANTS:minecraft:placeable

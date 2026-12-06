@@ -922,10 +922,13 @@ public class ${name}Entity extends ${extendsClass} <#if interfaces?size gt 0>imp
 	</#if>
 
 	public static void init() {
-		BiomeModifications.addSpawn(GENERATE_BIOMES
-		<#if hasProcedure(data.spawningCondition)>
-		.and(context -> <@procedureOBJToConditionCode data.spawningCondition/>)
-		</#if>, ${data.mobSpawningType}, ${JavaModName}Entities.${REGISTRYNAME}, ${data.spawningProbability}, ${data.minNumberOfMobsPerGroup}, ${data.maxNumberOfMobsPerGroup});
+		<#-- Fabric API rejects natural spawns in the MISC group because vanilla would replace them with pigs -->
+		<#if data.mobSpawningType.getUnmappedValue() != "misc">
+			BiomeModifications.addSpawn(GENERATE_BIOMES
+			<#if hasProcedure(data.spawningCondition)>
+			.and(context -> <@procedureOBJToConditionCode data.spawningCondition/>)
+			</#if>, ${data.mobSpawningType}, ${JavaModName}Entities.${REGISTRYNAME}, ${data.spawningProbability}, ${data.minNumberOfMobsPerGroup}, ${data.maxNumberOfMobsPerGroup});
+		</#if>
 	}
 	</#if>
 
