@@ -9,7 +9,7 @@
   "product": {
     "id": "dev.copperbench.studio",
     "name": "Copperbench",
-    "version": "0.1.21",
+    "version": "0.1.22",
     "stage": 17,
     "channel": "stable",
     "targetPlatforms": ["windows-11-x64", "ubuntu-24.04-x86_64"],
@@ -35,17 +35,17 @@
       "limitations": "Exact frozen candidates only. Ubuntu combines separately validated installation/client pairs. Public release, historical gates and eight published generator declarations are unchanged."
     },
     "stableRelease": {
-      "tag": "v0.1.21",
-      "linuxTag": "v0.1.20-linux-stable",
+      "tag": "v0.1.22",
+      "linuxTag": "v0.1.21-linux-stable",
       "status": "ready",
       "linuxStatus": "public-stable",
       "decision": "approved",
-      "decisionDate": "2026-12-02",
-      "scope": "Prepare Windows and Linux 0.1.21 with data pack workspaces, adopted Fabric and NeoForge Gradle projects (ADR-0020 and ADR-0021), asset deletion, texture use, structure and sound support, the native-code Agent route as the default, and the fixes merged after 0.1.20. Public downloads remain 0.1.20 until each platform is verified and published.",
+      "decisionDate": "2026-12-06",
+      "scope": "Prepare Windows and Linux 0.1.22 with the fixes from the 2026-12-02 trial of 0.1.21: Fabric 1.21.1 templates ported to Minecraft 1.21.1 (swords and every other element type compile and the mod starts a server), the same recheck for Fabric 1.20.1 and Fabric 26.1.2 with shared 1.20.1 data template fixes, vanilla references that no longer fall back to air, unattended workspace creation under chosen directories, saved files that keep removed map entries and cleared fields out, field contract discovery that points at each type's own contract, and the Wayfinder Bell example build. Public downloads remain 0.1.21 until each platform is verified and published.",
       "sourcePolicy": "Signed latest-main tags, protected build/promotion workflows, source provenance and exact asset hashes remain required. Historical gates keep their original source and binary scope.",
-      "developmentEvidence": "docs/testing/maintenance-release-0.1.21.md",
-      "integrationReport": "docs/testing/maintenance-release-0.1.21.md",
-      "previousReleaseState": "evidence/maintenance/2026-12-02/release-0.1.21/previous-release-state.json",
+      "developmentEvidence": "docs/testing/maintenance-release-0.1.22.md",
+      "integrationReport": "docs/testing/maintenance-release-0.1.22.md",
+      "previousReleaseState": "evidence/maintenance/2026-12-06/release-0.1.22/previous-release-state.json",
       "sourceVerification": {
         "requiredCi": {
           "status": "pending"
@@ -53,9 +53,9 @@
         "documentation": {
           "status": "pending"
         },
-        "installedPackageAcceptance": "pending for published packages; a locally built portable package of the release source passed adopted-project, data pack and desktop checks before tagging",
-        "fullGameplayAcceptance": "not-repeated; the only generated gameplay change is that blocks created through Core drop themselves by default, and new data pack and adopted-project paths were checked in GameTest hosts and from source, not by a player in a client",
-        "nativeUiEvidence": "docs/testing/maintenance-release-0.1.21.md"
+        "installedPackageAcceptance": "pending; a locally built package of the release source is checked before tagging",
+        "fullGameplayAcceptance": "partial; on a development export of main 197dd4609 a player checked a Fabric 1.21.1 sword's attributes and crafted coal plus charcoal into a diamond in a client, then saved and quit; NeoForge swords, the other ported Fabric 1.21.1 templates and the Fabric 1.20.1 and 26.1.2 templates were checked by compile and dedicated-server sweeps, not in a client",
+        "nativeUiEvidence": "docs/testing/maintenance-release-0.1.22.md"
       }
     },
     "linuxMaintenanceRelease": {

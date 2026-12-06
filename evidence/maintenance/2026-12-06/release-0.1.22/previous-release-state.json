@@ -1,0 +1,44 @@
+{
+  "recordedAt": "2026-12-06",
+  "sourceCommit": "ecaddeaff8274892901d32f219400c61373fa077",
+  "product": {
+    "id": "dev.copperbench.studio",
+    "name": "Copperbench",
+    "version": "0.1.21",
+    "stage": 17,
+    "channel": "stable",
+    "targetPlatforms": [
+      "windows-11-x64",
+      "ubuntu-24.04-x86_64"
+    ],
+    "license": "GPL-3.0-only",
+    "additionalTerms": "LICENSE-ADDITIONAL-TERMS.md",
+    "betaEligible": true
+  },
+  "stableRelease": {
+    "tag": "v0.1.21",
+    "linuxTag": "v0.1.20-linux-stable",
+    "status": "ready",
+    "linuxStatus": "public-stable",
+    "decision": "approved",
+    "decisionDate": "2026-12-02",
+    "scope": "Prepare Windows and Linux 0.1.21 with data pack workspaces, adopted Fabric and NeoForge Gradle projects (ADR-0020 and ADR-0021), asset deletion, texture use, structure and sound support, the native-code Agent route as the default, and the fixes merged after 0.1.20. Public downloads remain 0.1.20 until each platform is verified and published.",
+    "sourcePolicy": "Signed latest-main tags, protected build/promotion workflows, source provenance and exact asset hashes remain required. Historical gates keep their original source and binary scope.",
+    "developmentEvidence": "docs/testing/maintenance-release-0.1.21.md",
+    "integrationReport": "docs/testing/maintenance-release-0.1.21.md",
+    "previousReleaseState": "evidence/maintenance/2026-12-02/release-0.1.21/previous-release-state.json",
+    "sourceVerification": {
+      "requiredCi": {
+        "status": "pending"
+      },
+      "documentation": {
+        "status": "pending"
+      },
+      "installedPackageAcceptance": "pending for published packages; a locally built portable package of the release source passed adopted-project, data pack and desktop checks before tagging",
+      "fullGameplayAcceptance": "not-repeated; the only generated gameplay change is that blocks created through Core drop themselves by default, and new data pack and adopted-project paths were checked in GameTest hosts and from source, not by a player in a client",
+      "nativeUiEvidence": "docs/testing/maintenance-release-0.1.21.md"
+    }
+  },
+  "publicWindowsTag": "v0.1.21",
+  "publicLinuxTag": "v0.1.21-linux-stable"
+}
