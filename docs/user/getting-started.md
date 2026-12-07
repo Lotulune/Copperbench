@@ -8,7 +8,7 @@
 
 从[当前下载](../releases/current.md)选择对应平台的稳定包，并查看该版本的验证范围。Windows 与 Linux 的版本分别列出。目标平台为 Windows 11 x64（build 22000 及以上）与 Ubuntu 24.04 LTS x86_64；其他 Linux 发行版与架构未验证。
 
-0.1.21 新增数据包工作区，并能打开已有的 Fabric 与 NeoForge Gradle 工程；资产页可以删除文件、按用途筛选纹理并注册声音；内置对话默认让 Agent 直接编写代码再验证。具体平台变更见 [Windows 版本说明](../releases/v0.1.21.md)、[Linux 版本说明](../releases/v0.1.21-linux.md)和[状态页](../status.md)。
+0.1.22 修复 0.1.21 试用中发现的问题：Fabric 1.21.1 的剑和其余模板移植到 Minecraft 1.21.1，Fabric 1.20.1 与 Fabric 26.1.2 做了同样的复查；原版引用不再变成空气，删除的语言键和清空的字段重新打开后不再回来；新建工作区可以无人值守。具体平台变更见 [Windows 版本说明](../releases/v0.1.22.md)、[Linux 版本说明](../releases/v0.1.22-linux.md)和[状态页](../status.md)。
 
 只从项目 GitHub Releases 下载，并使用同一 Release 附带的校验文件：Windows 为 `SHA256SUMS.txt`，Linux 为 `linux-candidate-sha256.txt`。Windows 安装包没有 Authenticode 签名，SmartScreen 可能显示警告。
 
