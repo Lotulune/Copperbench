@@ -2,6 +2,12 @@
 
 This distribution is based on MCreator `2026.2.33518` at commit `361429609b772039a3eb9ab81662c25b225f1d0d`. The built-in Fabric generator is based on `26.1.2-2026.2-2.8` at commit `abfe19329126b679a26baafe5cade5a75d455528`.
 
+## 2026-12-08 security backports from MCreator 2026.3.49611
+
+- Backport upstream `4b6764bcfaf8b5791288f1d6122dd96ba8f55637`. The single-instance channel (`SingleAppHandler`) now accepts only `String` objects, which covers the forwarded `String[]` arguments, and rejects every other class before deserializing it.
+- Backport upstream `9d3fa657711047e729734e0f7888a09812a40352`. `Launcher` and `IntegrationTestSetup` set `javax.xml.accessExternalDTD` to an empty value, so XML parsers no longer load external DTDs or external entities. The code editor themes still load, because RSyntaxTextArea supplies their `theme.dtd` itself.
+- Not backported: the `ZipIO.unzip` fix from the same release (`07d4482207551c5f061bed4d81646a920752b3bf`). Our `ZipIO.safeExtractionTarget` already rejects entries outside the target directory.
+
 ## 2026-12-06 0.1.21 trial fixes and Fabric generator recheck (0.1.22)
 
 - Port the `fabric-1.21.1` templates that came from newer Fabric generators to Minecraft 1.21.1 / Fabric API 0.116, so every element type, trigger and procedure block in a full `GeneratorsTest` sweep compiles and the generated mod starts a dedicated server. Swords build their main-hand attribute modifiers directly, because vanilla 1.21.1 `SwordItem.createAttributes` takes an integer and the template passed a float; fractional damage is kept. Procedure blocks that are plain vanilla code come from `neoforge-1.21.1`; `fabric-1.21.1/mappings/` drops the NeoForge `DeferredHolder.get()` suffix; dimension portal templates are explicit ports instead of patches on decompiled source; item JSON no longer emits `neoforge:separate_transforms`; the enchanting table mixin targets `EnchantingTableBlock.isValidBookShelf`; strippable blocks strip in `useItemOn`; client-only triggers are guarded by `EnvType.CLIENT`; walls drop custom block-state properties and MISC entities are not added as natural spawns. `GTServerRun` passes the Fabric `build` and `runServer` task names separately.
