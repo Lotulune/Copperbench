@@ -55,6 +55,36 @@ class ProvenanceTest(unittest.TestCase):
             self.verify(self.results)
 
 
+class LinuxSourceTest(unittest.TestCase):
+    """The signed Linux tag can be newer than the frozen candidate it publishes, as in 0.1.22."""
+
+    def setUp(self):
+        self.source, self.candidate = "b" * 40, "sha256:" + "c" * 64
+        self.metadata = {"productVersion": "0.1.22", "candidateId": self.candidate, "source": {"commit": self.source}}
+        self.authorization = {"status": "approved", "releaseTag": "v0.1.22-linux-stable",
+                              "candidateSourceCommit": self.source, "candidateId": self.candidate}
+
+    def binary_source(self, metadata=None, authorization=None, tag="v0.1.22-linux-stable"):
+        return runner.linux_binary_source(metadata or self.metadata, authorization or self.authorization, tag, "0.1.22")
+
+    def test_uses_the_authorized_candidate_source(self):
+        self.assertEqual(self.binary_source(), self.source)
+
+    def test_rejects_an_authorization_for_another_tag_or_candidate(self):
+        for key, value in [("status", "draft"), ("releaseTag", "v0.1.21-linux-stable"),
+                           ("candidateSourceCommit", "e" * 40), ("candidateId", "sha256:" + "d" * 64)]:
+            with self.subTest(key=key), self.assertRaises(AssertionError):
+                self.binary_source(authorization={**self.authorization, key: value})
+        with self.assertRaises(AssertionError):
+            self.binary_source(tag="v0.1.22")
+
+    def test_rejects_metadata_for_another_version_or_an_inexact_source(self):
+        for metadata in [{**self.metadata, "productVersion": "0.1.21"}, {**self.metadata, "source": {"commit": "main"}}]:
+            with self.subTest(metadata=metadata), self.assertRaises(AssertionError):
+                self.binary_source(metadata=metadata, authorization={
+                    **self.authorization, "candidateSourceCommit": metadata["source"]["commit"]})
+
+
 class SafetyTest(unittest.TestCase):
     def test_only_known_data_pack_adapters_may_omit_gradle_projection(self):
         with tempfile.TemporaryDirectory() as folder:
