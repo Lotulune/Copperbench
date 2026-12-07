@@ -27,15 +27,11 @@
 
 package net.mcreator.generator.template;
 
-import net.mcreator.generator.GeneratorGradleCache;
-import net.mcreator.io.zip.ZipIO;
 import net.mcreator.java.ProjectJarManager;
 import net.mcreator.util.TestUtil;
 import net.mcreator.workspace.Workspace;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.fife.rsta.ac.java.buildpath.DirSourceLocation;
-import org.fife.rsta.ac.java.buildpath.SourceLocation;
 import org.fife.rsta.ac.java.rjc.ast.CompilationUnit;
 import org.fife.rsta.ac.java.rjc.ast.TypeDeclaration;
 import org.fife.rsta.ac.java.rjc.lexer.Scanner;
@@ -45,7 +41,6 @@ import org.jboss.forge.roaster.model.source.JavaClassSource;
 import org.jboss.forge.roaster.model.source.MethodSource;
 
 import javax.annotation.Nonnull;
-import java.io.File;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -70,20 +65,7 @@ import java.util.Map;
 			try {
 				ProjectJarManager jarManager = workspace.getGenerator().getProjectJarManager();
 				if (jarManager != null) {
-					SourceLocation sourceLocation = jarManager.getSourceLocForClass(key);
-					String sourcePath = key.replace(".", "/") + ".java";
-					String code = null;
-					if (sourceLocation instanceof DirSourceLocation) {
-						// CFR and some Gradle tooling configurations expose sources as a directory.
-						File sourceRoot = new File(sourceLocation.getLocationAsString());
-						File sourceFile = new File(sourceRoot, sourcePath);
-						if (sourceFile.isFile()) {
-							LOG.debug("Reading Minecraft source {} from {}", key, sourceFile);
-							code = Files.readString(sourceFile.toPath(), StandardCharsets.UTF_8);
-						}
-					} else if (sourceLocation != null) {
-						code = ZipIO.readCodeInZip(new File(sourceLocation.getLocationAsString()), sourcePath);
-					}
+					String code = jarManager.getSourceCodeForClass(key);
 					if (code == null)
 						code = readClasspathSource(jarManager, key, sourcePath);
 					if (code == null)

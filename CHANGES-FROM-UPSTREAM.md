@@ -2,6 +2,12 @@
 
 This distribution is based on MCreator `2026.2.33518` at commit `361429609b772039a3eb9ab81662c25b225f1d0d`. The built-in Fabric generator is based on `26.1.2-2026.2-2.8` at commit `abfe19329126b679a26baafe5cade5a75d455528`.
 
+## Integration: MCreator 2026.3.49611 sync (branch `integration/2026.3`, not released)
+
+- Import the MCreator `2026.3.49611` tree (commit `b3bc648485848dca471679fd5d59fc1cabf9ce30`) with a three-way merge against `2026.2.33518`, renames off. Upstream history is not a parent of the merge commit; the tag and commit are recorded here. `main` and released packages still use `2026.2.33518`.
+- Keep `generator-26.1.x`, `generator-addon-26.1x` and `mcreator-link/neoforge-26.1.2` as Copperbench plugins (upstream 2026.3 removes them). Hold back upstream `generator-26.3.x`, `generator-addon-26.5x` and `mcreator-link/neoforge-26.3`: their generator names would deep-merge with the native `neoforge-26.3` and `fabric-26.3` tracks.
+- Keep the deleted `.idea` files, `FUNDING.yml` and the dependency-submission workflow deleted. Keep Copperbench CI, README and branding; take upstream security fixes (`SingleAppHandler` deserialization filter, `javax.xml.accessExternalDTD`), the per-WebView `http://mcreator/` resource handler in place of the global scheme handler, and upstream fixes in `neoforge-1.21.1`.
+
 ## 2026-12-06 0.1.21 trial fixes and Fabric generator recheck (0.1.22)
 
 - Port the `fabric-1.21.1` templates that came from newer Fabric generators to Minecraft 1.21.1 / Fabric API 0.116, so every element type, trigger and procedure block in a full `GeneratorsTest` sweep compiles and the generated mod starts a dedicated server. Swords build their main-hand attribute modifiers directly, because vanilla 1.21.1 `SwordItem.createAttributes` takes an integer and the template passed a float; fractional damage is kept. Procedure blocks that are plain vanilla code come from `neoforge-1.21.1`; `fabric-1.21.1/mappings/` drops the NeoForge `DeferredHolder.get()` suffix; dimension portal templates are explicit ports instead of patches on decompiled source; item JSON no longer emits `neoforge:separate_transforms`; the enchanting table mixin targets `EnchantingTableBlock.isValidBookShelf`; strippable blocks strip in `useItemOn`; client-only triggers are guarded by `EnvType.CLIENT`; walls drop custom block-state properties and MISC entities are not added as natural spawns. `GTServerRun` passes the Fabric `build` and `runServer` task names separately.

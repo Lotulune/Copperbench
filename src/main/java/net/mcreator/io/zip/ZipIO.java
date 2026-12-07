@@ -30,6 +30,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -136,6 +137,9 @@ public class ZipIO {
 						output.write(buffer, 0, read);
 					}
 				}
+				// Restore the original modification time stored in the ZIP entry (see createZipEntry)
+				if (entry.getTime() > 0)
+					Files.setLastModifiedTime(target, FileTime.fromMillis(entry.getTime()));
 			}
 		}
 	}
