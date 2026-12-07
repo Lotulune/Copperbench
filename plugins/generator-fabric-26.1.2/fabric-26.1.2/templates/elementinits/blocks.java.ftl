@@ -89,7 +89,8 @@ public class ${JavaModName}Blocks {
 	public static void load() {
 		<#list 0..chunks?size-1 as i>register${i}();</#list>
 
-        <#list sub_blocks as block>
+        <#-- the chunk loop variable is out of scope here, so list every block -->
+        <#list blocks as block>
             <#if block.getModElement().getTypeString() != "dimension">
                 <#if block.strippingResult?? && !block.strippingResult.isEmpty()>
                     StrippableBlockRegistry.register(${JavaModName}Blocks.${block.getModElement().getRegistryNameUpper()}, ${mappedBlockToBlock(block.strippingResult)});

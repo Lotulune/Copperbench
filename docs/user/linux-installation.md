@@ -6,30 +6,30 @@
 
 ## 校验与安装
 
-核对同一 Release 附带的 `linux-candidate-sha256.txt`、`LINUX-RELEASE-AUTHORIZATION.json` 及 GitHub 来源证明。以下文件名和哈希对应 0.1.21；其他版本应使用自己的校验清单。
+核对同一 Release 附带的 `linux-candidate-sha256.txt`、`LINUX-RELEASE-AUTHORIZATION.json` 及 GitHub 来源证明。以下文件名和哈希对应 0.1.22；其他版本应使用自己的校验清单。
 
-[Linux 0.1.21](https://github.com/Lotulune/Copperbench/releases/tag/v0.1.21-linux-stable) 的公开文件哈希如下，仅适用于该版本：
+[Linux 0.1.22](https://github.com/Lotulune/Copperbench/releases/tag/v0.1.22-linux-stable) 的公开文件哈希如下，仅适用于该版本：
 
-- `copperbench_0.1.21_amd64.deb`：`4c161abf61f127b2efc4d05d88ee18b3449075d541fa6138b8aa5b9d09d2939e`。
-- `Copperbench.0.1.21.Linux.x86_64.tar.gz`：`78a89c711323539bbc463058fac463fb72db5aad8ddf8ab8ed0f6104e31394b2`。
-- `Copperbench.0.1.21.Linux.x86_64.Setup.tar.gz`：`b373f2e8ace756de7d69dd54c959c789baeaaf76c732caa9c21e40f667f4d608`。
+- `copperbench_0.1.22_amd64.deb`：`9c2aa6858a7b77f8333facb4a78158ac9a08d4adef515175597ce842e1d1f3eb`。
+- `Copperbench.0.1.22.Linux.x86_64.tar.gz`：`eff358f2561e1f0639ccf5a6677c76d84e550690f53f5166278f4869ab0a1cd0`。
+- `Copperbench.0.1.22.Linux.x86_64.Setup.tar.gz`：`f5f4867bd70bd386e444614af9c467d54d675c096cf6eeb0302be1abb51503c2`。
 
 图形安装：解压 Setup 包，运行 `Install Copperbench`，按[双语向导说明](graphical-installation.md)完成安装。
 
-下面以 0.1.21 为例；安装其他版本时使用对应 Release 的文件名与解压目录。在下载文件所在目录执行：
+下面以 0.1.22 为例；安装其他版本时使用对应 Release 的文件名与解压目录。在下载文件所在目录执行：
 
 ```sh
-sudo apt install ./copperbench_0.1.21_amd64.deb
+sudo apt install ./copperbench_0.1.22_amd64.deb
 ```
 
-然后从应用菜单启动 Copperbench，或运行 `copperbench`。0.1.21 便携版解压后运行：
+然后从应用菜单启动 Copperbench，或运行 `copperbench`。0.1.22 便携版解压后运行：
 
 ```sh
-tar -xzf Copperbench.0.1.21.Linux.x86_64.tar.gz
-./Copperbench0121/copperbench.sh
+tar -xzf Copperbench.0.1.22.Linux.x86_64.tar.gz
+./Copperbench0122/copperbench.sh
 ```
 
-GitHub 将候选包文件名中的空格规范化为点；原候选清单仍使用 `Copperbench 0.1.21 Linux x86_64.tar.gz`。两者字节和 SHA-256 相同；使用原候选校验器时，将下载文件保存为清单中的原名。
+GitHub 将候选包文件名中的空格规范化为点；原候选清单仍使用 `Copperbench 0.1.22 Linux x86_64.tar.gz`。两者字节和 SHA-256 相同；使用原候选校验器时，将下载文件保存为清单中的原名。
 
 ## 设置与使用
 
@@ -39,11 +39,11 @@ GNOME 自动登录会话可能需要通过系统提示正常解锁密钥环，JC
 
 Debian 包可用 `sudo apt remove copperbench` 卸载；用户设置和自行选择的工作区保留。继续按[第一件作品](first-creation.md)创作；若该安装版本没有首启引导，可按教程手动新建 Fabric 1.21.1 工作区。
 
-## 0.1.21 发布与验证
+## 0.1.22 发布与验证
 
-0.1.21 新增数据包工作区，并能打开已有的 Fabric 与 NeoForge Gradle 工程；资产页可以删除文件、按用途筛选纹理并注册声音；内置对话默认让 Agent 直接编写代码再验证。13 项候选门禁、独立消费者、来源证明与完整草稿下载比对通过。公开包及安装、升级、卸载的验证范围见[发布记录](../testing/linux-publication-0.1.21.md)。完整 GNOME/Wayland 桌面和玩家操作认证保持原范围，`formalSupportClaim=false`。
+0.1.22 修复 0.1.21 试用中发现的问题：Fabric 1.21.1 的剑和其余模板移植到 Minecraft 1.21.1，Fabric 1.20.1 与 Fabric 26.1.2 做了同样的复查；原版引用不再变成空气，删除的语言键和清空的字段重新打开后不再回来；新建工作区可以无人值守。13 项候选门禁、独立消费者、来源证明与完整草稿下载比对通过。公开包及安装、升级、卸载的验证范围见[发布记录](../testing/linux-publication-0.1.22.md)。完整 GNOME/Wayland 桌面和玩家操作认证保持原范围，`formalSupportClaim=false`。
 
-该版本变更见 [0.1.21 Linux 说明](../releases/v0.1.21-linux.md)；各平台当前版本见[当前下载](../releases/current.md)。
+该版本变更见 [0.1.22 Linux 说明](../releases/v0.1.22-linux.md)；各平台当前版本见[当前下载](../releases/current.md)。
 
 ## 历史 0.1.7 包的核验记录
 

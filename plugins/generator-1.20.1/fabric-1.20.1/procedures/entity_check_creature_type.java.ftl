@@ -1,11 +1,12 @@
+<#-- Minecraft 1.20.1 still groups creatures by MobType -->
 <#if field$type == "UNDEAD">
-(${input$entity}.is(EntityTypeTags.UNDEAD))
+(${input$entity} instanceof LivingEntity _livEnt${cbi} && _livEnt${cbi}.getMobType() == MobType.UNDEAD)
 <#elseif field$type == "ARTHROPOD">
-(${input$entity}.is(EntityTypeTags.ARTHROPOD))
+(${input$entity} instanceof LivingEntity _livEnt${cbi} && _livEnt${cbi}.getMobType() == MobType.ARTHROPOD)
 <#elseif field$type == "ILLAGER">
-(${input$entity}.is(EntityTypeTags.ILLAGER))
+(${input$entity} instanceof LivingEntity _livEnt${cbi} && _livEnt${cbi}.getMobType() == MobType.ILLAGER)
 <#elseif field$type == "WATER">
-(${input$entity}.is(EntityTypeTags.AQUATIC))
+(${input$entity} instanceof LivingEntity _livEnt${cbi} && _livEnt${cbi}.getMobType() == MobType.WATER)
 <#else>
-false<#-- fallback for workspaces using UNDEFINED type, as this one no longer exists in 1.20.6+ -->
+(${input$entity} instanceof LivingEntity _livEnt${cbi} && _livEnt${cbi}.getMobType() == MobType.UNDEFINED)
 </#if>

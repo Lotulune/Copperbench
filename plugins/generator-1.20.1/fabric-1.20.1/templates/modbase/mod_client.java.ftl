@@ -41,9 +41,20 @@ import net.fabricmc.api.Environment;
 		<#if w.hasElementsOfType("particle")>${JavaModName}ParticleTypes.clientLoad();</#if>
 		<#if w.hasElementsOfType("overlay")>${JavaModName}Overlays.load();</#if>
 		<#if w.hasElementsOfBaseType("block")>${JavaModName}Blocks.clientLoad();</#if>
+		<#list w.getGElementsOfType("block")?filter(e -> e.renderType() == 4) as block>${block.getModElement().getName()}Renderer.clientLoad();</#list>
+		<#if w.getGElementsOfType("tool")?filter(e -> e.toolType == "Shield")?size != 0>${JavaModName}Items.clientLoad();</#if>
+		<#if w.getGElementsOfType("item")?filter(e -> e.customProperties?has_content)?size != 0>${JavaModName}ItemProperties.clientLoad();</#if>
+		<#if w.getGElementsOfType("item")?filter(e -> e.getModels()?filter(a -> a.hasCustomJAVAModel())?has_content || e.hasCustomJAVAModel())?size != 0>${JavaModName}ItemRenderers.clientLoad();</#if>
 		<#if w.hasElementsOfType("gui")>${JavaModName}Screens.load();</#if>
-		<#if w.hasJavaModels()>${JavaModName}Models.load();</#if>
+		<#if w.hasElementsOfType("gui")>${JavaModName}Menus.clientLoad();</#if>
+		<#if w.hasJavaModels() || w.hasElementsOfType("specialentity")>${JavaModName}Models.clientLoad();</#if>
 		<#if w.hasElementsOfBaseType("entity")>${JavaModName}EntityRenderers.load();</#if>
+		<#if w.hasVariablesOfScope("GLOBAL_WORLD") || w.hasVariablesOfScope("GLOBAL_MAP")>
+		ClientPlayNetworking.registerGlobalReceiver(${JavaModName}Variables.SavedDataSyncMessage.TYPE, ${JavaModName}Variables.SavedDataSyncMessage::handleData);
+		</#if>
+		<#if w.hasVariablesOfScope("PLAYER_LIFETIME") || w.hasVariablesOfScope("PLAYER_PERSISTENT")>
+		ClientPlayNetworking.registerGlobalReceiver(${JavaModName}Variables.PlayerVariablesSyncMessage.TYPE, ${JavaModName}Variables.PlayerVariablesSyncMessage::handleData);
+		</#if>
 	}
 }
 

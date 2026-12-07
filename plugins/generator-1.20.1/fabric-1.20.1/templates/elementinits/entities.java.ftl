@@ -41,7 +41,6 @@ public class ${JavaModName}Entities {
                             of(${entity.getModElement().getName()}Entity::new, ${entity.mobSpawningType})
                                 .clientTrackingRange(${entity.trackingRange}).updateInterval(3)
                                 <#if entity.immuneToFire>.fireImmune()</#if>
-                                <#if entity.mobModelName == "Biped">.ridingOffset(-0.6f)</#if>
                                 .sized(${entity.modelWidth}f, ${entity.modelHeight}f));
                 <#elseif entity.getModElement().getTypeString() == "specialentity">
                     register("${entity.getModElement().getRegistryName()}",

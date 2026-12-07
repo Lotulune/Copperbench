@@ -37,9 +37,11 @@ package ${package}.client.gui;
 <#assign mx = data.W - data.width>
 <#assign my = data.H - data.height>
 
-public class ${name}Screen extends AbstractContainerScreen<${name}Menu> {
+public class ${name}Screen extends AbstractContainerScreen<${name}Menu> implements ${JavaModName}Screens.FabricScreenAccessor {
 
 	private final static HashMap<String, Object> guistate = ${name}Menu.guistate;
+
+	private boolean menuStateUpdateActive = false;
 
 	private final Level world;
 	private final int x, y, z;
@@ -70,6 +72,31 @@ public class ${name}Screen extends AbstractContainerScreen<${name}Menu> {
 		this.entity = container.entity;
 		this.imageWidth = ${data.width};
 		this.imageHeight = ${data.height};
+	}
+
+	@Override public void updateMenuState(int elementType, String name, Object elementState) {
+		menuStateUpdateActive = true;
+
+		<#if data.getComponentsOfType("TextField")?has_content>
+		if (elementType == 0 && elementState instanceof String stringState) {
+			<#list data.getComponentsOfType("TextField") as component>
+				<#if !component?is_first>else</#if> if (name.equals("${component.getName()}"))
+					${component.getName()}.setValue(stringState);
+			</#list>
+		}
+		</#if>
+
+		<#if data.getComponentsOfType("Checkbox")?has_content>
+		if (elementType == 1 && elementState instanceof Boolean logicState) {
+			<#list data.getComponentsOfType("Checkbox") as component>
+				<#if !component?is_first>else</#if> if (name.equals("${component.getName()}")) {
+					if (${component.getName()}.selected() != logicState) ${component.getName()}.onPress();
+				}
+			</#list>
+		}
+		</#if>
+
+		menuStateUpdateActive = false;
 	}
 
 	<#if data.doesPauseGame>
@@ -219,7 +246,11 @@ public class ${name}Screen extends AbstractContainerScreen<${name}Menu> {
 				}
 			}
 			</#if>;
-			${component.getName()}.setMaxLength(32767);
+			${component.getName()}.setMaxLength(8192);
+			${component.getName()}.setResponder(content -> {
+				if (!menuStateUpdateActive)
+					menu.sendMenuStateUpdate(entity, 0, "${component.getName()}", content, false);
+			});
 
 			guistate.put("text:${component.getName()}", ${component.getName()});
 			this.addWidget(this.${component.getName()});
@@ -235,14 +266,16 @@ public class ${name}Screen extends AbstractContainerScreen<${name}Menu> {
 					<@buttonOnClick component/>, this.font
 				)<@buttonDisplayCondition component/>;
 			<#else>
+				<#if hasProcedure(component.displayCondition)>
+				<#-- Minecraft 1.20.1 Button.Builder.build() takes no factory, so a conditional button subclasses Button directly -->
+				${component.getName()} = new Button(this.leftPos + ${component.gx(data.width)}, this.topPos + ${component.gy(data.height)},
+					${component.width}, ${component.height}, Component.translatable("gui.${modid}.${registryname}.${component.getName()}"),
+					<@buttonOnClick component/>, narration -> narration.get())<@buttonDisplayCondition component/>;
+				<#else>
 				${component.getName()} = Button.builder(Component.translatable("gui.${modid}.${registryname}.${component.getName()}"), <@buttonOnClick component/>)
 					.bounds(this.leftPos + ${component.gx(data.width)}, this.topPos + ${component.gy(data.height)},
-					${component.width}, ${component.height})
-					<#if hasProcedure(component.displayCondition)>
-						.build(builder -> new Button(builder)<@buttonDisplayCondition component/>);
-					<#else>
-						.build();
-					</#if>
+					${component.width}, ${component.height}).build();
+				</#if>
 			</#if>
 
 			guistate.put("button:${component.getName()}", ${component.getName()});
@@ -271,7 +304,15 @@ public class ${name}Screen extends AbstractContainerScreen<${name}Menu> {
 		<#list data.getComponentsOfType("Checkbox") as component>
 			${component.getName()} = new Checkbox(this.leftPos + ${(component.x - mx/2)?int}, this.topPos + ${(component.y - my/2)?int},
 					20, 20, Component.translatable("gui.${modid}.${registryname}.${component.getName()}"), <#if hasProcedure(component.isCheckedProcedure)>
-				<@procedureOBJToConditionCode component.isCheckedProcedure/><#else>false</#if>);
+				<@procedureOBJToConditionCode component.isCheckedProcedure/><#else>false</#if>) {
+				@Override public void onPress() {
+					super.onPress();
+					if (!menuStateUpdateActive)
+						menu.sendMenuStateUpdate(entity, 1, "${component.getName()}", this.selected(), false);
+				}
+			};
+			if (${component.getName()}.selected())
+				menu.sendMenuStateUpdate(entity, 1, "${component.getName()}", true, false);
 
 			guistate.put("checkbox:${component.getName()}", ${component.getName()});
 			this.addRenderableWidget(${component.getName()});

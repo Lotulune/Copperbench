@@ -26,7 +26,7 @@ package ${package}.world.features.treedecorators;
 
 public class ${name}TrunkDecorator extends TrunkVineDecorator {
 
-	public static MapCodec<${name}TrunkDecorator> CODEC = MapCodec.unit(${name}TrunkDecorator::new);
+	public static final Codec<${name}TrunkDecorator> CODEC = Codec.unit(${name}TrunkDecorator::new);
 
 	public static TreeDecoratorType<?> DECORATOR_TYPE = new TreeDecoratorType<>(CODEC);
 

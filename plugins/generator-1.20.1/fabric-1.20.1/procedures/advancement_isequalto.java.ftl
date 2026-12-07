@@ -1,2 +1,2 @@
-(world instanceof Level _lvl${cbi} && _lvl${cbi}.getServer() != null && _lvl${cbi}.getServer().getAdvancements()
-    .get(new ResourceLocation("${generator.map(field$achievement, "achievements")}")).value().equals(advancement))
+(world instanceof Level _lvl${cbi} && _lvl${cbi}.getServer() != null && advancement.equals(_lvl${cbi}.getServer().getAdvancements()
+    .getAdvancement(new ResourceLocation("${generator.map(field$achievement, "achievements")}"))))

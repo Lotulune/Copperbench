@@ -2,7 +2,7 @@
 
 [简体中文](data-packs.md) · [User guide](README.md)
 
-A data pack is a standalone workspace with no Fabric or NeoForge. It builds a ZIP that goes straight into a world's `datapacks` folder. Recipes, loot tables, advancements, functions and tags for a mod still belong in the mod workspace; you do not need a separate data pack for them. The current source has this entry; it is not in a released package yet.
+A data pack is a standalone workspace with no Fabric or NeoForge. It builds a ZIP that goes straight into a world's `datapacks` folder. Recipes, loot tables, advancements, functions and tags for a mod still belong in the mod workspace; you do not need a separate data pack for them. Packages from 0.1.21 onward include this entry.
 
 ## Create one
 

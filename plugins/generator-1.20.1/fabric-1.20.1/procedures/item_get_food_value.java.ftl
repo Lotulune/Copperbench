@@ -1,2 +1,2 @@
 <#include "mcitems.ftl">
-/*@int*/(${mappedMCItemToItemStackCode(input$item)}.has(DataComponents.FOOD) ? ${mappedMCItemToItemStackCode(input$item)}.get(DataComponents.FOOD).nutrition() : 0)
+/*@int*/(${mappedMCItemToItem(input$item)}.isEdible() ? ${mappedMCItemToItem(input$item)}.getFoodProperties().getNutrition() : 0)

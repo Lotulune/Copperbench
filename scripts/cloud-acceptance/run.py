@@ -20,6 +20,7 @@ from common import command, require, save, sha256
 
 REPOSITORY = "Lotulune/Copperbench"
 REGISTRY_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Copperbench"
+LINUX_AUTHORIZATION = "LINUX-RELEASE-AUTHORIZATION.json"
 
 
 def release_version(tag):
@@ -54,6 +55,22 @@ def verify_provenance(results, digest, source, workflow, ref, run_id, attempt=No
                         for subject in result.get("statement", {}).get("subject", []))):
             return invocation
     raise AssertionError("Verified attestation does not bind the expected artifact, source and workflow run")
+
+
+def linux_binary_source(metadata, authorization, public_tag, version):
+    """Return the frozen candidate source that the published Linux authorization binds.
+
+    The signed Linux tag, like the Windows tag, can be newer than the candidate's source, so the
+    source comes from the candidate and its authorization rather than from either tag.
+    """
+    source = metadata["source"]["commit"]
+    require(re.fullmatch(r"[0-9a-f]{40}", source) and metadata["productVersion"] == version,
+            "Linux metadata does not name an exact source for this version")
+    require(authorization.get("status") == "approved" and authorization.get("releaseTag") == public_tag
+            and authorization.get("candidateSourceCommit") == source
+            and authorization.get("candidateId") == metadata.get("candidateId"),
+            "Linux authorization does not bind this release tag and frozen candidate")
+    return source
 
 
 def windows_registration():
@@ -123,6 +140,16 @@ class Acceptance:
             require(Path(path).is_file() and sha256(path) == digest, "User data changed or disappeared: " + path)
         self.checkpoint(label, preservedFiles=dict(self.sentinels))
 
+    def fetch(self, public_tag, asset, dest, label):
+        require(Path(asset["name"]).name == asset["name"], "Asset name is not a leaf filename")
+        self.run(["gh", "release", "download", public_tag, "--repo", REPOSITORY, "--pattern", asset["name"],
+                  "--dir", dest], label, timeout=900)
+        path = dest / asset["name"]
+        digest = sha256(path)
+        require(path.stat().st_size == asset["size"] and asset.get("digest") == "sha256:" + digest,
+                "Public asset digest or size mismatch")
+        return {"name": asset["name"], "size": asset["size"], "sha256": digest, "url": asset["browser_download_url"]}
+
     def download(self, tag):
         version = release_version(tag)
         actual_tag = tag if os.name == "nt" else tag + "-linux-stable"
@@ -130,32 +157,31 @@ class Acceptance:
         dest.mkdir(parents=True)
         info = json.loads(self.run(["gh", "api", f"repos/{REPOSITORY}/releases/tags/{actual_tag}"], tag + "-release-api"))
         require(info["tag_name"] == actual_tag and not info["draft"] and not info["prerelease"], "Release is not public stable")
-        source = json.loads(self.run(["gh", "api", f"repos/{REPOSITORY}/commits/{tag}"], tag + "-source-api"))["sha"]
         metadata_name = "RELEASE-METADATA.json" if os.name == "nt" else "LINUX-CANDIDATE-METADATA.json"
         suffix = ".exe" if os.name == "nt" else (".deb" if self.args.variant == "deb" else ".Setup.tar.gz")
         candidates = [a for a in info["assets"] if a["name"].endswith(suffix)]
         require(len(candidates) == 1, "Release has no unique installer asset")
         package_asset = candidates[0]
-        selected = [next(a for a in info["assets"] if a["name"] == metadata_name), package_asset]
-        assets = []
-        for asset in selected:
-            require(Path(asset["name"]).name == asset["name"], "Asset name is not a leaf filename")
-            self.run(["gh", "release", "download", actual_tag, "--repo", REPOSITORY, "--pattern", asset["name"],
-                      "--dir", dest], tag + "-download-" + ("metadata" if asset["name"] == metadata_name else "package"), timeout=900)
-            path = dest / asset["name"]
-            digest = sha256(path)
-            require(path.stat().st_size == asset["size"] and asset.get("digest") == "sha256:" + digest,
-                    "Public asset digest or size mismatch")
-            assets.append({"name": asset["name"], "size": asset["size"], "sha256": digest, "url": asset["browser_download_url"]})
+        metadata_asset = next(a for a in info["assets"] if a["name"] == metadata_name)
+        assets = [self.fetch(actual_tag, metadata_asset, dest, tag + "-download-metadata"),
+                  self.fetch(actual_tag, package_asset, dest, tag + "-download-package")]
         metadata = json.loads((dest / metadata_name).read_text(encoding="utf-8-sig"))
         save(self.evidence / tag / metadata_name, metadata)
+        authorization = None
         if os.name == "nt":
+            source = json.loads(self.run(["gh", "api", f"repos/{REPOSITORY}/commits/{tag}"], tag + "-source-api"))["sha"]
             require(metadata["tag"] == tag and metadata["commit"] == source and metadata["binarySource"]["commit"] == source,
                     "Windows metadata source does not match the release tag")
             workflow, ref, run_id, attempt = "deploy.yml", "refs/tags/" + tag, metadata["workflowRun"], None
         else:
-            require(metadata["productVersion"] == version and metadata["source"]["commit"] == source,
-                    "Linux metadata source does not match the release tag")
+            authorization_asset = next((a for a in info["assets"] if a["name"] == LINUX_AUTHORIZATION), None)
+            require(authorization_asset is not None, "Linux release has no published authorization")
+            authorization = self.fetch(actual_tag, authorization_asset, dest, tag + "-download-authorization")
+            source = linux_binary_source(metadata, json.loads((dest / LINUX_AUTHORIZATION).read_text(encoding="utf-8-sig")),
+                                         actual_tag, version)
+            history = self.run(["gh", "api", f"repos/{REPOSITORY}/compare/{source}...{actual_tag}", "--jq", ".status"],
+                               tag + "-source-history").strip()
+            require(history in ("ahead", "identical"), "Linux candidate source is not in the signed Linux tag history")
             role = "deb" if self.args.variant == "deb" else "setup"
             expected = metadata["assets"][role]
             require(expected["name"].replace(" ", ".") == package_asset["name"] and expected["sha256"] == assets[1]["sha256"]
@@ -170,6 +196,8 @@ class Acceptance:
             results = json.loads(output)
             asset["attestationRun"] = verify_provenance(results, asset["sha256"], source, workflow, ref, run_id, attempt)
         self.record["releases"][tag] = {"publicTag": actual_tag, "sourceCommit": source, "assets": assets}
+        if authorization:
+            self.record["releases"][tag]["authorization"] = authorization
         self.checkpoint(tag + "-public-package-identity", sourceCommit=source)
         return dest / package_asset["name"]
 

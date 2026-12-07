@@ -159,7 +159,10 @@
 </#function>
 
 <#function mappedMCItemToBlockStateJSON mappedBlock>
-    <#if !mappedBlock.getUnmappedValue().startsWith("TAG:")>
+    <#if mappedBlock.getUnmappedValue().startsWith("CUSTOM:")>
+        <#-- blocksitems has no mapping for custom elements; Minecraft fills in the default state of a named block -->
+        <#return '{ "Name": "' + mappedMCItemToRegistryName(mappedBlock) + '" }'>
+    <#elseif !mappedBlock.getUnmappedValue().startsWith("TAG:")>
         <#assign mapped = generator.map(mappedBlock.getUnmappedValue(), "blocksitems", 1) />
         <#if !mapped?starts_with("#")>
             <#if !mapped.contains(":")><#assign mapped = "minecraft:" + mapped /></#if>
@@ -180,7 +183,8 @@
 <#function mappedMCItemToItemObjectJSON mappedBlock>
     <#if mappedBlock.getUnmappedValue().startsWith("CUSTOM:")>
         <#assign customelement = generator.getRegistryNameFromFullName(mappedBlock.getUnmappedValue())!""/>
-        <#if customelement?has_content><#return '"item": "${modid}:' + customelement + '"'><#else><#return '"item": "minecraft:air"'></#if>
+        <#-- armor pieces and sign wall variants are registered with their suffix -->
+        <#if customelement?has_content><#return '"item": "${modid}:' + handleExtension(mappedBlock, customelement) + '"'><#else><#return '"item": "minecraft:air"'></#if>
     <#elseif mappedBlock.getUnmappedValue().startsWith("TAG:")>
         <#return '"tag": "' + mappedBlock.getUnmappedValue().replace("TAG:", "")?lower_case + '"'>
     <#else>

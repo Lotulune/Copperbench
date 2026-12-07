@@ -13,15 +13,15 @@
 | **预览与协商边界** | 26.3 需显式预览；editor schema 1.1、字段发现、doctor、生成预检和版本复制仍按各自合同与授权范围使用 | [编辑器](ai/editor-schema.md) · [版本复制](ai/version-copy-upgrade.md) · [Agent](ai/getting-started.md) |
 | **包级验收边界** | 最终包安装／升级／卸载、GNOME Wayland/Xorg、Blockbench 往返、偏好迁移、玩家玩法和同世界重开按各包记录确认；旧性能和缓存结论保留原范围 | [平台验证范围](releases/current.md) |
 
-## 0.1.21 发布快照
+## 0.1.22 发布快照
 
-Windows 与 Linux **0.1.21** 已公开，下载链接与核验见[当前下载](releases/current.md)。两平台二进制源码为 `18fa33ee559e92eb956b5a5d6cb2e7a033af2aa0`；Linux 签名发布标签指向 `c577abbfaaa2bb4ca0a2043cb21f283fcac617a0`。
+Windows 与 Linux **0.1.22** 已公开，下载链接与核验见[当前下载](releases/current.md)。Windows 二进制源码为 `e23f55ea27787136646a087de7ef3c9087e02aaf`，Linux 为 `b2da4d8ab8fd96e44632e15f59decb4f6116f4b2`，两者之间只改了发布记录和 `product-status.json`；Linux 签名发布标签指向 `eb9223f16a1f665705a7cdfedcb498525cad73a1`。
 
 | 层次 | 范围 | 入口与证据 |
 | --- | --- | --- |
-| **0.1.21 更新** | 数据包工作区、打开已有 Gradle 工程、资产删除与声音、默认原生 Agent 路线及修复 | [Windows 变更](releases/v0.1.21.md) · [Linux 变更](releases/v0.1.21-linux.md) |
-| **发布验证** | Windows 公开资产与更新组件核验；Linux 候选、独立消费者、签名授权及完整草稿比对 | [Windows 记录](testing/maintenance-release-0.1.21.md) · [Linux 记录](testing/linux-publication-0.1.21.md) |
-| **验证范围** | 本地构建的便携包在发布前验收接管工程与数据包，发布校验和云端安装验收分别记录；数据包加载与接管工程验收在 GameTest 宿主中完成，未由玩家在客户端中游玩；完整桌面与玩家认证未扩展，Linux `formalSupportClaim=false` | [包级验收](testing/installed-release-0.1.21.md) · [Linux 固定授权](testing/maintenance-linux-0.1.21.md) |
+| **0.1.22 更新** | 修复 0.1.21 试用问题：Fabric 1.21.1 模板移植到 1.21.1，Fabric 1.20.1 与 26.1.2 复查，原版引用不再变成空气，保存时不再留下已删除的条目，无人值守新建工作区 | [Windows 变更](releases/v0.1.22.md) · [Linux 变更](releases/v0.1.22-linux.md) |
+| **发布验证** | Windows 公开资产与更新组件核验；Linux 候选、独立消费者、签名授权及完整草稿比对 | [Windows 记录](testing/maintenance-release-0.1.22.md) · [Linux 记录](testing/linux-publication-0.1.22.md) |
+| **验证范围** | 试用问题在 Fabric 1.21.1 客户端中由玩家验收，使用的是开发导出版而非发布字节；本地构建的便携包在发布前验收无人值守新建与 Fabric 1.21.1／1.20.1 构建；发布校验和云端安装验收分别记录；其他加载器与版本的玩法、完整桌面认证未扩展，Linux `formalSupportClaim=false` | [包级验收](testing/installed-release-0.1.22.md) · [Linux 固定授权](testing/maintenance-linux-0.1.22.md) |
 
 ## 支持范围
 

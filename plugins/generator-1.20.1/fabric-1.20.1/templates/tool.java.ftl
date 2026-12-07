@@ -96,7 +96,7 @@ public class ${name}Item extends ${data.toolType?replace("Spade", "Shovel")?repl
 		}
 	<#elseif data.toolType=="MultiTool">
 		@Override public boolean isCorrectToolForDrops(BlockState blockstate) {
-			int tier = ${data.harvestLevel};
+			int tier = <#if data.blockDropsTier == "STONE">1<#elseif data.blockDropsTier == "IRON">2<#elseif data.blockDropsTier == "DIAMOND">3<#elseif data.blockDropsTier == "NETHERITE">4<#else>0</#if>;
 			if (tier < 3 && blockstate.is(BlockTags.NEEDS_DIAMOND_TOOL)) {
 				return false;
 			} else if (tier < 2 && blockstate.is(BlockTags.NEEDS_IRON_TOOL)) {
@@ -195,7 +195,7 @@ public class ${name}Item extends Item {
 	}
 
 	@Override public float getDestroySpeed(ItemStack itemstack, BlockState blockstate) {
-		return <#if data.blocksAffected?has_content>${containsAnyOfBlocks(data.blocksAffected "blockstate")} ? ${data.efficiency} : </#if>1f;
+		return <#if data.blocksAffected?has_content>${containsAnyOfBlocks(data.blocksAffected "blockstate")} ? ${data.efficiency}f : </#if>1f;
 	}
 
 	@Override public boolean mineBlock(ItemStack stack, Level world, BlockState state, BlockPos pos, LivingEntity entity) {
@@ -343,9 +343,13 @@ public class ${name}Item extends FishingRodItem {
 
 	<@onCrafted data.onCrafted/>
 
+	<@onEntitySwing data.onEntitySwing/>
+
 	<@onStoppedUsing data.onStoppedUsing/>
 
 	<@onItemTick data.onItemInUseTick, data.onItemInInventoryTick/>
+
+	<@onDroppedByPlayer data.onDroppedByPlayer/>
 
 	<@hasGlow data.glowCondition/>
 </#macro>
