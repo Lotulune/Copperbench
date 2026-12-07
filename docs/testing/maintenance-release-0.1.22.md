@@ -66,11 +66,31 @@ Not covered by the in-game acceptance:
 
 ## Local package check
 
-PENDING
+Before tagging, `exportWindowsZip` was built locally from `main` at `b2da4d8ab`, after the release preparation was merged. The resulting `Copperbench 0.1.22 Windows 64bit.zip` has SHA-256 `83091bc4…4feb6e`. It is larger than a CI package because the local export copies the Gradle distributions found in the local caches. It was extracted and started through its own `copperbench.exe` with an isolated `COPPERBENCH_HOME` and the warm product Gradle user home.
+
+| Check | How | Result |
+| --- | --- | --- |
+| Unattended creation | `bootstrap allow-unattended-create` for a test directory, then `create-workspace --no-prompt true` for each workspace below | passed: both workspaces were created without a prompt and recorded `unattended_create`. The policy was revoked afterwards. |
+| Fabric 1.21.1 sword and coal recipe | Python SDK with the packaged `copperbench.exe`: a sword with 6.5 attack damage and 1.6 attack speed, a shapeless coal + charcoal → diamond recipe, then a build | passed: both names were normalized when written, the recipe names `minecraft:coal` and `minecraft:charcoal`, the sword's main-hand modifiers are 5.5 and −2.4, and the build succeeded. |
+| Fabric 1.20.1 | The same elements and build in a `fabric-1.20.1` workspace | passed: the build succeeded. |
+| Desktop | Packaged app, first run | The title, footer and About page show 0.1.22 (About: MCreator core 2026.2.99999). After the mirror prompt and tour, one click on the title-bar close exited the app normally. |
+
+Screenshots, logs and hashes are kept locally under `output/minecraft-validation/release-0.1.22-package/`, which is not committed.
+
+Found and not changed in this release; both are the same in 0.1.21:
+
+- On 1.20.1, a bare `Items.COAL` maps to the `#minecraft:coals` tag, so the recipe's first ingredient also accepts charcoal. On 1.21.1 it is normalized to coal only.
+- The Fabric and NeoForge 1.20.1 sword templates add `damageVsEntity` − 2 to the vanilla sword base of 3. By the vanilla formula, a sword set to 6.5 would show 8.5 attack damage, while the newer generators show 6.5. This was read from the generated code, not checked in game.
+
+Not covered by the package check:
+
+- gameplay in a client;
+- installer EXE and MSIX installation and upgrade;
+- Linux packages.
 
 ## Package and publication boundary
 
-Official 0.1.22 packages are not published at this source snapshot. Public downloads stay at 0.1.21 until two things happen: the signed Windows latest-main build passes, and the frozen Linux producer, consumer and promotion pass. Package metadata, checksums, provenance and post-publication receipts will identify the actual bytes. The in-game acceptance above used a development export of `main`, not the published bytes.
+Official 0.1.22 packages are not published at this source snapshot. Public downloads stay at 0.1.21 until two things happen: the signed Windows latest-main build passes, and the frozen Linux producer, consumer and promotion pass. Package metadata, checksums, provenance and post-publication receipts will identify the actual bytes. The in-game acceptance above used a development export of `main`, and the local package check used a package built from this source; neither is the published bytes.
 
 Existing workspace formats are unchanged. Generated gameplay code changes in these places:
 

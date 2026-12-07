@@ -53,7 +53,7 @@
         "documentation": {
           "status": "pending"
         },
-        "installedPackageAcceptance": "pending; a locally built package of the release source is checked before tagging",
+        "installedPackageAcceptance": "pending for published packages; a locally built portable package of the release source passed unattended creation, Fabric 1.21.1 and Fabric 1.20.1 workspace builds and desktop checks before tagging",
         "fullGameplayAcceptance": "partial; on a development export of main 197dd4609 a player checked a Fabric 1.21.1 sword's attributes and crafted coal plus charcoal into a diamond in a client, then saved and quit; NeoForge swords, the other ported Fabric 1.21.1 templates and the Fabric 1.20.1 and 26.1.2 templates were checked by compile and dedicated-server sweeps, not in a client",
         "nativeUiEvidence": "docs/testing/maintenance-release-0.1.22.md"
       }
