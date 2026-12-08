@@ -242,6 +242,15 @@ Blocks.WAXED_LIGHTNING_ROD:
 Blocks.WAXED_OXIDIZED_LIGHTNING_ROD:
   - Blocks.LIGHTNING_ROD.waxed().oxidized()
   - "waxed_oxidized_lightning_rod"
+Blocks.WAXED_OXIDIZED_COPPER_BARS:
+  - Blocks.COPPER_BARS.waxed().oxidized()
+  - "waxed_oxidized_copper_bars"
+Blocks.EXPOSED_COPPER_GOLEM_STATUE:
+  - Blocks.COPPER_GOLEM_STATUE.weathering().exposed()
+  - "exposed_copper_golem_statue"
+Blocks.CARPET#3:
+  - Blocks.CARPET.lightBlue()
+  - "light_blue_carpet"
 Items.WHITE_BUNDLE:
   - Items.DYED_BUNDLE.white()
   - "white_bundle"
