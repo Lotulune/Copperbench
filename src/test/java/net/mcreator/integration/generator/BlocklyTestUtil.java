@@ -81,7 +81,18 @@ public class BlocklyTestUtil {
 				.map(ExternalBlockLoader::getDefinedBlocks)
 				.filter(blocks -> blocks.get(toolboxBlock.getMachineName()) == toolboxBlock).findFirst()
 				.orElse(Map.of());
-		Matcher matcher = NESTED_BLOCK_TYPE.matcher(toolboxBlock.getToolboxTestXML());
+		return findUnsupportedBlock(toolboxBlock.getToolboxTestXML(), editorBlocks, generatorBlocks);
+	}
+
+	/**
+	 * @param xml             Blockly XML to scan, such as a toolbox default or a test harness built around a block
+	 * @param editorBlocks    blocks defined for the editor the XML belongs to
+	 * @param generatorBlocks blocks of that editor the generator supports
+	 * @return the first block type of the editor that the generator does not support, or {@code null}
+	 */
+	@Nullable static String findUnsupportedBlock(String xml, Map<String, ToolboxBlock> editorBlocks,
+			Set<String> generatorBlocks) {
+		Matcher matcher = NESTED_BLOCK_TYPE.matcher(xml);
 		while (matcher.find()) {
 			String type = matcher.group(1);
 			if (editorBlocks.containsKey(type) && !generatorBlocks.contains(type))

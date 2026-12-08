@@ -28,4 +28,22 @@ class BlocklyTestUtilNestedBlocksTest {
 		assertNull(BlocklyTestUtil.findUnsupportedNestedBlock(itemDamaged,
 				Set.of("item_damaged", "item_predicate", "data_component_predicate_damage")));
 	}
+
+	@Test void harnessWrappersThatTheGeneratorLacksAreReported() {
+		var featureBlocks = BlocklyLoader.INSTANCE.getBlockLoader(BlocklyEditorType.FEATURE).getDefinedBlocks();
+		// shape of the GTFeatureBlocks harness for block holder sets; feature_container is defined in JavaScript
+		String harness = """
+				<xml><block type="feature_container"><value name="feature"><block type="feature_no_op"></block></value>
+				<next><block type="placement_block_predicate_filter"><value name="condition">
+				<block type="block_predicate_matching_blocks"><value name="blockSet"><block type="block_holderset_tag">
+				</block></value></block></value></block></next></block></xml>""";
+
+		// Minecraft 1.20.1 templates cover block holder sets but not the placement and predicate around them
+		assertEquals("placement_block_predicate_filter", BlocklyTestUtil.findUnsupportedBlock(harness, featureBlocks,
+				Set.of("feature_no_op", "block_holderset_tag", "block_holderset_list")));
+		assertEquals("block_predicate_matching_blocks", BlocklyTestUtil.findUnsupportedBlock(harness, featureBlocks,
+				Set.of("feature_no_op", "block_holderset_tag", "placement_block_predicate_filter")));
+		assertNull(BlocklyTestUtil.findUnsupportedBlock(harness, featureBlocks, Set.of("feature_no_op",
+				"block_holderset_tag", "placement_block_predicate_filter", "block_predicate_matching_blocks")));
+	}
 }

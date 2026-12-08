@@ -33,6 +33,7 @@ import net.mcreator.workspace.elements.ModElement;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -46,8 +47,9 @@ public class GTFeatureBlocks {
 
 		var blocks = ElementUtil.loadBlocks(workspace);
 
-		for (ToolboxBlock featureBlock : BlocklyLoader.INSTANCE.getBlockLoader(BlocklyEditorType.FEATURE)
-				.getDefinedBlocks().values()) {
+		Map<String, ToolboxBlock> featureBlocks = BlocklyLoader.INSTANCE.getBlockLoader(BlocklyEditorType.FEATURE)
+				.getDefinedBlocks();
+		for (ToolboxBlock featureBlock : featureBlocks.values()) {
 			StringBuilder additionalXML = new StringBuilder();
 
 			if (!BlocklyTestUtil.validateToolboxBlock(featureBlock, generatorBlocks, workspace))
@@ -232,6 +234,15 @@ public class GTFeatureBlocks {
 					continue;
 				}
 				}
+			}
+
+			// The harness wraps some blocks in others; a wrapper this generator lacks would only produce a compile error
+			String unsupportedWrapper = BlocklyTestUtil.findUnsupportedBlock(feature.featurexml, featureBlocks,
+					generatorBlocks);
+			if (unsupportedWrapper != null) {
+				LOG.info("[{}] Skipping feature block {}: its test harness uses {}, which this generator does not support",
+						generatorName, featureBlock.getMachineName(), unsupportedWrapper);
+				continue;
 			}
 
 			try {
