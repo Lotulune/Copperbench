@@ -36,6 +36,7 @@ public class HiddenSection extends PreferencesSection {
 	public final PreferencesEntry<File> java_home;
 	public final StringEntry uiTheme;
 	public final StringEntry lastWebsiteNewsRead;
+	public final BooleanEntry enableJavaPlugins;
 	public final BooleanEntry chinaMirrorsPrompted;
 	public final StringEntry defenderExclusions;
 
@@ -58,6 +59,8 @@ public class HiddenSection extends PreferencesSection {
 		});
 		uiTheme = addEntry(new StringEntry("uiTheme", "default_dark"));
 		lastWebsiteNewsRead = addEntry(new StringEntry("lastWebsiteNewsRead", ""));
+		// Copperbench keeps Java plugins disabled by default (ADR-0006); upstream 2026.3 removed this switch
+		enableJavaPlugins = addEntry(new BooleanEntry("enableJavaPlugins", false));
 		chinaMirrorsPrompted = addEntry(new BooleanEntry("chinaMirrorsPrompted", false));
 		defenderExclusions = addEntry(new StringEntry("defenderExclusions",
 				"")); // empty if user was not asked yet, otherwise "added", "skipped" or "failed"

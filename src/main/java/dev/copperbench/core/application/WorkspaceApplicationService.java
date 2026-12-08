@@ -4114,7 +4114,7 @@ public final class WorkspaceApplicationService {
 
 	private String overlaySection(String field) {
 		if (isResourceReferenceField(field)) return "resources";
-		if (field.equals("sx") || field.equals("sy") || field.equals("ox") || field.equals("oy")
+		if (field.equals("spacingx") || field.equals("spacingy") || field.equals("offsetx") || field.equals("offsety")
 				|| field.equals("snapongrid")) return "layout";
 		if (field.equals("components")) return "components";
 		if (field.equals("priority") || field.equals("overlaytarget") || field.equals("displaycondition"))
@@ -6068,10 +6068,10 @@ public final class WorkspaceApplicationService {
 				if (!values.has("components")) values.add("components", new JsonArray());
 				if (!values.has("gridSettings")) {
 					JsonObject grid = new JsonObject();
-					grid.addProperty("sx", 18);
-					grid.addProperty("sy", 18);
-					grid.addProperty("ox", 11);
-					grid.addProperty("oy", 15);
+					grid.addProperty("spacingX", 9);
+					grid.addProperty("spacingY", 9);
+					grid.addProperty("offsetX", 0);
+					grid.addProperty("offsetY", 0);
 					grid.addProperty("snapOnGrid", false);
 					values.add("gridSettings", grid);
 				}

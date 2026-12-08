@@ -27,6 +27,8 @@
 
 package net.mcreator.generator.template;
 
+import net.mcreator.generator.GeneratorGradleCache;
+import net.mcreator.io.zip.ZipIO;
 import net.mcreator.java.ProjectJarManager;
 import net.mcreator.util.TestUtil;
 import net.mcreator.workspace.Workspace;
@@ -41,6 +43,7 @@ import org.jboss.forge.roaster.model.source.JavaClassSource;
 import org.jboss.forge.roaster.model.source.MethodSource;
 
 import javax.annotation.Nonnull;
+import java.io.File;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -65,6 +68,7 @@ import java.util.Map;
 			try {
 				ProjectJarManager jarManager = workspace.getGenerator().getProjectJarManager();
 				if (jarManager != null) {
+					String sourcePath = key.replace(".", "/") + ".java";
 					String code = jarManager.getSourceCodeForClass(key);
 					if (code == null)
 						code = readClasspathSource(jarManager, key, sourcePath);

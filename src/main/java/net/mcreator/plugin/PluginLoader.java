@@ -127,7 +127,8 @@ public class PluginLoader extends URLClassLoader {
 						plugin.getWeight());
 				addURL(plugin.toURL());
 
-				if (plugin.isJavaPlugin()) {
+				// Copperbench: Java plugins stay disabled unless enabled in preferences (ADR-0006)
+				if (PreferencesManager.PREFERENCES.hidden.enableJavaPlugins.get() && plugin.isJavaPlugin()) {
 					@SuppressWarnings("resource") DynamicURLClassLoader javaPluginCL = new DynamicURLClassLoader(
 							"PluginClassLoader-" + plugin.getID(), new URL[] {},
 							Thread.currentThread().getContextClassLoader());
@@ -140,6 +141,10 @@ public class PluginLoader extends URLClassLoader {
 					Constructor<?> ctor = clazz.getConstructor(Plugin.class);
 					JavaPlugin javaPlugin = (JavaPlugin) ctor.newInstance(plugin);
 					javaPlugins.add(javaPlugin);
+				} else if (plugin.isJavaPlugin()) {
+					LOG.warn("{} is Java plugin, but Java plugins are disabled in preferences", plugin.getID());
+
+					plugin.loaded_failure = "Java plugins disabled";
 				}
 			} catch (Throwable e) {
 				plugin.loaded_failure = "Load error: " + e.getMessage();

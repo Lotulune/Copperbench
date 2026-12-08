@@ -1008,7 +1008,7 @@ export const enUi: Record<string, string> = {
   "工作区文件，请核对路径后确认。": "workspace file at the selected location. Check the path before confirming.",
   "正在创建…": "Creating…",
   "创建工作区": "Create workspace",
-  "{0} 必须在 1–100 之间。": "{0} must be between 1 and 100.",
+  "{0} 必须在 {1}–100 之间。": "{0} must be between {1} and 100.",
   "Overlay Target 不能为空。": "Overlay target cannot be empty.",
   "Overlay 不支持 {0}；上游仅允许 Label / Image / Sprite / EntityModel。": "Overlay does not support {0}; upstream allows only Label, Image, Sprite, and EntityModel.",
   "Image 必须选择 SCREEN texture。": "Image requires a SCREEN texture.",

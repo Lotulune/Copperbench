@@ -19,6 +19,7 @@
 
 package net.mcreator.ui.mcp;
 
+import dev.copperbench.mcp.UpstreamMcpPolicy;
 import net.mcreator.io.mcp.transport.HttpMcpTransport;
 import net.mcreator.preferences.PreferencesManager;
 import net.mcreator.ui.MCreator;
@@ -53,7 +54,8 @@ public class MCreatorMcpManager implements Closeable {
 	};
 
 	public MCreatorMcpManager() {
-		if (PreferencesManager.PREFERENCES.integrations.mcpEnable.get()) {
+		// Copperbench: the upstream MCP server stays off, see UpstreamMcpPolicy
+		if (UpstreamMcpPolicy.upstreamServerAllowed() && PreferencesManager.PREFERENCES.integrations.mcpEnable.get()) {
 			this.mcreatorMcp = new MCreatorMcp(
 					new HttpMcpTransport(PreferencesManager.PREFERENCES.integrations.mcpPort.get()),
 					this::getCurrentMCreator);

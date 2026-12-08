@@ -36,8 +36,10 @@ public class IntegrationsSection extends PreferencesSection {
 
 		discordRichPresenceEnable = addEntry(new BooleanEntry("discordRichPresenceEnable", false));
 		googleAnalyticsEnable = addEntry(new BooleanEntry("googleAnalyticsEnable", false));
-		mcpEnable = addEntry(new BooleanEntry("mcpEnable", false));
-		mcpPort = addEntry(new IntegerEntry("mcpPort", 3025, 1024, 60000));
+		// Copperbench: the upstream MCP server is not offered (UpstreamMcpPolicy). These entries are not
+		// registered, so the preferences dialog does not show them and saved preferences cannot enable them.
+		mcpEnable = new BooleanEntry("mcpEnable", false);
+		mcpPort = new IntegerEntry("mcpPort", 3025, 1024, 60000);
 	}
 
 	@Override public String getSectionKey() {
