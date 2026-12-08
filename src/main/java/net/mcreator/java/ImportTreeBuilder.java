@@ -122,12 +122,29 @@ public class ImportTreeBuilder {
 		reloadClassesFromModImpl(generator.getSourceRoot(), generator.getSourceRoot(), store);
 	}
 
-	public static void loadClassesFromIndexedSources(Generator generator, Map<String, List<String>> store) {
-		File sourceIndex = new File(generator.getWorkspace().getWorkspaceFolder(),
-				"build/mcreator/minecraft-sources.txt");
+	/**
+	 * Adds the classes of the Minecraft source roots listed in the workspace source index
+	 * ({@code build/mcreator/minecraft-sources.txt}) to a copy of the given import tree.
+	 *
+	 * @param importTree      import tree to extend; it is not modified and may be unmodifiable
+	 * @param workspaceFolder workspace folder that may contain the source index
+	 * @return the given import tree when the workspace has no source index, otherwise an unmodifiable copy that also
+	 * contains the indexed classes
+	 */
+	public static Map<String, List<String>> withIndexedSources(Map<String, List<String>> importTree,
+			File workspaceFolder) {
+		File sourceIndex = new File(workspaceFolder, "build/mcreator/minecraft-sources.txt");
 		if (!sourceIndex.isFile())
-			return;
+			return importTree;
 
+		Map<String, List<String>> store = new ConcurrentHashMap<>();
+		importTree.forEach((className, packages) -> store.put(className,
+				Collections.synchronizedList(new ArrayList<>(packages))));
+		loadClassesFromIndexedSources(sourceIndex, store);
+		return Collections.unmodifiableMap(store);
+	}
+
+	private static void loadClassesFromIndexedSources(File sourceIndex, Map<String, List<String>> store) {
 		try {
 			for (String indexedPath : Files.readAllLines(sourceIndex.toPath(), StandardCharsets.UTF_8)) {
 				if (indexedPath.isBlank())

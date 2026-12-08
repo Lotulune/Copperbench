@@ -41,8 +41,9 @@ public class GeneratorGradleCache {
 	GeneratorGradleCache(Generator generator) {
 		projectJarManager = new ProjectJarManager(generator);
 		this.classpath = projectJarManager.getClasspath();
-		this.importTree = ImportTreeBuilder.generateImportTree(this.projectJarManager);
-		ImportTreeBuilder.loadClassesFromIndexedSources(generator, this.importTree);
+		this.importTree = ImportTreeBuilder.withIndexedSources(
+				ImportTreeBuilder.generateImportTree(this.projectJarManager),
+				generator.getWorkspace().getWorkspaceFolder());
 		this.javaHome = projectJarManager.getJavaHome();
 	}
 
