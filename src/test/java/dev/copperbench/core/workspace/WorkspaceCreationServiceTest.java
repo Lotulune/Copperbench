@@ -296,6 +296,19 @@ class WorkspaceCreationServiceTest {
 		assertTrue(result.diagnostics().contains("UNSUPPORTED_GENERATOR"));
 	}
 
+	@Test void createRejectsRetired261GeneratorsWithoutTouchingTheFileSystem() {
+		for (String generatorId : List.of("fabric-26.1.2", "neoforge-26.1.2")) {
+			Path folder = temporaryFolder.resolve("retired-" + generatorId);
+			WorkspaceCreationService.CreationResult result = service.create(generatorId, "Test Mod", "test_mod",
+					"net.mcreator.test", folder.toString(), "1.0.0");
+			assertFalse(result.complete());
+			assertEquals(List.of("GENERATOR_RETIRED"), result.diagnostics());
+			assertFalse(Files.exists(folder));
+			assertTrue(service.listGenerators().stream()
+					.noneMatch(generator -> generatorId.equals(generator.get("generatorId").getAsString())));
+		}
+	}
+
 	@Test void absoluteWorkspaceFolderMayBeOutsideSuggestedRootButCannotBeARelativePathOrFilesystemRoot() {
 		assertEquals(List.of(), service.validateCreation("fabric-1.21.1", "Test Mod", "test_mod",
 				"net.mcreator.test", temporaryFolder.resolve("elsewhere").toString()));

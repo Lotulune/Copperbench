@@ -311,7 +311,9 @@ public final class WorkspaceCreationService {
 			diagnostics.add("WORKSPACE_FOLDER_NOT_EMPTY");
 
 		VersionTrackCatalog.CapabilityDecision decision = catalog.decision(generatorId);
-		if (!isPackGenerator(generatorId) && !decision.generatable()
+		if (catalog.retired(generatorId))
+			diagnostics.add("GENERATOR_RETIRED");
+		else if (!isPackGenerator(generatorId) && !decision.generatable()
 				&& !(selectedPreview && catalog.requiresPreview(generatorId) && catalog.findRegistration(generatorId)
 				.map(entry -> !(entry.profile() instanceof VersionTrackCatalog.PendingProfile)).orElse(false)))
 			diagnostics.add("UNSUPPORTED_GENERATOR");

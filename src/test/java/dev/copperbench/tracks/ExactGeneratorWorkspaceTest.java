@@ -49,7 +49,9 @@ class ExactGeneratorWorkspaceTest {
 					new ProductMetadataManager.Metadata(1, UUID.randomUUID(), 0));
 			assertEquals(generatorId, reopened.getWorkspaceSettings().getCurrentGenerator());
 			assertEquals(generatorId, state.generator().get("id").getAsString());
-			assertTrue(rotated.decision(generatorId).generatable());
+			// A retired exact generator still reopens with its identity and environment; it only stops being offered.
+			assertEquals(!rotated.retired(generatorId), rotated.decision(generatorId).generatable());
+			assertEquals(generatorId.endsWith("26.1.2"), rotated.retired(generatorId));
 			var environment = WorkspaceExecutionEnvironment.describe(root, Path.of("."), generatorId, rotated);
 			assertEquals(WorkspaceExecutionEnvironment.describe(root, Path.of("."), generatorId), environment);
 			assertEquals(generatorId, environment.get("generatorId").getAsString());

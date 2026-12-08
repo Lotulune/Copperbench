@@ -19,7 +19,9 @@ class PreviewCreationSelectionTest {
                 var ids = new java.util.HashSet<String>();
                 for (int index = 0; index < choices.getItemCount(); index++) ids.add(choices.getItemAt(index).getGeneratorName());
                 assertFalse(ids.contains(loader + "-26.3"));
-                for (String version : java.util.List.of("26.2", "26.1.2", "1.21.1", "1.20.1"))
+                // 26.1.2 is retired: existing workspaces keep it, new workspaces cannot pick it.
+                assertFalse(ids.contains(loader + "-26.1.2"));
+                for (String version : java.util.List.of("26.2", "1.21.1", "1.20.1"))
                     assertTrue(ids.contains(loader + "-" + version));
             }
         });

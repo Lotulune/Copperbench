@@ -34,6 +34,8 @@ public final class VersionTrackCatalog {
 	public static final String PREVIOUS_MINECRAFT = "26.2";
 	public static final String FIXED_1211 = "1.21.1";
 	public static final String FIXED_1201 = "1.20.1";
+	/** Reason code of an exact generator that existing workspaces keep but new workspaces may not use. */
+	public static final String RETIRED_REASON = "TRACK_RETIRED";
 
 	public enum TrackId {
 		LATEST_STABLE, PREVIOUS_STABLE, MINECRAFT_1_21_1, MINECRAFT_1_20_1
@@ -130,12 +132,13 @@ public final class VersionTrackCatalog {
 		LoaderStatus neoForgeLatest = new LoaderStatus(LoaderId.NEOFORGE, "neoforge-26.2", "26.2", 25,
 				SupportStatus.SUPPORTED, "generator-26.2", "TRACK_SUPPORTED",
 				"前一稳定轨 Minecraft 26.2。新建工作区模板基于 NeoForge 26.1.2 适配，使用 NeoForge 26.2.0.63；内置功能范围已有编译和客户端启动（runClient）验证记录。");
+		// 26.1.2 is retired: no new workspaces; existing ones still open and build on a best-effort basis.
 		LoaderStatus fabricPrevious = new LoaderStatus(LoaderId.FABRIC, "fabric-26.1.2", "26.1.2", 25,
-				SupportStatus.SUPPORTED, "generator-fabric-26.1.2", "TRACK_SUPPORTED",
-				"历史精确版本 Minecraft 26.1.2。使用无混淆 Loom 和 Fabric API 0.155.2+26.1.2；内置功能范围已有编译和客户端启动（runClient）验证记录。");
+				SupportStatus.UNAVAILABLE, "generator-fabric-26.1.2", RETIRED_REASON,
+				"已退役的旧版 Minecraft 26.1.2（Fabric），不再用于新建工作区。已有工作区仍可打开和构建，但不再验证；请在 26.2 或 26.3 新建工作区后迁移内容。");
 		LoaderStatus neoForgePrevious = new LoaderStatus(LoaderId.NEOFORGE, "neoforge-26.1.2", "26.1.2", 25,
-				SupportStatus.SUPPORTED, "generator-26.1.x", "TRACK_SUPPORTED",
-				"历史精确版本 Minecraft 26.1.2。使用 NeoForge 26.1.2.95；内置功能范围已有编译和客户端启动（runClient）验证记录。");
+				SupportStatus.UNAVAILABLE, "generator-26.1.x", RETIRED_REASON,
+				"已退役的旧版 Minecraft 26.1.2（NeoForge），不再用于新建工作区。已有工作区仍可打开和构建，但不再验证；请在 26.2 或 26.3 新建工作区后迁移内容。");
 		LoaderStatus fabric1211 = new LoaderStatus(LoaderId.FABRIC, "fabric-1.21.1", FIXED_1211, 21,
 				SupportStatus.SUPPORTED, "generator-1.21.1", "TRACK_SUPPORTED",
 				"维护轨 Minecraft 1.21.1。新建工作区模板基于 Goldorion Fabric 26.1.2 适配，使用 ResourceLocation 和 Java 21；内置功能范围已有基准构建（Golden Build）和客户端启动（runClient）验证记录。");
@@ -184,6 +187,16 @@ public final class VersionTrackCatalog {
 	/** @return whether this target requires the separately negotiated preview contract */
 	public boolean requiresPreview(String generatorId) {
 		return findGenerator(generatorId).map(value -> value.status() == SupportStatus.PREVIEW).orElse(false);
+	}
+
+	/**
+	 * Reports a retired exact generator. Existing workspaces keep its registration and execution profile,
+	 * but creation, loader migration and generator pickers must not offer it.
+	 * @param generatorId the exact generator ID; null and unknown IDs are not retired
+	 * @return whether the generator is registered with {@link #RETIRED_REASON}
+	 */
+	public boolean retired(String generatorId) {
+		return findGenerator(generatorId).map(value -> RETIRED_REASON.equals(value.reasonCode())).orElse(false);
 	}
 
 	/**

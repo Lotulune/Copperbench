@@ -2079,6 +2079,7 @@ public final class WorkspaceApplicationService {
 	private static String workspaceCreationFallback(String code) {
 		return switch (code) {
 			case "UNSUPPORTED_GENERATOR" -> "The selected generator is not supported.";
+			case "GENERATOR_RETIRED" -> "This Minecraft version is retired and no longer offered for new workspaces. Choose Minecraft 26.2 or 26.3; existing workspaces still open.";
 			case "GENERATOR_NOT_INSTALLED" -> "The selected generator plugin is not installed.";
 			case "PREVIEW_WORKSPACE_JAVA_UNSUPPORTED" -> "This preview requires its declared workspace Java release. Check the workspace environment before creating a directory.";
 			case "MOD_NAME_INVALID" -> "The mod name is invalid.";
@@ -2098,7 +2099,7 @@ public final class WorkspaceApplicationService {
 
 	private static String workspaceCreationPath(String code) {
 		return switch (code) {
-			case "UNSUPPORTED_GENERATOR", "GENERATOR_NOT_INSTALLED" -> "/generatorId";
+			case "UNSUPPORTED_GENERATOR", "GENERATOR_RETIRED", "GENERATOR_NOT_INSTALLED" -> "/generatorId";
 			case "MOD_NAME_INVALID" -> "/modName";
 			case "MOD_ID_INVALID" -> "/modId";
 			case "PACKAGE_NAME_INVALID" -> "/packageName";

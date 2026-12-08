@@ -417,6 +417,7 @@ export const zh: Record<string, string> = {
   'diagnostic.workspace_folder_outside_root': '工作区文件夹必须是安全的绝对路径，不能为磁盘根目录或链接路径。',
   'diagnostic.workspace_folder_not_empty': '目标文件夹已存在且不为空，请选择一个空文件夹。',
   'diagnostic.unsupported_generator': '所选生成器不在第一方支持列表中。',
+  'diagnostic.generator_retired': '所选 Minecraft 版本已退役，不再用于新建工作区。请选择 26.2 或 26.3；已有工作区仍可打开。',
   'diagnostic.generator_not_installed': '所选生成器插件未安装或未加载。',
   'diagnostic.workspace_create_failed': '工作区文件写入失败，请检查磁盘权限与路径。',
   'diagnostic.bridge_transport_failed': '与 Java 核心的通信失败，工作区未创建。',

@@ -89,15 +89,13 @@ class LoaderMigrationRebuildServiceTest {
 		assertFalse(Files.exists(target.resolve("src/main/resources/META-INF/mods.toml")));
 	}
 
-	@Test void generatesA261CopyBetweenFirstPartyPreviewLoaders() throws Exception {
+	@Test void refusesA261CopyBecauseTheTrackIsRetired() throws Exception {
 		var state = Fabric1211GoldenWorkspace.create261();
 		Path target = temp.resolve("copied-neoforge-261");
-		assertTrue(migrations.execute(state, "neoforge-26.1.2", null, target).complete());
-		var rebuild = rebuilds.rebuild(state, "neoforge-26.1.2", target);
-		assertTrue(rebuild.generated());
-		assertEquals("neoforge-26.1.2", rebuild.generatorId());
-		assertTrue(Files.readString(target.resolve("src/main/java/dev/coppertrails/CopperTrailsMod.java"))
-				.contains("COPPERBENCH_STAGE7_NEOFORGE261_READY"));
+		var report = migrations.execute(state, "neoforge-26.1.2", null, target);
+		assertFalse(report.complete());
+		assertEquals(VersionTrackCatalog.RETIRED_REASON, report.items().getFirst().reasonCode());
+		assertFalse(Files.exists(target));
 	}
 
 	@Test void generatesA1201CopyBetweenFirstPartyMaintenanceLoaders() throws Exception {
