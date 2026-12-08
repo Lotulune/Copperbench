@@ -15,10 +15,12 @@
 ```powershell
 git clone --branch 2026.2.33518 --recurse-submodules https://github.com/MCreator/MCreator.git C:\src\mcreator-baseline
 git clone --branch 26.1.2-2026.2-2.8 https://github.com/Goldorion/Fabric-Generator-MCreator.git C:\src\fabric-generator-baseline
+git clone --branch 26.3-2026.3-2.10.3 https://github.com/Goldorion/Fabric-Generator-MCreator.git C:\src\fabric-generator-263-baseline
 
 pwsh -NoProfile -File .\scripts\stage0\Test-Baseline.ps1 `
   -MCreatorSource C:\src\mcreator-baseline `
   -FabricGeneratorSource C:\src\fabric-generator-baseline `
+  -FabricGenerator263Source C:\src\fabric-generator-263-baseline `
   -OutputPath .\evidence\stage-0\baseline-source-verification.json
 ```
 

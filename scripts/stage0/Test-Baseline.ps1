@@ -6,6 +6,10 @@ param(
     [Parameter(Mandatory)]
     [string] $FabricGeneratorSource,
 
+    # Goldorion Fabric generator checkout at the tag locked as fabricGenerator263 (Fabric 26.3)
+    [Parameter(Mandatory)]
+    [string] $FabricGenerator263Source,
+
     [string] $OutputPath
 )
 
@@ -60,6 +64,7 @@ function Test-LockedSource {
 $checks = @(
     Test-LockedSource -Name 'mcreator' -SourcePath $MCreatorSource -Specification $baseline.sources.mcreator
     Test-LockedSource -Name 'fabricGenerator' -SourcePath $FabricGeneratorSource -Specification $baseline.sources.fabricGenerator
+    Test-LockedSource -Name 'fabricGenerator263' -SourcePath $FabricGenerator263Source -Specification $baseline.sources.fabricGenerator263
 )
 
 $report = [ordered]@{

@@ -1,19 +1,54 @@
 templates:
-  - template: recipe-crafting.json.ftl
+  - template: recipe/smelting.json.ftl # loaded from datapack generator
     writer: json
-    name: "@MODDATAROOT/recipe/@registryname.json"
-    condition: "recipeType %= Crafting"
-  - template: recipe-cooking.json.ftl
-    writer: json
-    name: "@MODDATAROOT/recipe/@registryname.json"
+    name: "@RESROOT/data/@[getNamespace()]/recipe/@[getName()].json"
     condition: "recipeType %= Smelting"
-  - template: recipe-cooking.json.ftl
+  - template: recipe/blasting.json.ftl # loaded from datapack generator
     writer: json
-    name: "@MODDATAROOT/recipe/@registryname.json"
+    name: "@RESROOT/data/@[getNamespace()]/recipe/@[getName()].json"
     condition: "recipeType %= Blasting"
-  - template: recipe-cooking.json.ftl
+  - template: recipe/campfire_cooking.json.ftl # loaded from datapack generator
     writer: json
-    name: "@MODDATAROOT/recipe/@registryname.json"
+    name: "@RESROOT/data/@[getNamespace()]/recipe/@[getName()].json"
+    condition: "recipeType %= Campfire cooking"
+  - template: recipe/smoking.json.ftl # loaded from datapack generator
+    writer: json
+    name: "@RESROOT/data/@[getNamespace()]/recipe/@[getName()].json"
     condition: "recipeType %= Smoking"
+  - template: recipe/crafting.json.ftl # loaded from datapack generator
+    writer: json
+    name: "@RESROOT/data/@[getNamespace()]/recipe/@[getName()].json"
+    condition: "recipeType %= Crafting"
+  - template: recipe/stonecutting.json.ftl # loaded from datapack generator
+    writer: json
+    name: "@RESROOT/data/@[getNamespace()]/recipe/@[getName()].json"
+    condition: "recipeType %= Stone cutting"
+  - template: recipe/smithing.json.ftl # loaded from datapack generator
+    writer: json
+    name: "@RESROOT/data/@[getNamespace()]/recipe/@[getName()].json"
+    condition: "recipeType %= Smithing"
+  - template: recipe/brewing.json.ftl # loaded from datapack generator
+    writer: json
+    name: "@RESROOT/data/@[getNamespace()]/recipe/brewing/@[getName()].json"
+    condition: "isBrewingWithItemInput()"
+  # If the brewing input is a potion, generate a file for each potion item
+  - template: recipe/brewing.json.ftl # loaded from datapack generator
+    writer: json
+    variables: "inputitem=minecraft:potion"
+    name: "@RESROOT/data/@[getNamespace()]/recipe/brewing/@[getName()].json"
+    condition: "isBrewingWithPotionInput()"
+  - template: recipe/brewing.json.ftl # loaded from datapack generator
+    writer: json
+    variables: "inputitem=minecraft:splash_potion"
+    name: "@RESROOT/data/@[getNamespace()]/recipe/brewing/splash_@[getName()].json"
+    condition: "isBrewingWithPotionInput()"
+  - template: recipe/brewing.json.ftl # loaded from datapack generator
+    writer: json
+    variables: "inputitem=minecraft:lingering_potion"
+    name: "@RESROOT/data/@[getNamespace()]/recipe/brewing/lingering_@[getName()].json"
+    condition: "isBrewingWithPotionInput()"
 
-field_inclusions: [name, recipeType, recipeShapeless, recipeSlots, recipeReturnStack, recipeRetstackSize, cookingTime, xpReward, smeltingInputStack, smeltingReturnStack, blastingInputStack, blastingReturnStack, smokingInputStack, smokingReturnStack]
+  - template: recipe/unlocking_advancement.json.ftl # loaded from datapack generator
+    writer: json
+    name: "@MODDATAROOT/advancement/recipes/@registryname.json"
+    condition: "hasAdvancement()"

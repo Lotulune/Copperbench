@@ -45,7 +45,8 @@ MCreator 的 tag 对应 2026-08-14 发布的稳定构建；Fabric Generator 的 
 ```powershell
 pwsh -NoProfile -File .\scripts\stage0\Test-Baseline.ps1 `
   -MCreatorSource C:\src\MCreator `
-  -FabricGeneratorSource C:\src\Fabric-Generator-MCreator
+  -FabricGeneratorSource C:\src\Fabric-Generator-MCreator `
+  -FabricGenerator263Source C:\src\Fabric-Generator-MCreator-26.3
 ```
 
 构建步骤见 [`docs/build/windows-clean-build.md`](./docs/build/windows-clean-build.md)。
