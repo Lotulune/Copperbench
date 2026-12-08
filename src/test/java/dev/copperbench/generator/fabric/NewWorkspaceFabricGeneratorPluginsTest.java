@@ -353,6 +353,13 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 			assertTrue(Files.readString(generator.resolve("loottable.definition.yaml")).contains("/loot_tables/"));
 			assertTrue(Files.readString(generator.resolve("achievement.definition.yaml")).contains("/advancements/"));
 			assertTrue(Files.readString(generator.resolve("function.definition.yaml")).contains("/functions/"));
+			try (var definitions = Files.list(generator)) {
+				for (Path definition : definitions.filter(path -> path.getFileName().toString().endsWith(".definition.yaml")).toList()) {
+					assertFalse(Files.readString(definition).matches(
+							"(?s).*@MODDATAROOT/(loot_table|recipe|advancement|function|structure|predicate|item_modifier)/.*"),
+							definition + " writes to a 1.21 data folder that Minecraft 1.20.1 does not read");
+				}
+			}
 		}
 	}
 
