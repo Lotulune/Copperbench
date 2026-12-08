@@ -2,6 +2,7 @@ package dev.copperbench.generator;
 
 import dev.copperbench.core.application.BlockFieldContract;
 import dev.copperbench.testing.McreatorTestRuntime;
+import net.mcreator.element.ModElementType;
 import net.mcreator.element.types.Block;
 import net.mcreator.generator.Generator;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,8 +23,15 @@ class BlockStateFormatSupportTest {
 
 	@Test void onlyUpstreamBlockTemplatesOfferMultipartBlockStates() {
 		assertTrue(BlockStateFormatSupport.multipartSupported(Generator.GENERATOR_CACHE.get("neoforge-1.21.1")));
-		for (String id : KEPT_BLOCK_TEMPLATES)
-			assertFalse(BlockStateFormatSupport.multipartSupported(Generator.GENERATOR_CACHE.get(id)), id);
+		for (String id : KEPT_BLOCK_TEMPLATES) {
+			var configuration = Generator.GENERATOR_CACHE.get(id);
+			// the block definition must load and declare the key; an unreadable definition is not "unsupported"
+			var definition = configuration.getDefinitionsProvider().getModElementDefinition(ModElementType.BLOCK);
+			assertNotNull(definition, id);
+			assertEquals("false", String.valueOf(definition.get(BlockStateFormatSupport.MULTIPART_KEY)), id);
+			assertNotNull(definition.get("templates"), id);
+			assertFalse(BlockStateFormatSupport.multipartSupported(configuration), id);
+		}
 		// a generator without block templates offers no block state format at all
 		assertFalse(BlockStateFormatSupport.multipartSupported(Generator.GENERATOR_CACHE.get("datapack-1.21.1")));
 	}
