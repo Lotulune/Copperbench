@@ -36,6 +36,15 @@ public final class BlockFieldContract {
                 && values.getAsJsonObject("fields").has(name) ? "/fields/" : "/") + name;
     }
 
+    /** Why a block field outside this contract was rejected; multipart block states get their generator limit spelled out. */
+    public static String unwritableReason(String field, String fallback) {
+        if (!field.equals("multipartModel")) return fallback;
+        return "Multipart block states are not writable through the structured block contract. They also need block"
+                + " templates that implement them; only generators synchronized from MCreator 2026.3 (currently NeoForge"
+                + " 1.21.1) do, and other generators refuse to generate them. Keep the variants format, or edit the block"
+                + " in the block editor of a supporting generator.";
+    }
+
     public static boolean writable(String path) {
         String field = path.replaceFirst("^/fields/", "/").split("/", -1)[1];
         return !field.equals("name") && (DEFINITION_FIELDS.contains(field) || PRODUCT_FIELDS.contains(field));

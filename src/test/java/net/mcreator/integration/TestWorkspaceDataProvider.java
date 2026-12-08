@@ -2530,7 +2530,9 @@ public class TestWorkspaceDataProvider {
 				false }[valueIndex]; // non-empty examples have non-full-cube bounding boxes for which the GUI enforces transparency
 		block.hasCustomOpacity =
 				block.hasTransparency || valueIndex == 3; // Test custom opacity with non-transparent block
-		block.multipartModel = _true;
+		// Copperbench: only generators whose block templates implement multipart block states get them
+		block.multipartModel = _true && dev.copperbench.generator.BlockStateFormatSupport.multipartSupported(
+				modElement.getWorkspace().getGeneratorConfiguration());
 		block.states = new ArrayList<>();
 		if (!emptyLists) {
 			int size2 = random.nextInt(4) + 1;

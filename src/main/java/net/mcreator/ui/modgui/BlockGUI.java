@@ -18,6 +18,7 @@
 
 package net.mcreator.ui.modgui;
 
+import dev.copperbench.generator.BlockStateFormatSupport;
 import net.mcreator.blockly.data.Dependency;
 import net.mcreator.element.GeneratableElement;
 import net.mcreator.element.ModElementType;
@@ -431,8 +432,10 @@ public class BlockGUI extends ModElementGUI<Block> {
 		blockStatesList.setPreferredSize(new Dimension(0, 0)); // prevent resizing beyond the editor tab
 
 		blockStatesFormat.setPreferredSize(new Dimension(280, 42));
-		blockStatesFormat.addActionListener(
-				_ -> blockStatesList.setMultipartModel(blockStatesFormat.getSelectedIndex() == 1));
+		blockStatesFormat.addActionListener(_ -> {
+			blockStatesList.setMultipartModel(blockStatesFormat.getSelectedIndex() == 1);
+			refreshBlockStatesList();
+		});
 
 		statePropertiesList = new JBlockStatePropertiesList(mcreator, this, this::nonUserProvidedProperties,
 				blockStatesList);
@@ -1626,7 +1629,12 @@ public class BlockGUI extends ModElementGUI<Block> {
 			supportsBlockStates = false;
 
 		blockStatesList.setEnabled(supportsBlockStates);
-		blockStatesFormat.setEnabled(supportsBlockStates);
+		// Copperbench: multipart needs block templates that implement it; a block already using it can still switch back
+		boolean multipartSupported = BlockStateFormatSupport.multipartSupported(mcreator.getGeneratorConfiguration());
+		blockStatesFormat.setEnabled(
+				supportsBlockStates && (multipartSupported || blockStatesFormat.getSelectedIndex() == 1));
+		blockStatesFormat.setToolTipText(
+				multipartSupported ? null : L10N.t("elementgui.block.states_format.multipart_unsupported"));
 	}
 
 	@Override public void reloadDataLists() {

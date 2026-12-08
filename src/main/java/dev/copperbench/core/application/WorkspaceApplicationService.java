@@ -2136,7 +2136,8 @@ public final class WorkspaceApplicationService {
 				if (!BlockFieldContract.DEFINITION_FIELDS.contains(field) && !BlockFieldContract.PRODUCT_FIELDS.contains(field))
 					return failed(command, currentRevision(command.workspaceId()), blockFieldDiagnostic(null,
 							new BlockFieldContract.Issue("FIELD_UNSUPPORTED", BlockFieldContract.path(initialValues, field),
-									"This field is not writable through the structured block contract.")));
+									BlockFieldContract.unwritableReason(field,
+											"This field is not writable through the structured block contract."))));
 			}
 		}
 		Diagnostic validation = validateElementValues(null, type, normalizedValues);
@@ -2259,7 +2260,8 @@ public final class WorkspaceApplicationService {
 							|| name.equals("configurationResolution") || entry.getValue().equals(previousFields.get(name))) continue;
 					return Decision.abort(Mutation.rejected(blockFieldDiagnostic(elementId,
 							new BlockFieldContract.Issue("FIELD_UNSUPPORTED", BlockFieldContract.path(values, name),
-									"Unknown imported fields are preserved read-only."))));
+									BlockFieldContract.unwritableReason(name,
+											"Unknown imported fields are preserved read-only.")))));
 				}
 			}
 			if (validation != null)

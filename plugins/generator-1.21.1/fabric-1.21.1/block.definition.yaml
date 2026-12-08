@@ -697,3 +697,6 @@ tags:
 field_exclusions: [transparencyType, displayFluidOverlay, beaconColorModifier, aiPathNodeType, plantsGrowOn, canRedstoneConnect, onDestroyedByPlayer,
                    additionalHarvestCondition, hasEnergyStorage, energyCapacity, energyMaxReceive, energyMaxExtract, energyInitial, isFluidTank, fluidCapacity, fluidRestrictions,
                    tintType]
+
+# Copperbench: these block templates predate MCreator 2026.3 multipart block states (ADR-0019 decision 3)
+multipart_block_states: false

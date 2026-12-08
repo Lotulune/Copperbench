@@ -694,4 +694,5 @@ tags:
       - "${data.vibrationalEvents?has_content}"
     entryprovider: getVibrationalEvents()
 
-field_exclusions: [ leavesParticleType, leavesParticleChance ]
+field_exclusions: [ leavesParticleType, leavesParticleChance ]# Copperbench: these block templates predate MCreator 2026.3 multipart block states (ADR-0019 decision 3)
+multipart_block_states: false

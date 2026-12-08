@@ -19,6 +19,7 @@
 package net.mcreator.generator;
 
 import com.google.gson.GsonBuilder;
+import dev.copperbench.generator.BlockStateFormatSupport;
 import net.mcreator.element.BaseType;
 import net.mcreator.element.GeneratableElement;
 import net.mcreator.element.ModElementType;
@@ -238,6 +239,11 @@ public class Generator implements IGenerator, Closeable {
 					element.getModElement().getName());
 			return new ArrayList<>();
 		}
+
+		// Copperbench: refuse block state formats the generator's block templates do not implement
+		String unsupportedFormat = BlockStateFormatSupport.unsupportedFormat(element, generatorConfiguration);
+		if (unsupportedFormat != null)
+			throw new TemplateGeneratorException(unsupportedFormat);
 
 		Map<?, ?> map = generatorConfiguration.getDefinitionsProvider()
 				.getModElementDefinition(element.getModElement().getType()); // config map
