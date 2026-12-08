@@ -142,7 +142,8 @@ public class PluginLoader extends URLClassLoader {
 					JavaPlugin javaPlugin = (JavaPlugin) ctor.newInstance(plugin);
 					javaPlugins.add(javaPlugin);
 				} else if (plugin.isJavaPlugin()) {
-					LOG.warn("{} is Java plugin, but Java plugins are disabled in preferences", plugin.getID());
+					// Copperbench: disabled is the default (ADR-0006), so this is reported as the plugin's load failure, not a warning
+					LOG.info("{} is Java plugin, but Java plugins are disabled in preferences", plugin.getID());
 
 					plugin.loaded_failure = "Java plugins disabled";
 				}

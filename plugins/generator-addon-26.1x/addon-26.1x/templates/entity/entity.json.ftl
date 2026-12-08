@@ -95,10 +95,11 @@
       <#else>
       "minecraft:fire_immune": true,
       </#if>
-      <#if data.isPushable || data.isPushableByPiston>
+      <#-- MCreator 2026.3 removed isPushableByPiston; pistons push an entity that is pushable, as the component defaults -->
+      <#if data.isPushable>
       "minecraft:pushable": {
-        "is_pushable": ${data.isPushable},
-        "is_pushable_by_piston": ${data.isPushableByPiston}
+        "is_pushable": true,
+        "is_pushable_by_piston": true
       },
       </#if>
       ${aicode}

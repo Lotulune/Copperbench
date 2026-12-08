@@ -189,7 +189,9 @@ class LinuxDistributionLayoutTest {
         String setup = Files.readString(Path.of("platform/setup.gradle"));
         assertTrue(setup.contains("downloadJDKLinux64"));
         assertTrue(setup.contains("downloadJDK21Linux64"));
-        assertTrue(setup.contains("jdk/jbr25_linux_64/bin/java"));
+        // jdk/jbr25_linux_64 links to the versioned JBR folder named by jbr.version and jbr.build (MCreator 2026.3 layout).
+        assertTrue(setup.contains("jbrsdk_jcef-${property('jbr.version')}-linux-x64-${property('jbr.build')}"));
+        assertTrue(setup.contains("ensureJdkLink('jbr25_linux_64', jbr25_linux_64)"));
         assertTrue(setup.contains("jdk/jdk21_linux_64/bin/java"));
         assertTrue(setup.contains("OpenJDK21U-jdk_x64_linux_hotspot_21.0.12_8.tar.gz"));
         assertTrue(setup.contains("dependsOn downloadJDKLinux64, downloadJDK21Linux64"));
