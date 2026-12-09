@@ -52,7 +52,7 @@ package ${package}.init;
 public class ${JavaModName}Features {
 
 	public static void load() {
-        <#list features as feature>
+        <#list configuredfeatures as feature>
             <#if feature.getModElement().getTypeString() == "feature">
                 <#if feature.hasGenerationConditions()>
 			registerType("${feature.getModElement().getRegistryName()}", ${feature.getModElement().getName()}Feature.CODEC);

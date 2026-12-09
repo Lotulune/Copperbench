@@ -40,7 +40,7 @@ package ${package};
 		${JavaModName}Screens.clientLoad();
 		${JavaModName}Menus.clientLoad();
 		</#if>
-		<#if types.overlaies?has_content>${JavaModName}Overlays.clientLoad();</#if>
+		<#if types.overlays?has_content>${JavaModName}Overlays.clientLoad();</#if>
 		<#if types.commands?filter(e -> e.type == "CLIENTSIDE")?size != 0>${JavaModName}Commands.clientLoad();</#if>
 		<#if types.keybinds?has_content>${JavaModName}KeyMappings.clientLoad();</#if>
 		<#if types.dimensions?filter(e -> e.enableCustomSkyboxTextures || e.enableCustomSunMoonTextures)?size != 0>${JavaModName}SkyboxRenderer.renderSky();</#if>

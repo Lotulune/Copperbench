@@ -19,23 +19,21 @@
 <#compress>
 package ${package}.mixin;
 
-import org.spongepowered.asm.mixin.Mutable;
-
+<#-- Copperbench: vanilla bootstrap loads MonsterRoomFeature before mod initialization, so a <clinit> hook
+     registered the mod's entity types before their attributes ("Entity ... has no attributes"). The mobs are
+     added when a dungeon picks one, after the mod has registered its entities and their attributes. -->
 @Mixin(MonsterRoomFeature.class)
 public abstract class MonsterRoomFeatureMixin {
 
-	@Shadow @Final @Mutable
-	private static EntityType<?>[] MOBS;
-
-	@Inject(method = "<clinit>", at = @At("TAIL"))
-	private static void injectCustomEntity(CallbackInfo ci) {
-		List<EntityType<?>> entities = new ArrayList<>(Arrays.asList(MOBS));
+	@ModifyExpressionValue(method = "randomEntityId", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/feature/MonsterRoomFeature;MOBS:[Lnet/minecraft/world/entity/EntityType;"))
+	private EntityType<?>[] injectCustomEntity(EntityType<?>[] mobs) {
+		List<EntityType<?>> entities = new ArrayList<>(Arrays.asList(mobs));
         <#list entities as entity>
         <#if entity.getModElement().getTypeString() == "livingentity" && entity.spawnInDungeons>
         entities.add(${JavaModName}Entities.${entity.getModElement().getRegistryNameUpper()});
         </#if>
         </#list>
-		MOBS = entities.toArray(new EntityType[0]);
+		return entities.toArray(new EntityType[0]);
 	}
 }
 </#compress>
