@@ -205,10 +205,9 @@ public class WorkspaceDialogs {
 			generator.setPreferredSize(new Dimension(0, 0));
 
 			// Preview and retired generators are listed only as the workspace's current generator.
-			Generator.GENERATOR_CACHE.values().stream().filter(configuration ->
-					!dev.copperbench.tracks.VersionTrackCatalog.official().requiresPreview(configuration.getGeneratorName())
-							&& !dev.copperbench.tracks.VersionTrackCatalog.official().retired(configuration.getGeneratorName())
-							|| workspace != null && configuration.getGeneratorName().equals(workspace.getWorkspaceSettings().getCurrentGenerator()))
+			String workspaceGenerator = workspace != null ? workspace.getWorkspaceSettings().getCurrentGenerator() : null;
+			Generator.GENERATOR_CACHE.values().stream()
+					.filter(configuration -> GeneratorSelector.listed(configuration.getGeneratorName(), workspaceGenerator))
 					.forEach(generator::addItem);
 
 			JPanel _basicSettings = new JPanel();
@@ -393,7 +392,7 @@ public class WorkspaceDialogs {
 				GeneratorConfiguration gc = GeneratorSelector.getGeneratorSelector(parent,
 						(GeneratorConfiguration) generator.getSelectedItem(),
 						workspace != null ? workspace.getGeneratorConfiguration().getGeneratorFlavor() : flavorFilter,
-						workspace == null);
+						workspace == null, workspaceGenerator);
 				if (gc != null)
 					generator.setSelectedItem(gc);
 			});
@@ -403,7 +402,7 @@ public class WorkspaceDialogs {
 					GeneratorConfiguration gc = GeneratorSelector.getGeneratorSelector(parent,
 							(GeneratorConfiguration) generator.getSelectedItem(), workspace != null ?
 									workspace.getGeneratorConfiguration().getGeneratorFlavor() :
-									flavorFilter, workspace == null);
+									flavorFilter, workspace == null, workspaceGenerator);
 					if (gc != null)
 						generator.setSelectedItem(gc);
 				}

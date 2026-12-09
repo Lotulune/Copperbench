@@ -22,7 +22,7 @@ The payload was installed with the product's install engine into a separate dire
 | --- | --- |
 | Headless `bootstrap list-generators` | passed: `fabric-26.3` and `neoforge-26.3` are listed and 26.1.2 is not. |
 | Desktop start and exit | passed: the welcome window and About show 0.1.22, and the title-bar close exits normally. |
-| Desktop generator selector | **failed**: the selector behind the pencil button still lists Fabric and NeoForge 26.1.2. Choosing one is silently ignored, so no 26.1.2 workspace can be created, but no message is shown. `GeneratorSelector` does not apply the retirement filter that the combo boxes use. |
+| Desktop generator selector | **failed on candidate 2, passed after the fix**: on `35336819c`, the selector behind the pencil button still listed Fabric and NeoForge 26.1.2, and choosing one was silently ignored. The fix (see below) was re-checked in a copy of the installed candidate with only `lib/copperbench.jar` replaced: the Fabric and NeoForge lists now show 1.20.1, 1.21.1, 26.2 and 26.3, picking 26.3 works, and an existing `neoforge-26.3` workspace changed to `neoforge-26.1.2` opens, shows "Neoforge 26.1.2" and finishes its Gradle setup. |
 | `create-workspace neoforge-26.3` from a cwd other than the install root | passed: Gradle received `org.gradle.java.installations.paths` with the bundled `jdk` and `jdk21`, ModDevGradle `downloadAssets` ran, and no JDK was downloaded. The machine was online. The offline preference does not reach this headless setup build, so creation without a network was not tested. |
 | 26.3 preview workspace migration, using copies of the preview fixtures in `src/test/resources` | passed for Fabric and NeoForge: before opening, the doctor reports `PREVIEW_26_3_RETIREMENT_PENDING`. The first open moves the lock and verification files, keeps copies of the build files and writes a complete `report.json` with no unsupported items. Elements and sources are unchanged except one recipe format upgrade (`_fv` 89 → 92). The second open reports `PREVIEW_26_3_RETIRED`. |
 
@@ -45,9 +45,22 @@ Dungeon rooms were placed with the vanilla `monster_room` feature in a prepared 
 
 Screenshots, action records, logs and hashes are kept locally under `output/minecraft-validation/p4-candidate2-35336819c/`, which is not committed.
 
+## Generator selector fix
+
+`GeneratorSelector` listed every installed generator of the flavor, so it showed the retired 26.1.2 generators. It now applies the same rule as the generator combo boxes from the 26.1.2 retirement: retired and preview generators are listed only when they are the generator an existing workspace already uses. `WorkspaceDialogs` passes that generator to the selector. The two combo boxes and the replacement offered when a workspace's generator is missing use the same rule.
+
+`GeneratorSelectorTest` checks:
+
+- the new-workspace lists for Fabric and NeoForge;
+- that an existing `fabric-26.1.2` workspace keeps its own generator but is not offered `neoforge-26.1.2`;
+- the rule itself.
+
+Checked: `GeneratorSelectorTest` (3), `PreviewCreationSelectionTest` (1), `VersionTrackCatalogTest` (9), Javadoc, and the desktop re-check above.
+
+The re-check used a patched copy of the installed candidate, with only the jar replaced. The legacy workspace settings dialog of an existing 26.1.2 workspace was not opened in the UI; the unit test covers its list rule.
+
 ## Found and not changed
 
-- The desktop generator selector still lists retired generators (see above).
 - The legacy About dialog reports the core as `2026.3.99999`. `MCreatorVersionNumber` reads the build number from an `MCreator-Version` manifest attribute that Copperbench jars do not write. 0.1.22 showed `2026.2.99999` in the same way.
 - Food items created through the SDK or headless commands get a use duration of 0, so they are eaten instantly. The desktop editor sets 32.
 - If the process that started a lifecycle task is killed, its task record stays `running`. Reopening the workspace does not reconcile it.

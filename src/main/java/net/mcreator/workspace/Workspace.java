@@ -518,8 +518,10 @@ public class Workspace implements Closeable, IGeneratorProvider {
 						if (currentFlavor == GeneratorFlavor.FORGE)
 							options = new GeneratorFlavor[] { currentFlavor, GeneratorFlavor.NEOFORGE };
 
+						// Retired and preview generators are not offered as a replacement generator
 						GeneratorConfiguration recommendedGenerator = GeneratorConfiguration.getRecommendedGeneratorForFlavor(
-								Generator.GENERATOR_CACHE.values(), options);
+								Generator.GENERATOR_CACHE.values().stream()
+										.filter(gc -> GeneratorSelector.listed(gc.getGeneratorName(), null)).toList(), options);
 						generatorConfiguration.set(
 								GeneratorSelector.getGeneratorSelector(ui, recommendedGenerator, currentFlavor, false));
 					});

@@ -45,6 +45,7 @@ Windows 11 x64 提供图形安装 EXE、便携 ZIP、MSIX 和应用内更新组�
 **验证范围（发布前补全 Windows 发布流程结果）：** 本地用源码 `35336819c` 打包的 Windows 候选（版本号尚未提升）做了以下检查，安装在独立目录和独立的 Copperbench 用户目录中：
 
 - 安装后的桌面程序可以启动和正常退出；headless 的新建工作区列表包含 `fabric-26.3` 和 `neoforge-26.3`，不含 26.1.2。
+- 桌面「新建工作区」的生成器选择窗口（铅笔按钮）在这个候选上仍列出 26.1.2，修正后用只替换了 `lib/copperbench.jar` 的候选副本复查：Fabric 和 NeoForge 只列出 1.20.1、1.21.1、26.2 和 26.3，已有的 26.1.2 工作区仍能打开并显示其生成器。
 - 从安装目录以外的工作目录新建 `neoforge-26.3` 工作区：随包的 JDK 21 和 JDK 25 交给 Gradle 工具链，没有下载 JDK。没有在断网环境下测试。
 - 两个 26.3 预览工作区样例（Fabric、NeoForge）的迁移：打开前诊断为 `PREVIEW_26_3_RETIREMENT_PENDING`；打开后锁文件移到备份目录，`report.json` 完整，没有不支持的项目；再次打开为 `PREVIEW_26_3_RETIRED`。
 - Fabric 26.3 和 NeoForge 26.3 的游戏内验收：客户端通过 Copperbench 的生命周期启动，在独立测试世界中检查了以下内容，均通过：

@@ -186,9 +186,7 @@ public abstract class AbstractWorkspacePanel {
 
 		workspaceDialogPanel.generator.removeAllItems();
 		var legacyGenerators = Generator.GENERATOR_CACHE.values().stream()
-				.filter(gc -> !dev.copperbench.tracks.VersionTrackCatalog.official().requiresPreview(gc.getGeneratorName())
-						&& !dev.copperbench.tracks.VersionTrackCatalog.official().retired(gc.getGeneratorName()))
-				.toList();
+				.filter(gc -> GeneratorSelector.listed(gc.getGeneratorName(), null)).toList();
 		legacyGenerators.stream().filter(gc -> gc.getGeneratorFlavor() == generatorFlavor)
 				.forEach(workspaceDialogPanel.generator::addItem);
 
