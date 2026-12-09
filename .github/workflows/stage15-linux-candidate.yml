@@ -360,6 +360,8 @@ jobs:
           test -x "$root/jdk21/bin/java"
           test -x "$root/jdk21/bin/javac"
           test -f "$root/LINUX-CANDIDATE.md"
+          test -d "$root/gradle-dists/gradle-9.8.2-bin"
+          test -d "$root/gradle-dists/gradle-9.7.1-bin"
           test -d "$root/gradle-dists/gradle-9.7.0-bin"
           test -d "$root/gradle-dists/gradle-9.6.1-bin"
           test -d "$root/gradle-dists/gradle-9.6.0-bin"
@@ -413,7 +415,7 @@ jobs:
           test -d "$isolated_home/state/copperbench"
           test -d "$isolated_home/runtime/copperbench"
           shopt -s nullglob
-          for version in 9.7.0 9.6.1 9.6.0 8.8; do
+          for version in 9.8.2 9.7.1 9.7.0 9.6.1 9.6.0 8.8; do
             installs=("$isolated_home/cache/copperbench/gradle/wrapper/dists/gradle-$version-bin"/*/"gradle-$version")
             test "${#installs[@]}" -ge 1
             test -f "${installs[0]}/bin/gradle"
