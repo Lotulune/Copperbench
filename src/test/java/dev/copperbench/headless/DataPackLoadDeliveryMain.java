@@ -57,9 +57,9 @@ public final class DataPackLoadDeliveryMain {
     public static void main(String[] args) throws Exception {
         if (args.length < 1 || args.length > 2) throw new IllegalArgumentException("Provide the Python executable and optionally the generator.");
         String requested = args.length == 2 && !args[1].isBlank() ? args[1] : "datapack-1.21.1";
-        Target target = TARGETS.stream().filter(candidate -> candidate.generator().equals(requested)).findFirst()
+        Target track = TARGETS.stream().filter(candidate -> candidate.generator().equals(requested)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unsupported data pack generator: " + requested));
-        String generatorId = target.generator();
+        String generatorId = track.generator();
         McreatorTestRuntime.ensureInitialized();
         Path repository = Path.of("").toAbsolutePath().normalize();
         String runId = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC).format(Instant.now());
@@ -80,7 +80,7 @@ public final class DataPackLoadDeliveryMain {
         config.addProperty("workspace", workspace.resolve("cbdp.mcreator").toString());
         config.addProperty("evidence", evidence.toString());
         config.addProperty("cwd", repository.toString());
-        config.addProperty("fixture", repository.resolve(target.fixture()).toString());
+        config.addProperty("fixture", repository.resolve(track.fixture()).toString());
         JsonArray launcher = new JsonArray();
         launcher.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         launcher.add("--add-opens=java.base/java.lang=ALL-UNNAMED"); launcher.add("--enable-native-access=ALL-UNNAMED,jcef");
@@ -99,23 +99,23 @@ public final class DataPackLoadDeliveryMain {
         summary.addProperty("dataPackSha256", archiveSha256);
 
         // 2. Probe host: Copperbench's packaged-JAR GameTest host for Fabric, with the pack in run/world/datapacks.
-        Fabric1211Generator generator = new Fabric1211Generator(repository, target.host());
+        Fabric1211Generator generator = new Fabric1211Generator(repository, track.host());
         JsonObject environment = generator.gameTestEnvironment();
         summary.add("hostEnvironment", environment);
         Path snapshot = evidence.resolve("host-input");
         Files.createDirectories(snapshot.resolve("build/libs"));
         probeJar(snapshot.resolve("build/libs/cbdp-probe-1.0.0.jar"));
-        Path wrapperSource = repository.resolve(target.wrapper());
+        Path wrapperSource = repository.resolve(track.wrapper());
         for (String path : WRAPPER) {
             Path target = snapshot.resolve(path);
             Files.createDirectories(target.getParent());
             Files.copy(wrapperSource.resolve(path), target);
         }
         Path tests = Files.createDirectories(snapshot.resolve("src/gametest/java/copperbench/datapack"));
-        Files.copy(repository.resolve(target.tests()), tests.resolve("DataPackLoadTests.java"));
+        Files.copy(repository.resolve(track.tests()), tests.resolve("DataPackLoadTests.java"));
         Path resources = Files.createDirectories(snapshot.resolve("src/gametest/resources"));
-        if (target.testResources() != null) {
-            Path source = repository.resolve(target.testResources());
+        if (track.testResources() != null) {
+            Path source = repository.resolve(track.testResources());
             try (var files = Files.walk(source)) {
                 for (Path file : files.filter(Files::isRegularFile).toList()) {
                     Path copy = resources.resolve(source.relativize(file).toString());
