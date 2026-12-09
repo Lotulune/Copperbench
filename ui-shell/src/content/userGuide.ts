@@ -95,12 +95,12 @@ export const ABOUT_FACTS: readonly AboutFact[] = [
 
 export const TRACK_HONEST_FACTS: readonly TrackHonestFact[] = [
   {
-    trackName: '预览 26.3',
+    trackName: '最新 26.3',
     minecraftVersion: '26.3',
-    statusLabel: 'Fabric / NeoForge 预览',
-    statusCode: 'TRACK_PREVIEW',
-    isGolden: false,
-    notes: '需显式启用预览；操作、类型与字段范围以当前环境的能力查询为准。'
+    statusLabel: 'Fabric / NeoForge 正式支持',
+    statusCode: 'TRACK_SUPPORTED',
+    isGolden: true,
+    notes: '使用 MCreator 2026.3 的 NeoForge 生成器和 Goldorion Fabric 26.3 生成器；有新建工作区构建和 GameTest 验收记录，具体玩法以对应验收场景为准。'
   },
   {
     trackName: '支持 26.2',
@@ -171,7 +171,7 @@ export const USER_GUIDE_SECTIONS: readonly UserGuideSection[] = [
     table: {
       headers: ['轨道', '状态', '说明'],
       rows: [
-        ['预览 26.3', '预览', '需显式启用；以能力查询为准'],
+        ['最新 26.3', '正式支持', 'Fabric 与 NeoForge 均可用'],
         ['支持 26.2', '正式支持', 'Fabric 与 NeoForge 均可用'],
         ['前一 26.1', '正式支持', '钉选 Minecraft 26.1.2'],
         ['维护 1.21.1', '正式支持（推荐）', '验证最完整，新项目首选'],

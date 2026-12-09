@@ -211,7 +211,7 @@ test.describe('Adaptive Layout, Frameless Window & Theme Tests', () => {
     await page.getByTestId('help-track-details').locator(':scope > summary').click();
     await expect(tracksTable).toBeVisible();
     await expect(page.locator('[data-testid="help-track-row-1.21.1"]')).toContainText('正式支持');
-    await expect(page.locator('[data-testid="help-track-row-26.3"]')).toContainText('预览');
+    await expect(page.locator('[data-testid="help-track-row-26.3"]')).toContainText('Fabric / NeoForge 正式支持');
     await expect(page.locator('[data-testid="help-track-row-26.2"]')).toContainText('Fabric / NeoForge 正式支持');
     await expect(page.locator('[data-testid="help-track-row-26.1.2"]')).toContainText('Fabric / NeoForge 正式支持');
     await expect(page.locator('[data-testid="help-track-row-1.20.1"]')).toContainText('Fabric / NeoForge 正式支持');
