@@ -38,7 +38,7 @@ class NeoForge263AcceptanceTest {
         String source = Files.readString(entry);
         String marker = "// Start of user code block mod init";
         assertTrue(source.contains(marker));
-        Files.writeString(entry, source.replace(marker, marker + "\n        CampKitContent.initialize(modBus);"));
+        Files.writeString(entry, source.replace(marker, marker + "\n        CampKitContent.initialize(modEventBus);"));
         var environment = new dev.copperbench.generator.neoforge.NeoForge1211Generator(Path.of("."), dev.copperbench.generator.neoforge.NeoForge1211Generator.Profile.NEOFORGE_263).gameTestEnvironment();
         var runner = Fabric1211ProcessRunner.system("COPPERBENCH_P263_NEOFORGE_INITIALIZED", BundledJdkLocator.locate(Path.of("."), 25));
         StringBuilder buildLog = new StringBuilder();
