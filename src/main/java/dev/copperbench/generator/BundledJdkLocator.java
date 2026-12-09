@@ -34,27 +34,29 @@ public final class BundledJdkLocator {
 	}
 
 	/**
-	 * Java homes to expose to a workspace's Gradle toolchain resolution: the workspace Java home first, then the bundled
-	 * Java 21 and Java 25 homes. ModDevGradle 2.0.148 (NeoForge 26.3) runs its asset download on a Java 21 toolchain;
-	 * without the bundled one Gradle tries to download a JDK, which fails offline.
+	 * Java homes to expose to a workspace's Gradle toolchain resolution: the workspace Java home first, then the Java 21
+	 * and Java 25 homes bundled under {@code distributionRoot}. ModDevGradle 2.0.148 (NeoForge 26.3) runs its asset
+	 * download on a Java 21 toolchain; without the bundled one Gradle tries to download a JDK, which fails offline.
+	 * A bundled release that is missing is left out; the running JVM never stands in for it.
 	 */
-	public static List<Path> toolchainInstallations(Path workspaceJavaHome) {
+	public static List<Path> toolchainInstallations(Path distributionRoot, Path workspaceJavaHome) {
+		return toolchainInstallations(distributionRoot, workspaceJavaHome, RuntimePlatform.current());
+	}
+
+	static List<Path> toolchainInstallations(Path distributionRoot, Path workspaceJavaHome, RuntimePlatform platform) {
+		Path root = Objects.requireNonNull(distributionRoot).toAbsolutePath().normalize();
 		List<Path> homes = new ArrayList<>();
 		if (workspaceJavaHome != null) homes.add(workspaceJavaHome.toAbsolutePath().normalize());
 		for (int release : new int[] { 21, 25 }) {
-			try {
-				Path home = locate(Path.of("."), release).toAbsolutePath().normalize();
-				if (!homes.contains(home)) homes.add(home);
-			} catch (MissingJdkException missing) {
-				// A missing bundled JDK only narrows the toolchain choice; the workspace Java home still applies.
-			}
+			Path home = bundled(root, release, Objects.requireNonNull(platform), new ArrayList<>());
+			if (home != null && !homes.contains(home)) homes.add(home);
 		}
 		return homes;
 	}
 
-	/** {@link #toolchainInstallations(Path)} as a value for {@code org.gradle.java.installations.paths}. */
-	public static String toolchainInstallationPaths(Path workspaceJavaHome) {
-		return String.join(",", toolchainInstallations(workspaceJavaHome).stream()
+	/** {@link #toolchainInstallations(Path, Path)} as a value for {@code org.gradle.java.installations.paths}. */
+	public static String toolchainInstallationPaths(Path distributionRoot, Path workspaceJavaHome) {
+		return String.join(",", toolchainInstallations(distributionRoot, workspaceJavaHome).stream()
 				.map(path -> path.toString().replace('\\', '/')).toList());
 	}
 
@@ -67,24 +69,8 @@ public final class BundledJdkLocator {
 		RuntimePlatform runtimePlatform = Objects.requireNonNull(platform);
 		List<Path> attempted = new ArrayList<>();
 
-		if (javaRelease <= 21) {
-			for (Path java21 : java21Candidates(root, runtimePlatform)) {
-				attempted.add(java21);
-				if (isJavaHome(java21)) return resolved(root, javaRelease, java21, attempted);
-			}
-		} else {
-			Path installedLayout = root.resolve("jdk").normalize();
-			attempted.add(installedLayout);
-			if (isJavaHome(installedLayout)) return resolved(root, javaRelease, installedLayout, attempted);
-			String sourceRelative = runtimePlatform.sourceJavaHome(javaRelease);
-			if (sourceRelative != null) {
-				Path sourceLayout = root.resolve(sourceRelative).normalize();
-				if (!attempted.contains(sourceLayout)) {
-					attempted.add(sourceLayout);
-					if (isJavaHome(sourceLayout)) return resolved(root, javaRelease, sourceLayout, attempted);
-				}
-			}
-		}
+		Path bundled = bundled(root, javaRelease, runtimePlatform, attempted);
+		if (bundled != null) return resolved(root, javaRelease, bundled, attempted);
 
 		if (fallbackJavaHome != null) {
 			Path fallback = fallbackJavaHome.toAbsolutePath().normalize();
@@ -95,6 +81,29 @@ public final class BundledJdkLocator {
 		LOG.error("Bundled JDK resolution failed: distributionRoot={}, javaRelease={}, attempted={}, java.home={}, user.dir={}",
 				root, javaRelease, attempted, System.getProperty("java.home"), System.getProperty("user.dir"));
 		throw new MissingJdkException(root, javaRelease, attempted);
+	}
+
+	/** The Java home bundled under {@code root} for a release, or {@code null}; records every path it tried. */
+	private static Path bundled(Path root, int javaRelease, RuntimePlatform platform, List<Path> attempted) {
+		if (javaRelease <= 21) {
+			for (Path java21 : java21Candidates(root, platform)) {
+				attempted.add(java21);
+				if (isJavaHome(java21)) return java21;
+			}
+			return null;
+		}
+		Path installedLayout = root.resolve("jdk").normalize();
+		attempted.add(installedLayout);
+		if (isJavaHome(installedLayout)) return installedLayout;
+		String sourceRelative = platform.sourceJavaHome(javaRelease);
+		if (sourceRelative != null) {
+			Path sourceLayout = root.resolve(sourceRelative).normalize();
+			if (!attempted.contains(sourceLayout)) {
+				attempted.add(sourceLayout);
+				if (isJavaHome(sourceLayout)) return sourceLayout;
+			}
+		}
+		return null;
 	}
 
 	private static List<Path> java21Candidates(Path root, RuntimePlatform platform) {

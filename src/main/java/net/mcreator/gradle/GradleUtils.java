@@ -107,7 +107,7 @@ public class GradleUtils {
 		if (java_home != null)
 			launcher.withArguments(Arrays.asList("-Porg.gradle.java.installations.auto-detect=false",
 					"-Porg.gradle.java.installations.paths="
-					+ dev.copperbench.generator.BundledJdkLocator.toolchainInstallationPaths(new File(java_home).toPath())));
+					+ dev.copperbench.generator.BundledJdkLocator.toolchainInstallationPaths(java.nio.file.Path.of("."), new File(java_home).toPath())));
 
 		// some mod API toolchains (NeoGradle, Mod Dev Gradle) need to think they are running in IDE, so we make them think we are Eclipse
 		launcher.addJvmArguments("-Declipse.application=net.mcreator");

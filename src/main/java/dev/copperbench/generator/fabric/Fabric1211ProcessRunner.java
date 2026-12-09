@@ -38,15 +38,23 @@ import java.util.function.Supplier;
 	}
 
 	static Fabric1211ProcessRunner system(String readinessMarker) {
-		return new SystemProcessRunner(readinessMarker, null, () -> true);
+		return new SystemProcessRunner(readinessMarker, Path.of("."), null, () -> true);
 	}
 
 	static Fabric1211ProcessRunner system(String readinessMarker, Path javaHome) {
-		return new SystemProcessRunner(readinessMarker, () -> javaHome, () -> true);
+		return new SystemProcessRunner(readinessMarker, Path.of("."), () -> javaHome, () -> true);
 	}
 
 	static Fabric1211ProcessRunner system(String readinessMarker, Supplier<Path> javaHome) {
-		return new SystemProcessRunner(readinessMarker, javaHome, () -> true);
+		return new SystemProcessRunner(readinessMarker, Path.of("."), javaHome, () -> true);
+	}
+
+	/**
+	 * Product runner whose Gradle toolchain resolution also sees the JDKs bundled under {@code distributionRoot},
+	 * independent of the process working directory.
+	 */
+	static Fabric1211ProcessRunner system(String readinessMarker, Path distributionRoot, Supplier<Path> javaHome) {
+		return new SystemProcessRunner(readinessMarker, distributionRoot, javaHome, () -> true);
 	}
 
 	/**
@@ -55,7 +63,13 @@ import java.util.function.Supplier;
 	 */
 	static Fabric1211ProcessRunner system(String readinessMarker, Supplier<Path> javaHome,
 			java.util.function.BooleanSupplier productGradleHome) {
-		return new SystemProcessRunner(readinessMarker, javaHome, productGradleHome);
+		return new SystemProcessRunner(readinessMarker, Path.of("."), javaHome, productGradleHome);
+	}
+
+	/** Like {@link #system(String, Path, Supplier)}, with the Gradle user home choice of the four-argument form. */
+	static Fabric1211ProcessRunner system(String readinessMarker, Path distributionRoot, Supplier<Path> javaHome,
+			java.util.function.BooleanSupplier productGradleHome) {
+		return new SystemProcessRunner(readinessMarker, distributionRoot, javaHome, productGradleHome);
 	}
 
 	record ProcessResult(int exitCode, boolean readinessMarkerSeen, String runtimeFailureCode) {
@@ -67,12 +81,14 @@ import java.util.function.Supplier;
 	final class SystemProcessRunner implements Fabric1211ProcessRunner {
 		private static final Duration SERVER_STABILITY_WINDOW = Duration.ofSeconds(2);
 		private final String readinessMarker;
+		private final Path distributionRoot;
 		private final Supplier<Path> javaHome;
 		private final java.util.function.BooleanSupplier productGradleHome;
 
-		private SystemProcessRunner(String readinessMarker, Supplier<Path> javaHome,
+		private SystemProcessRunner(String readinessMarker, Path distributionRoot, Supplier<Path> javaHome,
 				java.util.function.BooleanSupplier productGradleHome) {
 			this.readinessMarker = readinessMarker;
+			this.distributionRoot = java.util.Objects.requireNonNull(distributionRoot);
 			this.javaHome = javaHome;
 			this.productGradleHome = productGradleHome;
 		}
@@ -99,7 +115,7 @@ import java.util.function.Supplier;
 			// Keep the bundled JDKs visible to toolchain requests so Gradle does not try to download a JDK.
 			if (resolvedJavaHome != null)
 				command.add("-Porg.gradle.java.installations.paths="
-						+ dev.copperbench.generator.BundledJdkLocator.toolchainInstallationPaths(resolvedJavaHome));
+						+ dev.copperbench.generator.BundledJdkLocator.toolchainInstallationPaths(distributionRoot, resolvedJavaHome));
 			command.addAll(arguments);
 			var resourceCapture = dev.copperbench.generator.ResourceDependencyCapture.prepare(workspaceRoot, command, output);
 			ProcessBuilder builder = new ProcessBuilder(command).directory(workspaceRoot.toFile())
