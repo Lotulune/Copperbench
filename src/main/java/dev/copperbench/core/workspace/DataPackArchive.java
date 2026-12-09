@@ -47,10 +47,11 @@ public final class DataPackArchive {
 	public static final int MAX_ENTRIES = 20_000;
 	public static final long MAX_ENTRY_BYTES = 64L * 1024 * 1024, MAX_TOTAL_BYTES = 256L * 1024 * 1024;
 	private static final int MAX_METADATA_BYTES = 1024 * 1024, MAX_LISTED = 50;
-	/** Pack formats the bundled generators write, newest first; 26.1 packs declare the major version 101. */
-	private static final Map<String, Integer> GENERATOR_FORMATS = Map.of("datapack-26.1.x", 101, "datapack-1.21.1", 48,
-			"datapack-1.20.1", 15);
-	private static final List<String> GENERATORS_NEWEST_FIRST = List.of("datapack-26.1.x", "datapack-1.21.1", "datapack-1.20.1");
+	/** Pack formats the bundled generators write, newest first; 26.3 and 26.1 packs declare the major versions 121 and 101. */
+	private static final Map<String, Integer> GENERATOR_FORMATS = Map.of("datapack-26.3.x", 121, "datapack-26.1.x", 101,
+			"datapack-1.21.1", 48, "datapack-1.20.1", 15);
+	private static final List<String> GENERATORS_NEWEST_FIRST = List.of("datapack-26.3.x", "datapack-26.1.x", "datapack-1.21.1",
+			"datapack-1.20.1");
 	private static final Pattern NAMESPACE_AS_MOD_ID = Pattern.compile("[a-z][a-z0-9_]{1,31}");
 	/** Namespaces that packs commonly extend rather than own. */
 	private static final Set<String> SHARED_NAMESPACES = Set.of("minecraft", "c", "fabric", "neoforge", "forge");

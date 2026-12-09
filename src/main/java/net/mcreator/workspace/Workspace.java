@@ -576,6 +576,9 @@ public class Workspace implements Closeable, IGeneratorProvider {
 
 			retval.reloadModElements(); // reload mod element icons and register reference to this workspace for all of them
 			retval.reloadFolderStructure(); // assign parents to the folders
+			// Copperbench: a workspace of the retired 26.3 preview keeps its definitions; its preview-only Gradle
+			// files move aside and the adopted template is applied (see Preview263Retirement).
+			dev.copperbench.migration.Preview263Retirement.retireIfPending(retval);
 				LOG.info("Loaded workspace file {}", workspaceFile);
 				return retval;
 			} catch (UnsupportedGeneratorException | MissingGeneratorFeaturesException | RuntimeException exception) {

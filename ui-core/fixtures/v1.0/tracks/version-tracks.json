@@ -14,20 +14,20 @@
           "generatorId": "fabric-26.3",
           "minecraftVersion": "26.3",
           "javaRelease": 25,
-          "status": "preview",
+          "status": "supported",
           "pluginId": "generator-fabric-26.3",
-          "reasonCode": "PREVIEW_NEGOTIATION_REQUIRED",
-          "notes": "26.3 已登记；通过预览扩展查询精确操作、类型与字段范围。环境探针不代表产品原生或客户端验收。"
+          "reasonCode": "TRACK_SUPPORTED",
+          "notes": "最新稳定轨 Minecraft 26.3。新建工作区模板来自内置的 Goldorion Fabric 生成器 26.3-2026.3-2.10.3，使用 Fabric API 0.162.0+26.3；GameTest 验收主机固定使用 Fabric Loader 0.19.5 和 Loom 1.17.21。"
         },
         {
           "loader": "neoforge",
           "generatorId": "neoforge-26.3",
           "minecraftVersion": "26.3",
           "javaRelease": 25,
-          "status": "preview",
-          "pluginId": "generator-neoforge-26.3",
-          "reasonCode": "PREVIEW_NEGOTIATION_REQUIRED",
-          "notes": "26.3 已登记；通过预览扩展查询精确操作、类型与字段范围。环境探针不代表产品原生或客户端验收。"
+          "status": "supported",
+          "pluginId": "generator-26.3.x",
+          "reasonCode": "TRACK_SUPPORTED",
+          "notes": "最新稳定轨 Minecraft 26.3。新建工作区模板来自 MCreator 2026.3 的 NeoForge 26.3 生成器，使用 NeoForge 26.3.0.99；GameTest 验收主机使用同一 NeoForge 版本。"
         }
       ]
     },

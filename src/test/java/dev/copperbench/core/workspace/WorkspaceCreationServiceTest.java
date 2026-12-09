@@ -81,7 +81,7 @@ class WorkspaceCreationServiceTest {
 
 	@Test void legacyCreationCatalogListsExecutableDisplayTargetsOnly() {
 		List<JsonObject> generators = service.listGenerators();
-		assertEquals(10, generators.size());
+		assertEquals(14, generators.size());
 		for (JsonObject generator : generators) {
 			assertNotNull(generator.get("generatorId").getAsString());
 			assertNotNull(generator.get("loader").getAsString());
@@ -91,13 +91,17 @@ class WorkspaceCreationServiceTest {
 			assertNotNull(generator.get("workspaceGeneratorName").getAsString());
 		}
 		// 每个轨道 × 加载器组合都出现在目录里
-		for (String expected : new String[] { "fabric-26.2", "neoforge-26.2", "fabric-1.21.1", "neoforge-1.21.1", "fabric-1.20.1", "neoforge-1.20.1" })
+		for (String expected : new String[] { "fabric-26.3", "neoforge-26.3", "fabric-26.2", "neoforge-26.2", "fabric-1.21.1", "neoforge-1.21.1", "fabric-1.20.1", "neoforge-1.20.1" })
 			assertTrue(generators.stream().anyMatch(g -> expected.equals(g.get("generatorId").getAsString())),
 					"Missing generator " + expected);
 		JsonObject resourcePack = generators.stream()
 				.filter(g -> "resourcepack-1.21.1".equals(g.get("generatorId").getAsString())).findFirst().orElseThrow();
 		assertEquals("resource_pack", resourcePack.get("loader").getAsString());
 		assertEquals("resource_pack", resourcePack.get("trackId").getAsString());
+		JsonObject resourcePack263 = generators.stream()
+				.filter(g -> "resourcepack-26.3.x".equals(g.get("generatorId").getAsString())).findFirst().orElseThrow();
+		assertEquals("resource_pack", resourcePack263.get("loader").getAsString());
+		assertEquals("26.3.x", resourcePack263.get("minecraftVersion").getAsString());
 	}
 
 	@Test void creationCatalogOffersEveryDataPackGeneratorTheTaskGatewayCanBuild() {
@@ -117,7 +121,7 @@ class WorkspaceCreationServiceTest {
 	}
 
 	@org.junit.jupiter.params.ParameterizedTest
-	@org.junit.jupiter.params.provider.ValueSource(strings = { "datapack-26.1.x", "datapack-1.21.1", "datapack-1.20.1" })
+	@org.junit.jupiter.params.provider.ValueSource(strings = { "datapack-26.3.x", "datapack-26.1.x", "datapack-1.21.1", "datapack-1.20.1" })
 	void createDataPackNeedsNoJavaPackageAndPersistsABuildableSkeleton(String generatorId) throws Exception {
 		Path suggestedRoot = WorkspaceFolderManager.getSuggestedWorkspaceFoldersRoot().toPath().toAbsolutePath()
 				.normalize();
@@ -211,20 +215,22 @@ class WorkspaceCreationServiceTest {
 	@Test void projectionExposesSuggestedWorkspaceFoldersRoot() {
 		JsonObject projection = service.toProjection();
 		assertEquals("1.0", projection.get("schemaVersion").getAsString());
-		assertEquals(10, projection.getAsJsonArray("generators").size());
+		assertEquals(14, projection.getAsJsonArray("generators").size());
 		assertTrue(projection.get("suggestedWorkspaceFoldersRoot").getAsString().contains("MCreatorWorkspaces"));
 	}
 
-	@Test void createResourcePackPersistsSkeletonAndPackMetadata() throws Exception {
+	@org.junit.jupiter.params.ParameterizedTest
+	@org.junit.jupiter.params.provider.ValueSource(strings = { "resourcepack-26.3.x", "resourcepack-1.21.1" })
+	void createResourcePackPersistsSkeletonAndPackMetadata(String generatorId) throws Exception {
 		Path suggestedRoot = WorkspaceFolderManager.getSuggestedWorkspaceFoldersRoot().toPath().toAbsolutePath()
 				.normalize();
 		Path workspaceFolder = suggestedRoot.resolve("copperbench-resource-pack-" + UUID.randomUUID()).normalize();
 		try {
-			WorkspaceCreationService.CreationResult result = service.create("resourcepack-1.21.1", "Copper Pack",
+			WorkspaceCreationService.CreationResult result = service.create(generatorId, "Copper Pack",
 					"copper_pack", null, workspaceFolder.toString(), "1.0.0");
 
 			assertTrue(result.complete(), () -> "Creation failed: " + result.diagnostics() + "\n" + result.detail());
-			assertEquals("resourcepack-1.21.1", result.generatorId());
+			assertEquals(generatorId, result.generatorId());
 			assertTrue(Files.isRegularFile(workspaceFolder.resolve("copper_pack.mcreator")));
 			assertTrue(Files.isRegularFile(workspaceFolder.resolve("src/main/pack.mcmeta")));
 			assertTrue(Files.isRegularFile(workspaceFolder.resolve("src/main/pack.png")));

@@ -1,0 +1,171 @@
+{
+  "mod_elements": [
+    {
+      "name": "camp_badge",
+      "type": "item",
+      "compiles": true,
+      "locked_code": false,
+      "registry_name": "camp_badge",
+      "metadata": {
+        "dev.copperbench.elementId": "821623ee-21f1-44bb-906e-3ad885e74a5b",
+        "dev.copperbench.values": {
+          "displayName": "Camp Badge",
+          "stackSize": 16.0,
+          "name": "camp_badge",
+          "description": "",
+          "texture": "minecraft:barrier"
+        },
+        "files": [
+          "src/main/java/net/mcreator/preview_fixture/item/camp_badgeItem.java",
+          "src/main/resources/assets/preview_fixture/models/item/camp_badge.json",
+          "src/main/resources/assets/preview_fixture/items/camp_badge.json"
+        ]
+      }
+    },
+    {
+      "name": "camp_post",
+      "type": "block",
+      "compiles": true,
+      "locked_code": false,
+      "registry_name": "camp_post",
+      "metadata": {
+        "dev.copperbench.elementId": "cb56463b-da93-4f30-81c5-ed96ee97230c",
+        "dev.copperbench.values": {
+          "displayName": "Camp Post",
+          "hardness": 2.5,
+          "name": "camp_post",
+          "description": ""
+        },
+        "files": [
+          "src/main/resources/assets/preview_fixture/items/camp_post.json",
+          "src/main/resources/assets/preview_fixture/models/block/camp_post.json",
+          "src/main/resources/assets/preview_fixture/blockstates/camp_post.json",
+          "src/main/java/net/mcreator/preview_fixture/block/camp_postBlock.java",
+          "src/main/resources/data/preview_fixture/loot_table/blocks/camp_post.json"
+        ]
+      }
+    },
+    {
+      "name": "camp_recipe",
+      "type": "recipe",
+      "compiles": true,
+      "locked_code": false,
+      "registry_name": "camp_recipe",
+      "metadata": {
+        "dev.copperbench.elementId": "fd336e30-67fe-409a-a03e-e799f1e842c3",
+        "dev.copperbench.values": {
+          "recipeType": "Crafting",
+          "recipeShapeless": true,
+          "recipeSlots": [
+            "Items.STICK",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "recipeReturnStack": "CUSTOM:camp_badge",
+          "displayName": "Camp Recipe",
+          "name": "camp_recipe",
+          "description": ""
+        },
+        "files": [
+          "src/main/resources/data/preview_fixture/recipe/camp_recipe.json"
+        ]
+      }
+    },
+    {
+      "name": "camp_signal",
+      "type": "function",
+      "compiles": true,
+      "locked_code": false,
+      "registry_name": "camp_signal",
+      "metadata": {
+        "dev.copperbench.elementId": "cb94fbeb-83c1-4d82-bcc0-479df7808455",
+        "dev.copperbench.values": {
+          "namespace": "mod",
+          "code": "scoreboard objectives add camp_count dummy\nscoreboard players set camp_probe camp_count 7\n",
+          "displayName": "Camp Signal",
+          "name": "camp_signal",
+          "description": ""
+        },
+        "files": [
+          "src/main/resources/data/preview_fixture/function/camp_signal.mcfunction"
+        ]
+      }
+    },
+    {
+      "name": "manual_code",
+      "type": "code",
+      "compiles": true,
+      "locked_code": true,
+      "registry_name": "manual_code",
+      "metadata": {
+        "dev.copperbench.elementId": "222dfa96-4218-419c-a2de-762018858566",
+        "dev.copperbench.values": {
+          "code": "package net.mcreator.preview_fixture; public final class manual_code { public static final int VALUE \u003d 1; }\n",
+          "codeFiles": [
+            {
+              "path": "parts/Helper.java",
+              "code": "package net.mcreator.preview_fixture.parts; public final class Helper { public static final int VALUE \u003d 7; }\n"
+            }
+          ],
+          "displayName": "Manual Code",
+          "name": "manual_code",
+          "description": "",
+          "sourceFingerprints": {
+            "$primary": "aa3302a71dad3c16ac76559cb4ea2e4a7a81b9f54df966c4aa49c901445e5ba0",
+            "parts/Helper.java": "0fa50f10fe30fd8af9634f569aa342f5bfd76eb6be12fbf9226e1934df082dc7"
+          }
+        },
+        "files": [
+          "src/main/java/net/mcreator/preview_fixture/manual_code.java",
+          "src/main/java/net/mcreator/preview_fixture/parts/Helper.java"
+        ],
+        "dev.copperbench.codeFiles": [
+          "src/main/java/net/mcreator/preview_fixture/parts/Helper.java"
+        ]
+      }
+    }
+  ],
+  "variable_elements": [],
+  "sound_elements": [],
+  "tag_elements": {},
+  "tab_element_order": {},
+  "language_map": {
+    "en_us": {
+      "item.preview_fixture.camp_badge": "Camp Badge",
+      "block.preview_fixture.camp_post": "Camp Post"
+    }
+  },
+  "foldersRoot": {
+    "name": "~",
+    "children": []
+  },
+  "workspaceSettings": {
+    "modid": "preview_fixture",
+    "modName": "Preview Fixture",
+    "version": "1.0.0",
+    "serverSideOnly": false,
+    "requiredMods": [],
+    "dependencies": [],
+    "dependants": [],
+    "mcreatorDependencies": [],
+    "currentGenerator": "fabric-26.3"
+  },
+  "mcreatorVersion": 202600299999,
+  "dev.copperbench": {
+    "schemaVersion": 1,
+    "workspaceId": "85308d3a-142d-4832-adef-0d7a3f9b470c",
+    "revision": 5
+  },
+  "metadata": {
+    "files": [
+      "src/main/java/net/mcreator/preview_fixture/PreviewFixtureMod.java",
+      "src/main/resources/fabric.mod.json"
+    ]
+  }
+}

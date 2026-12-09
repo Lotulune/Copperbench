@@ -35,6 +35,8 @@ import java.util.function.Supplier;
 public final class ResourcePackWorkspaceTaskGateway implements WorkspaceTaskGateway, AutoCloseable {
 
 	public static final String GENERATOR_ID = "resourcepack-1.21.1";
+	/** Every bundled resource-pack generator; their workspaces share this Gradle export and pack-loader client. */
+	public static final java.util.Set<String> GENERATOR_IDS = java.util.Set.of(GENERATOR_ID, "resourcepack-26.3.x");
 
 	private final GradleWorkspaceTaskGateway delegate;
 
@@ -47,7 +49,7 @@ public final class ResourcePackWorkspaceTaskGateway implements WorkspaceTaskGate
 			Path distributionRoot, Clock clock, Supplier<UUID> ids, GradleProcessRunner processes) {
 		GradleWorkspaceBackend backend = new GradleWorkspaceBackend() {
 			@Override public String displayName() {
-				return "Resource Pack 1.21.1";
+				return "Resource Pack";
 			}
 
 			@Override public String diagnosticPrefix() {
@@ -58,9 +60,9 @@ public final class ResourcePackWorkspaceTaskGateway implements WorkspaceTaskGate
 				JsonObject generator = workspace.generator();
 				String id = generator.has("id") && generator.get("id").isJsonPrimitive()
 						? generator.get("id").getAsString() : "";
-				if (!GENERATOR_ID.equals(id))
+				if (!GENERATOR_IDS.contains(id))
 					return List.of(new ValidationIssue("RESOURCE_PACK_WORKSPACE_INVALID",
-							"Workspace generator must be " + GENERATOR_ID, "/generator", null));
+							"Workspace generator must be one of " + new java.util.TreeSet<>(GENERATOR_IDS), "/generator", null));
 				return List.of();
 			}
 
@@ -68,7 +70,7 @@ public final class ResourcePackWorkspaceTaskGateway implements WorkspaceTaskGate
 				Path source = targetRoot.resolve("src/main").normalize();
 				if (!Files.isRegularFile(source.resolve("pack.mcmeta")))
 					throw new IllegalArgumentException("Resource pack requires src/main/pack.mcmeta");
-				return new GenerationResult(GENERATOR_ID, workspace.name(),
+				return new GenerationResult(workspace.generator().get("id").getAsString(), workspace.name(),
 						List.of("src/main/pack.mcmeta", "src/main/pack.png"));
 			}
 

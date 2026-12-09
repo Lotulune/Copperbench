@@ -39,7 +39,7 @@ class VersionTrackCatalogTest {
 		catalog.tracks().forEach(track -> assertEquals(2, track.loaders().size()));
 	}
 
-	@Test void latestIsRegisteredPreviewWhileOlderExactTargetsRemainSupported() {
+	@Test void latestAndOlderExactTargetsAreSupported() {
 		assertEquals("26.3", VersionTrackCatalog.LATEST_MINECRAFT);
 		assertEquals("26.2", VersionTrackCatalog.PREVIOUS_MINECRAFT);
 		assertEquals(SupportStatus.SUPPORTED, catalog.decision("fabric-26.2").status());
@@ -51,15 +51,19 @@ class VersionTrackCatalogTest {
 		assertEquals(SupportStatus.SUPPORTED, catalog.decision("fabric-1.20.1").status());
 		assertEquals(SupportStatus.SUPPORTED, catalog.decision("neoforge-1.20.1").status());
 		assertEquals("TRACK_SUPPORTED", catalog.decision("neoforge-1.20.1").reasonCode());
-		assertEquals(SupportStatus.PREVIEW,
+		assertEquals(SupportStatus.SUPPORTED,
 				catalog.tracks().get(0).loader(LoaderId.FABRIC).orElseThrow().status());
+		assertEquals(SupportStatus.SUPPORTED,
+				catalog.tracks().get(0).loader(LoaderId.NEOFORGE).orElseThrow().status());
 		assertTrue(catalog.decision("fabric-1.21.1").generatable());
 		assertTrue(catalog.decision("fabric-1.20.1").generatable());
 		assertTrue(catalog.decision("neoforge-1.20.1").generatable());
 		assertFalse(catalog.decision("fabric-26.1.2").generatable());
 		assertTrue(catalog.decision("fabric-26.2").generatable());
-		assertEquals("PREVIEW_NEGOTIATION_REQUIRED", catalog.decision("fabric-26.3").reasonCode());
-		assertFalse(catalog.decision("fabric-26.3").generatable());
+		assertEquals("TRACK_SUPPORTED", catalog.decision("fabric-26.3").reasonCode());
+		assertTrue(catalog.decision("fabric-26.3").generatable());
+		assertTrue(catalog.decision("neoforge-26.3").generatable());
+		assertEquals("generator-26.3.x", catalog.findGenerator("neoforge-26.3").orElseThrow().pluginId());
 	}
 
 	@Test void firstPartyGeneratorsCoverAllFourTracks() {
@@ -69,6 +73,7 @@ class VersionTrackCatalogTest {
 		assertTrue(catalog.firstPartyGenerator("fabric-26.2"));
 		assertTrue(catalog.firstPartyGenerator("neoforge-26.2"));
 		assertTrue(catalog.firstPartyGenerator("fabric-26.3"));
+		assertTrue(catalog.firstPartyGenerator("neoforge-26.3"));
 	}
 
 	@Test void onlySameVersionFabricNeoForgePairsAreMigratable() {
@@ -81,6 +86,7 @@ class VersionTrackCatalogTest {
 		assertFalse(catalog.migratable("fabric-26.1.2", "neoforge-1.21.1"));
 		assertTrue(catalog.migratable("fabric-26.2", "neoforge-26.2"));
 		assertFalse(catalog.migratable("fabric-26.2", "neoforge-26.1.2"));
+		assertTrue(catalog.migratable("fabric-26.3", "neoforge-26.3"));
 	}
 
 	@Test void retired261StaysRegisteredForExistingWorkspacesButIsNotOffered() {
@@ -108,7 +114,7 @@ class VersionTrackCatalogTest {
 		var rotated = catalog.withTracks(catalog.tracks().stream()
 				.filter(track -> track.id() != TrackId.PREVIOUS_STABLE).toList());
 		assertEquals(3, rotated.tracks().size());
-		Set<String> expected = Set.of("fabric-26.2", "neoforge-26.2",
+		Set<String> expected = Set.of("fabric-26.3", "neoforge-26.3", "fabric-26.2", "neoforge-26.2",
 				"fabric-1.21.1", "neoforge-1.21.1", "fabric-1.20.1", "neoforge-1.20.1");
 		assertEquals(expected, rotated.registrations().stream().filter(entry -> entry.status().status() == SupportStatus.SUPPORTED).map(entry -> entry.profile().generatorId())
 				.collect(Collectors.toSet()));

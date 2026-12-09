@@ -34,7 +34,7 @@ on:
       - "examples/camp-kit-native/**"
       - "examples/camp-kit-scoped/**"
       - "plugins/generator-fabric-26.3/**"
-      - "plugins/generator-neoforge-26.3/**"
+      - "plugins/generator-26.3.x/**"
       - "src/gradleBridge/**"
       - "src/main/java/dev/copperbench/bridge/**"
       - "src/test/java/dev/copperbench/bridge/**"
