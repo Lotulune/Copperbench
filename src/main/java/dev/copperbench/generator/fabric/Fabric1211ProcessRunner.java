@@ -90,16 +90,20 @@ import java.util.function.Supplier;
 			if (preferences != null && preferences.gradle.offline.get()
 					&& !arguments.contains("--offline") && !arguments.contains("-o"))
 				command.add("--offline");
-			command.addAll(arguments);
-			var resourceCapture = dev.copperbench.generator.ResourceDependencyCapture.prepare(workspaceRoot, command, output);
-			ProcessBuilder builder = new ProcessBuilder(command).directory(workspaceRoot.toFile())
-					.redirectErrorStream(true);
 			Path resolvedJavaHome = javaHome == null ? null : javaHome.get();
 			if (resolvedJavaHome == null) {
 				String configuredJavaHome = System.getProperty("java.home");
 				resolvedJavaHome = configuredJavaHome == null || configuredJavaHome.isBlank()
 						? null : Path.of(configuredJavaHome);
 			}
+			// Keep the bundled JDKs visible to toolchain requests so Gradle does not try to download a JDK.
+			if (resolvedJavaHome != null)
+				command.add("-Porg.gradle.java.installations.paths="
+						+ dev.copperbench.generator.BundledJdkLocator.toolchainInstallationPaths(resolvedJavaHome));
+			command.addAll(arguments);
+			var resourceCapture = dev.copperbench.generator.ResourceDependencyCapture.prepare(workspaceRoot, command, output);
+			ProcessBuilder builder = new ProcessBuilder(command).directory(workspaceRoot.toFile())
+					.redirectErrorStream(true);
 			if (resolvedJavaHome != null) {
 				builder.environment().put("JAVA_HOME", resolvedJavaHome.toAbsolutePath().normalize().toString());
 			}

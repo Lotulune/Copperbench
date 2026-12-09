@@ -33,6 +33,31 @@ public final class BundledJdkLocator {
 		return locate(distributionRoot, javaRelease, fallback);
 	}
 
+	/**
+	 * Java homes to expose to a workspace's Gradle toolchain resolution: the workspace Java home first, then the bundled
+	 * Java 21 and Java 25 homes. ModDevGradle 2.0.148 (NeoForge 26.3) runs its asset download on a Java 21 toolchain;
+	 * without the bundled one Gradle tries to download a JDK, which fails offline.
+	 */
+	public static List<Path> toolchainInstallations(Path workspaceJavaHome) {
+		List<Path> homes = new ArrayList<>();
+		if (workspaceJavaHome != null) homes.add(workspaceJavaHome.toAbsolutePath().normalize());
+		for (int release : new int[] { 21, 25 }) {
+			try {
+				Path home = locate(Path.of("."), release).toAbsolutePath().normalize();
+				if (!homes.contains(home)) homes.add(home);
+			} catch (MissingJdkException missing) {
+				// A missing bundled JDK only narrows the toolchain choice; the workspace Java home still applies.
+			}
+		}
+		return homes;
+	}
+
+	/** {@link #toolchainInstallations(Path)} as a value for {@code org.gradle.java.installations.paths}. */
+	public static String toolchainInstallationPaths(Path workspaceJavaHome) {
+		return String.join(",", toolchainInstallations(workspaceJavaHome).stream()
+				.map(path -> path.toString().replace('\\', '/')).toList());
+	}
+
 	static Path locate(Path distributionRoot, int javaRelease, Path fallbackJavaHome) {
 		return locate(distributionRoot, javaRelease, fallbackJavaHome, RuntimePlatform.current());
 	}
