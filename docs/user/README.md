@@ -31,12 +31,13 @@
 
 | 轨道 | 状态 |
 | --- | --- |
-| 最新 26.2 | Fabric / NeoForge 正式支持（编译 + runClient）。Fabric 走未混淆 Loom |
-| 前一 26.1 | Fabric / NeoForge 正式支持（编译 + runClient）。钉选 Minecraft `26.1.2` |
+| 最新 26.3 | Fabric / NeoForge 正式支持（新建工作区构建 + GameTest 验收 + runClient）。NeoForge 使用 MCreator 2026.3 的生成器，Fabric 使用 Goldorion Fabric 26.3 生成器 |
+| 支持 26.2 | Fabric / NeoForge 正式支持（编译 + runClient）。Fabric 走未混淆 Loom |
+| 已退役 26.1 | 不再用于新建工作区。已有 `26.1.2` 工作区仍可打开和构建，但不再验证；请在 26.2 或 26.3 新建工作区后迁移内容 |
 | 维护 1.21.1 | 正式支持，有黄金构建 / runClient |
 | 维护 1.20.1 | Fabric / NeoForge 正式支持（编译 + runClient）。NeoForge 钉选 `1.20.1-47.1.106` |
 
-「新建工作区」列出已安装的生成器插件。Fabric 与 NeoForge 均有 26.2、26.1.2、1.21.1、1.20.1，并提供独立 `resourcepack-1.21.1` 资源包生成器。选择生成器、填写模组名 / ID / 包名 / 文件夹，校验通过并确认后创建，随后在新窗口打开；选择资源包时不需要 Java 包名。0.1.21 起，同一流程中还提供[独立数据包](#数据包)生成器。MCP 与 headless 也可列出生成器并提交创建命令，但必须显式提供用户批准事实。旧版 Swing 对话框仍保留可回退。
+「新建工作区」列出已安装的生成器插件。Fabric 与 NeoForge 均有 26.3、26.2、1.21.1、1.20.1，并提供独立的 `resourcepack-26.3.x` 与 `resourcepack-1.21.1` 资源包生成器。选择生成器、填写模组名 / ID / 包名 / 文件夹，校验通过并确认后创建，随后在新窗口打开；选择资源包时不需要 Java 包名。0.1.21 起，同一流程中还提供[独立数据包](#数据包)生成器。MCP 与 headless 也可列出生成器并提交创建命令，但必须显式提供用户批准事实。旧版 Swing 对话框仍保留可回退。
 
 八条生成器轨道有黄金生成与编译证据；这些证据不代表所有元素、字段组合及玩法均已验证。0.1.2 Linux 安装包的客户端复演覆盖 Fabric / NeoForge 1.21.1，具体环境和场景见[安装验收](../testing/maintenance-012-linux-installed-2026-09-28.md)。物理屏幕阅读器认证、最终干净 Windows RC 复演、外部测试者认证，以及 Linux 冷缓存／默认网络认证不在当前发布宣称内。外部 Agent 与陌生用户研究已按用户要求终止；内部回归不替代陌生用户可用性验证。
 
@@ -85,7 +86,7 @@
 
 数据包是不依赖 Fabric 或 NeoForge 的独立工作区，产物是可直接放进存档 `datapacks` 目录的 ZIP。模组里的配方、战利品表、进度、函数和标签仍在模组工作区中用对应的模组元素制作，不需要另建数据包。
 
-0.1.21 起，「新建工作区」的「独立数据包」一行提供 `datapack-26.1.x`、`datapack-1.21.1` 和 `datapack-1.20.1`，也可以从已有的数据包 ZIP 开始。MCP 与 headless 的 `list_new_workspace_generators` 以 `loader: "data_pack"` 列出它们，打开后的工作区类型为 `data_pack`。校验、构建和导出会先检查游戏无法加载的内容。各版本提供的元素类型、导入规则、内容检查和游戏内测试见[数据包工作区](data-packs.md)（[English](data-packs.en.md)）。
+0.1.21 起，「新建工作区」的「独立数据包」一行提供 `datapack-26.3.x`、`datapack-26.1.x`、`datapack-1.21.1` 和 `datapack-1.20.1`，也可以从已有的数据包 ZIP 开始。MCP 与 headless 的 `list_new_workspace_generators` 以 `loader: "data_pack"` 列出它们，打开后的工作区类型为 `data_pack`。校验、构建和导出会先检查游戏无法加载的内容。各版本提供的元素类型、导入规则、内容检查和游戏内测试见[数据包工作区](data-packs.md)（[English](data-packs.en.md)）。
 
 ## 加载器迁移
 

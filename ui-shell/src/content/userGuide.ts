@@ -33,7 +33,7 @@ export interface TrackHonestFact {
   readonly trackName: string;
   readonly minecraftVersion: string;
   readonly statusLabel: string;
-  readonly statusCode: 'TRACK_SUPPORTED' | 'TRACK_GENERATE_READY' | 'TRACK_PREVIEW';
+  readonly statusCode: 'TRACK_SUPPORTED' | 'TRACK_GENERATE_READY' | 'TRACK_PREVIEW' | 'TRACK_RETIRED';
   readonly isGolden: boolean;
   readonly notes: string;
 }
@@ -53,8 +53,8 @@ export const USER_GUIDE_METADATA = {
 export const ABOUT_FACTS: readonly AboutFact[] = [
   {
     label: 'Java 生成器',
-    value: 'Fabric / NeoForge · 26.2 / 26.1.2 / 1.21.1 / 1.20.1',
-    description: '每个工作区使用一个活动生成器；可用插件以新建工作区列表为准。另有 resourcepack-1.21.1 资源包生成器。'
+    value: 'Fabric / NeoForge · 26.3 / 26.2 / 1.21.1 / 1.20.1',
+    description: '每个工作区使用一个活动生成器；可用插件以新建工作区列表为准。另有 resourcepack-26.3.x 与 resourcepack-1.21.1 资源包生成器，以及独立数据包生成器。'
   },
   {
     label: '产品名称与版本',
@@ -111,12 +111,12 @@ export const TRACK_HONEST_FACTS: readonly TrackHonestFact[] = [
     notes: '有黄金生成、编译及 runClient 记录；具体玩法以对应验收场景为准。'
   },
   {
-    trackName: '前一 26.1',
+    trackName: '已退役 26.1',
     minecraftVersion: '26.1.2',
-    statusLabel: 'Fabric / NeoForge 正式支持',
-    statusCode: 'TRACK_SUPPORTED',
-    isGolden: true,
-    notes: '钉选 Minecraft 26.1.2；具体能力以活动生成器和验收场景为准。'
+    statusLabel: '已退役，不可新建',
+    statusCode: 'TRACK_RETIRED',
+    isGolden: false,
+    notes: '不再用于新建工作区。已有 26.1.2 工作区仍可打开和构建，但不再验证；请在 26.2 或 26.3 新建工作区后迁移内容。'
   },
   {
     trackName: '维护 1.21.1',
@@ -173,7 +173,7 @@ export const USER_GUIDE_SECTIONS: readonly UserGuideSection[] = [
       rows: [
         ['最新 26.3', '正式支持', 'Fabric 与 NeoForge 均可用'],
         ['支持 26.2', '正式支持', 'Fabric 与 NeoForge 均可用'],
-        ['前一 26.1', '正式支持', '钉选 Minecraft 26.1.2'],
+        ['已退役 26.1', '已退役，不可新建', '已有 26.1.2 工作区仍可打开和构建，但不再验证'],
         ['维护 1.21.1', '正式支持（推荐）', '验证最完整，新项目首选'],
         ['维护 1.20.1', '正式支持', 'Fabric 与 NeoForge 均可用']
       ]
