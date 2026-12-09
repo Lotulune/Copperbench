@@ -27,18 +27,11 @@ in `verification-metadata.xml`; there is no trusted-artifact exception. A conten
 change, duplicate entry, missing artifact or missing checksum fails configuration
 without replacing the original file. Already verified canonical bytes are reused.
 
-The normalizer is shipped with generated workspaces and duplicated byte-for-byte
-in this probe. Its source digest is included in the environment lock. After Java
-and Gradle setup, run the real Gradle boundary regressions explicitly:
-
-```sh
-python tools/generator-probes/integration_loom_normalization.py
-```
-
-These checks cover archive ordering/metadata, distinct JVM timezones, warm reuse,
-content additions/removals, duplicates and raw-byte tampering after normalization.
-They run in the Java CI job and retain logs/fixtures under `build/loom-normalization`.
-This regression fixture does not replace installed-product or client acceptance.
+The normalizer lives in this probe, and its source digest is included in the
+environment lock. Generated workspaces no longer ship it: since 2026-12-09 the
+26.3 workspace bases come from the bundled upstream and Goldorion generators,
+which use neither dependency locks nor verification metadata (as on 26.2), so the
+integration check that built fixtures with the shipped copy was removed.
 
 The NeoForge cold-cache gate also records both official ModDevGradle 2.0.148
 plugin marker POMs: the Gradle Plugin Portal and NeoForge Maven publish different

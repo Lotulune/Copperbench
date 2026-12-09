@@ -25,7 +25,7 @@ GATES = {
     'mcp': ('MCP regression', ('conformance', 'status', 'documentation')),
     'wrapper': ('Wrapper integrity and cache gates', ('manifest', 'cache-matrix')),
     **{f'generator-{name}': (f'Stage 9 generator golden ({name})', ('golden',)) for name in GENERATORS},
-    **{f'generator-{name}': (f'26.3 native delivery ({name})', ('backend', 'native', 'collect', 'offline')) for name in NATIVE_GENERATORS},
+    **{f'generator-{name}': (f'26.3 delivery ({name})', ('backend', 'native', 'collect', 'offline')) for name in NATIVE_GENERATORS},
 }
 CONCLUSIONS = {'success': 'passed', 'failure': 'failed', 'cancelled': 'cancelled',
                'skipped': 'skipped', 'timed_out': 'failed', 'action_required': 'failed',

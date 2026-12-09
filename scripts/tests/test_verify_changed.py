@@ -153,12 +153,7 @@ class VerificationPlanTest(unittest.TestCase):
                     self.assertIn(" ".join(argv), workflow.replace("'", ""))
                     if identifier in commands:
                         self.assertEqual([sys.executable, *argv], commands[identifier]["argv"])
-                self.assertEqual("loom-normalization" in commands, plan["selection"]["checks"]["java"])
-                if "loom-normalization" in commands:
-                    self.assertEqual([sys.executable, "tools/generator-probes/integration_loom_normalization.py"],
-                                     commands["loom-normalization"]["argv"])
-                    self.assertIn("tools/generator-probes/integration_loom_normalization.py", workflow)
-                    self.assertEqual(["java"], commands["loom-normalization"]["dependsOn"])
+                self.assertNotIn("loom-normalization", commands)
 
     def test_windows_plan_retains_main_boundary_classes_and_separate_packaging_gates(self):
         workflow = (SCRIPT.parents[1] / ".github/workflows/test.yml").read_text(encoding="utf-8")

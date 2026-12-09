@@ -56,6 +56,10 @@ Nothing is deleted, and this happens once. If a step fails, the moved files go b
 - **Carry over build file edits.** If you edited the preview's `build.gradle`, for example to add dependencies, compare it with the copy in the backup folder and add your changes to the new template. The new template declares dependencies differently, so do not copy the old file over it.
 - **Expect a slower first build.** It downloads the Gradle distribution and the dependencies the new template needs.
 
+## SDK, MCP and agent clients
+
+Send 26.3 commands, acceptance runs and version copies as on any supported track. A preview request for `fabric-26.3` or `neoforge-26.3` (`opt_in`, `command` or `acceptance` through the preview contract) is rejected with `PREVIEW_TARGET_UNKNOWN`, and the preview catalog lists no target with `previewRequired: true`.
+
 ## Going back to the preview
 
 Current releases no longer include the preview plugins. To go back:

@@ -29,13 +29,25 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Creates a {@code datapack-1.21.1} workspace through the product, writes a function, a recipe and a registry tag
- * through Core with the Python SDK, builds the ZIP, then loads that ZIP unchanged from the world's datapacks folder
- * of the Fabric 1.21.1 GameTest host. The host needs no EULA acceptance; a probe mod only satisfies its JAR slot.
+ * Creates a {@code datapack-1.21.1} or {@code datapack-26.3.x} workspace through the product, writes a function, a
+ * recipe and a registry tag through Core with the Python SDK, builds the ZIP, then loads that ZIP unchanged from the
+ * world's datapacks folder of the Fabric GameTest host of the same Minecraft version (1.21.1 or 26.3, with the
+ * track's fixed host coordinates). The host needs no EULA acceptance; a probe mod only satisfies its JAR slot.
  * Evidence goes to {@code output/minecraft-validation/datapack-load-<run>}.
  */
 public final class DataPackLoadDeliveryMain {
-    private static final String GENERATOR = "datapack-1.21.1", PACK_FILE = "copperbench_dp.zip";
+    private static final String PACK_FILE = "copperbench_dp.zip";
+
+    /** What differs per Minecraft version: the host profile, its wrapper, the tests and the pack fixture. */
+    private record Target(String generator, Fabric1211Generator.Profile host, String wrapper, String tests,
+            String testResources, String fixture) {}
+
+    private static final List<Target> TARGETS = List.of(
+            new Target("datapack-1.21.1", Fabric1211Generator.Profile.FABRIC_1211, "plugins/generator-1.21.1/fabric-1.21.1/workspacebase",
+                    "examples/datapack-load/DataPackLoadTests.java", null, "examples/datapack-load/pack"),
+            new Target("datapack-26.3.x", Fabric1211Generator.Profile.FABRIC_263, "plugins/generator-fabric-26.3/fabric-26.3/workspacebase",
+                    "examples/datapack-load/26.3/DataPackLoadTests.java", "examples/datapack-load/26.3/gametest-resources",
+                    "examples/datapack-load/26.3/pack"));
     private static final List<String> WRAPPER = List.of("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar",
             "gradle/wrapper/gradle-wrapper.properties");
     private static final int TESTS = 4;
@@ -43,20 +55,24 @@ public final class DataPackLoadDeliveryMain {
     private DataPackLoadDeliveryMain() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 1) throw new IllegalArgumentException("Provide the Python executable.");
+        if (args.length < 1 || args.length > 2) throw new IllegalArgumentException("Provide the Python executable and optionally the generator.");
+        String requested = args.length == 2 && !args[1].isBlank() ? args[1] : "datapack-1.21.1";
+        Target target = TARGETS.stream().filter(candidate -> candidate.generator().equals(requested)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unsupported data pack generator: " + requested));
+        String generatorId = target.generator();
         McreatorTestRuntime.ensureInitialized();
         Path repository = Path.of("").toAbsolutePath().normalize();
         String runId = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC).format(Instant.now());
         Path evidence = Files.createDirectories(repository.resolve("output/minecraft-validation/datapack-load-" + runId));
         JsonObject summary = new JsonObject();
-        summary.addProperty("generatorId", GENERATOR);
+        summary.addProperty("generatorId", generatorId);
         summary.addProperty("sourceCommit", git(repository, "rev-parse", "HEAD"));
         summary.addProperty("sourceTreeClean", git(repository, "status", "--porcelain").isEmpty());
         System.out.println("Data pack load evidence: " + evidence);
 
         // 1. Product creation path, then Core edits and build through the Python SDK.
         Path workspace = evidence.resolve("workspace");
-        var created = new WorkspaceCreationService().create(GENERATOR, "Copperbench Data Probe", "cbdp", null,
+        var created = new WorkspaceCreationService().create(generatorId, "Copperbench Data Probe", "cbdp", null,
                 workspace.toString(), "1.0.0", true);
         Files.writeString(evidence.resolve("creation.json"), UiCore.wireGson().toJson(created));
         if (!created.complete()) throw new IllegalStateException("Data pack creation failed: " + created);
@@ -64,6 +80,7 @@ public final class DataPackLoadDeliveryMain {
         config.addProperty("workspace", workspace.resolve("cbdp.mcreator").toString());
         config.addProperty("evidence", evidence.toString());
         config.addProperty("cwd", repository.toString());
+        config.addProperty("fixture", repository.resolve(target.fixture()).toString());
         JsonArray launcher = new JsonArray();
         launcher.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         launcher.add("--add-opens=java.base/java.lang=ALL-UNNAMED"); launcher.add("--enable-native-access=ALL-UNNAMED,jcef");
@@ -81,22 +98,32 @@ public final class DataPackLoadDeliveryMain {
         String archiveSha256 = WorkspaceExecutionSnapshot.sha256(archive);
         summary.addProperty("dataPackSha256", archiveSha256);
 
-        // 2. Probe host: Copperbench's packaged-JAR GameTest host for Fabric 1.21.1, with the pack in run/world/datapacks.
-        Fabric1211Generator generator = new Fabric1211Generator(repository, Fabric1211Generator.Profile.FABRIC_1211);
+        // 2. Probe host: Copperbench's packaged-JAR GameTest host for Fabric, with the pack in run/world/datapacks.
+        Fabric1211Generator generator = new Fabric1211Generator(repository, target.host());
         JsonObject environment = generator.gameTestEnvironment();
         summary.add("hostEnvironment", environment);
         Path snapshot = evidence.resolve("host-input");
         Files.createDirectories(snapshot.resolve("build/libs"));
         probeJar(snapshot.resolve("build/libs/cbdp-probe-1.0.0.jar"));
-        Path wrapperSource = repository.resolve("plugins/generator-1.21.1/fabric-1.21.1/workspacebase");
+        Path wrapperSource = repository.resolve(target.wrapper());
         for (String path : WRAPPER) {
             Path target = snapshot.resolve(path);
             Files.createDirectories(target.getParent());
             Files.copy(wrapperSource.resolve(path), target);
         }
         Path tests = Files.createDirectories(snapshot.resolve("src/gametest/java/copperbench/datapack"));
-        Files.copy(repository.resolve("examples/datapack-load/DataPackLoadTests.java"), tests.resolve("DataPackLoadTests.java"));
-        Files.createDirectories(snapshot.resolve("src/gametest/resources"));
+        Files.copy(repository.resolve(target.tests()), tests.resolve("DataPackLoadTests.java"));
+        Path resources = Files.createDirectories(snapshot.resolve("src/gametest/resources"));
+        if (target.testResources() != null) {
+            Path source = repository.resolve(target.testResources());
+            try (var files = Files.walk(source)) {
+                for (Path file : files.filter(Files::isRegularFile).toList()) {
+                    Path copy = resources.resolve(source.relativize(file).toString());
+                    Files.createDirectories(copy.getParent());
+                    Files.copy(file, copy);
+                }
+            }
+        }
         var configuration = new GameTestSupport.Configuration("packaged_jar", "runGameTest", "run/gametest-results.xml",
                 "src/gametest/java", "src/gametest/resources", List.of("copperbench.datapack.DataPackLoadTests"), TESTS);
         GameTestSupport.Host host = GameTestSupport.host(snapshot, evidence.resolve("host"), configuration, environment);

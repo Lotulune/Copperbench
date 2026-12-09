@@ -1,11 +1,15 @@
-"""Real exact-target 26.3 G1/G2 Native gate. Negative record injection is explicitly marked as a fixture."""
+"""Real exact-target 26.3 G1/G2 Native gate on the supported 26.3 generators.
+
+Since the adopted generators replaced the preview, 26.3 commands need no preview choice; this gate uses the
+same Native command and required-case contracts as every supported track. Negative record injection is
+explicitly marked as a fixture.
+"""
 from __future__ import annotations
 import copy
 import hashlib
 import json
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import time
 import traceback
@@ -48,23 +52,16 @@ def closed(workspace):
     assert record["sessions"][-1]["exitCode"] == 0
 
 
-def preview(workspace, operation, **payload):
-    result = workspace.preview(operation, generator_id=target, **payload)
-    receipts.append(result)
+def command(workspace, operation, expected_revision=None, **payload):
+    result = workspace.command(operation, expected_revision=expected_revision, **payload)
+    receipts.append({"command": operation, "result": result})
     return result
 
 
-def command(workspace, operation, **payload):
-    return preview(workspace, "command", command=operation, payload=payload)["core"]
-
-
 def acceptance(workspace, operation, **payload):
-    request = {"operation": operation, "supportedVersions": ["1"], "payload": payload}
-    if operation in {"run", "export"}:
-        request["expectedRevision"] = workspace.revision
-    if operation == "run":
-        payload["taskAuthorizationId"] = config["taskAuthorizationId"]
-    return preview(workspace, "acceptance", payload=request)["acceptance"]["core"]
+    result = workspace.acceptance(operation, **payload)
+    receipts.append({"acceptance": operation, "result": result})
+    return result
 
 
 def terminal(workspace, label, accepted, expected="succeeded", code=None, detail=None):
@@ -161,8 +158,6 @@ try:
     if level == "G2":
         from scoped_263_setup import setup, verify_reopened
         with open_workspace() as workspace:
-            reject("scoped-no-opt-in", "PREVIEW_OPT_IN_REQUIRED", lambda: command(workspace, "create_mod_element", elementType="item", name="trail_kit"))
-            preview(workspace, "opt_in")
             scoped_elements = setup(workspace, root, command, terminal, save)
         closed(workspace)
     correct = (root / source_path).read_text(encoding="utf-8")
@@ -174,12 +169,10 @@ try:
         expected_ids = {f"copperbench_camp_kit:t{number:02d}" for number in numbers}
         assert manifest["minimumTests"] == minimum and {case["name"] for case in manifest["cases"]} == expected_ids
         save("manifest", manifest)
-        reject("no-opt-in", "PREVIEW_OPT_IN_REQUIRED", lambda: command(workspace, "build_workspace"))
-        preview(workspace, "opt_in")
         terminal(workspace, "initial-build", command(workspace, "build_workspace"))
         old_revision = workspace.revision
         edit(workspace, correct.replace(expression, "return missing_p263_symbol;"))
-        reject("old-revision", "WORKSPACE_REVISION_CONFLICT", lambda: preview(workspace, "command", command="build_workspace", expected_revision=old_revision))
+        reject("old-revision", "WORKSPACE_REVISION_CONFLICT", lambda: command(workspace, "build_workspace", expected_revision=old_revision))
         failed = terminal(workspace, "controlled-compile-failure", command(workspace, "build_workspace"), "failed", "JAVA_COMPILE_ERROR")
         failed_receipt = json.loads((evidence / "controlled-compile-failure.json").read_text(encoding="utf-8"))
         assert Path(source_path).name in json.dumps(failed_receipt) and "missing_p263_symbol" in json.dumps(failed_receipt)
@@ -190,7 +183,6 @@ try:
     closed(workspace)
 
     with open_workspace() as workspace:
-        preview(workspace, "opt_in")
         recovered = workspace.get_task(accepted["id"])["data"]["task"]
         assert recovered["restoredFromHistory"] and recovered["verification"] == accepted["verification"]
         export(workspace, "reopened-export", recovered)
@@ -240,7 +232,6 @@ try:
     closed(workspace)
 
     with open_workspace() as workspace:
-        preview(workspace, "opt_in")
         if level == "G2":
             verify_reopened(workspace, root, scoped_elements, save)
         final_restored = workspace.get_task(final_task["id"])["data"]["task"]
@@ -248,10 +239,6 @@ try:
         record["reopenedExport"] = export(workspace, "final-reopened-export", final_restored)
     closed(workspace)
     assert len({s["pid"] for s in record["sessions"]}) == (3 if level == "G1" else 4)
-    save("responses", receipts)
-    checked = subprocess.run(["node", "ui-core/scripts/validate-preview-evidence.mjs", str(evidence / "responses.json")], cwd=config["cwd"], capture_output=True, text=True, encoding="utf-8")
-    (evidence / "schema-validation.log").write_text(checked.stdout + checked.stderr, encoding="utf-8")
-    assert checked.returncode == 0, checked.stderr
     record["status"] = "passed"
 except BaseException as error:
     record.update(status="failed", error=str(error), traceback=traceback.format_exc())

@@ -485,12 +485,13 @@ tasks.register('runAgentReadinessDelivery', JavaExec.class) {
 
 tasks.register('runDataPackLoadDelivery', JavaExec.class) {
     group = 'verification'
-    description = 'Creates and builds a datapack-1.21.1 workspace through Core, then loads the ZIP in the Fabric 1.21.1 GameTest host.'
+    description = 'Creates and builds a data pack workspace (-PdataPackGenerator=datapack-1.21.1 or datapack-26.3.x) through Core, then loads the ZIP in the Fabric GameTest host of the same version.'
     dependsOn testClasses
     classpath = sourceSets.test.runtimeClasspath
     jvmArgs '--add-opens=java.base/java.lang=ALL-UNNAMED', '--enable-native-access=ALL-UNNAMED,jcef'
     mainClass.set('dev.copperbench.headless.DataPackLoadDeliveryMain')
-    args providers.gradleProperty('nativePythonExecutable').getOrElse('python')
+    args providers.gradleProperty('nativePythonExecutable').getOrElse('python'),
+            providers.gradleProperty('dataPackGenerator').getOrElse('datapack-1.21.1')
 }
 
 tasks.register('runAgentEvaluation', JavaExec.class) {

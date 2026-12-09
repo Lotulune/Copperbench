@@ -54,6 +54,10 @@
 - **手动修改过的构建文件。** 如果改过预览的 `build.gradle`（例如加了依赖），请对照备份目录中的副本，把改动加到新模板里。新模板的依赖写法和预览不同，不要整体覆盖。
 - **构建。** 第一次构建会下载新模板需要的 Gradle 发行版和依赖，比平时慢。
 
+## SDK、MCP 和 Agent 客户端
+
+26.3 的命令、验收和版本复制与其他正式轨道一样直接发送。通过预览协议对 `fabric-26.3` 或 `neoforge-26.3` 发出的请求（`opt_in`、`command` 或 `acceptance`）会被拒绝，代码为 `PREVIEW_TARGET_UNKNOWN`；预览目录中不再有 `previewRequired: true` 的目标。
+
 ## 回到预览
 
 新版本已不包含预览插件。需要回到预览状态时，请用旧版 Copperbench，把备份目录中的文件放回原处，并删除 `report.json`。

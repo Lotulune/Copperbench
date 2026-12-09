@@ -32,18 +32,15 @@ class EditorSchemaCompatibilityTest {
                      store -> new InMemoryWorkspaceTaskGateway(Clock.systemUTC(), UUID::randomUUID), Clock.systemUTC(), UUID::randomUUID)) {
             UUID workspaceId = session.workspaceId();
             var entry = session.uiEntry(); var bridge = new JcefBridgeEndpoint(entry, ignored -> {});
-            var optIn = json("{\"operation\":\"opt_in\",\"supportedVersions\":[\"1\"],\"expectedRevision\":0}");
-            optIn.addProperty("generatorId", generator);
-            assertEquals("succeeded", entry.preview(UUID.randomUUID(), workspaceId, optIn).get("status").getAsString());
+            // 26.3 is a supported track: element commands need no preview choice.
             long revision = 0;
             for (String type : List.of("item", "block", "recipe", "function", "code")) {
                 JsonObject payload = new JsonObject(); payload.addProperty("elementType", type); payload.addProperty("name", "sample_" + type); payload.add("initialValues", new JsonObject());
-                var create = json("{\"operation\":\"command\",\"supportedVersions\":[\"1\"],\"command\":\"create_mod_element\"}");
-                create.addProperty("generatorId", generator); create.addProperty("expectedRevision", revision); create.add("payload", payload);
-                var created = entry.preview(UUID.randomUUID(), workspaceId, create);
-                assertEquals("committed", created.get("status").getAsString(), created.toString());
+                var created = entry.execute(UiCore.Command.of(UUID.randomUUID(), workspaceId, revision,
+                        UiCore.Operation.CREATE_MOD_ELEMENT, payload)).result();
+                assertEquals("committed", created.status(), created.toString());
                 revision++;
-                JsonObject selection = new JsonObject(); selection.add("elementId", created.getAsJsonObject("core").getAsJsonObject("data").getAsJsonObject("element").get("id"));
+                JsonObject selection = new JsonObject(); selection.add("elementId", created.data().getAsJsonObject().getAsJsonObject("element").get("id"));
                 for (String version : List.of("1.0", "1.1")) {
                     var query = new UiCore.Query("query", version, UUID.randomUUID(), workspaceId, UiCore.Operation.GET_MOD_ELEMENT_EDITOR, selection);
                     var result = entry.query(query); assertEquals("succeeded", result.status(), result.toString());

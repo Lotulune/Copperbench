@@ -55,11 +55,11 @@ class VersionCopyExecutionTest {
         }
         JsonObject previewResult(String name) { return session.uiEntry().versionCopyUpgrade(UUID.randomUUID(), session.workspaceId(), preview(name, target)); }
         JsonObject plan(String name) { var r = previewResult(name); assertEquals("succeeded", r.get("status").getAsString(), r.toString()); return r.getAsJsonObject("plan"); }
-        void optIn(String name) {
+        /** 26.3 is a supported track, so the copy needs no preview choice and none can be made. */
+        void noPreviewChoice(String name) {
             var r = json("{\"operation\":\"opt_in\",\"supportedVersions\":[\"1\"],\"generatorId\":\"fabric-26.3\",\"expectedRevision\":1}");
             r.addProperty("generatorId", target); r.addProperty("workspaceFolderPath", root.resolve(name).toString());
-            var response = session.uiEntry().preview(UUID.randomUUID(), session.workspaceId(), r);
-            assertEquals("succeeded", response.get("status").getAsString(), response.toString());
+            rejected(session.uiEntry().preview(UUID.randomUUID(), session.workspaceId(), r), "PREVIEW_TARGET_UNKNOWN");
         }
         @Override public void close() { session.close(); workspace.close(); }
     }
@@ -82,7 +82,7 @@ class VersionCopyExecutionTest {
         try (var f = new Fixture(loader)) {
             Path definition = f.source.resolve("elements/camp_signal.mod.json");
             var raw = json(Files.readString(definition));
-            f.optIn("copy");
+            f.noPreviewChoice("copy");
             for (String name : List.of("folder/signal", "_signal", "1signal", "a".repeat(65), "", "<missing>")) {
                 if (name.equals("<missing>")) raw.getAsJsonObject("definition").remove("name");
                 else raw.getAsJsonObject("definition").addProperty("name", name);
@@ -106,8 +106,7 @@ class VersionCopyExecutionTest {
             var request = execute(f.plan("copy")); String before = VersionCopyUpgradeExecution.fingerprint(f.source);
             rejected(f.session.headlessEntry(UiCore.PermissionProfile.READ_ONLY).versionCopyUpgrade(UUID.randomUUID(), f.session.workspaceId(), request), "PERMISSION_DENIED");
             rejected(f.session.mcpEntry(UiCore.PermissionProfile.READ_ONLY).versionCopyUpgrade(UUID.randomUUID(), f.session.workspaceId(), request), "PERMISSION_DENIED");
-            rejected(f.session.uiEntry().versionCopyUpgrade(UUID.randomUUID(), f.session.workspaceId(), request), "PREVIEW_OPT_IN_REQUIRED");
-            f.optIn("copy");
+            f.noPreviewChoice("copy");
             rejected(f.session.headlessEntry(UiCore.PermissionProfile.FULL_ACCESS).versionCopyUpgrade(UUID.randomUUID(), f.session.workspaceId(), request), "TASK_AUTHORIZATION_REQUIRED");
             rejected(f.session.mcpEntry(UiCore.PermissionProfile.WORKSPACE).versionCopyUpgrade(UUID.randomUUID(), f.session.workspaceId(), request), "TASK_AUTHORIZATION_REQUIRED");
             request.addProperty("userApproved", false);
@@ -120,7 +119,7 @@ class VersionCopyExecutionTest {
     @ParameterizedTest @ValueSource(strings = {"fabric", "neoforge"})
     void staleSourceExistingDestinationAndTraversalAreRejectedBeforeWriting(String loader) throws Exception {
         try (var f = new Fixture(loader)) {
-            var request = execute(f.plan("copy")); f.optIn("copy");
+            var request = execute(f.plan("copy")); f.noPreviewChoice("copy");
             Files.writeString(f.source.resolve("run/saves/Original World/new.dat"), "external world change");
             rejected(f.session.uiEntry().versionCopyUpgrade(UUID.randomUUID(), f.session.workspaceId(), request), "UPGRADE_PLAN_STALE");
             assertFalse(Files.exists(root.resolve("copy")));
@@ -137,7 +136,7 @@ class VersionCopyExecutionTest {
             try (var paths = Files.walk(f.source.resolve("src/main/java"))) { javaFile = paths.filter(p -> p.toString().endsWith(".java")).findFirst().orElseThrow(); }
             Files.writeString(javaFile, Files.readString(javaFile) + "\n// manual addition\n");
             var changed = f.plan("copy"); assertFalse(changed.get("executionAvailable").getAsBoolean()); assertTrue(changed.toString().contains("FILE_RULE_UNPROVEN"));
-            f.optIn("copy"); rejected(f.session.uiEntry().versionCopyUpgrade(UUID.randomUUID(), f.session.workspaceId(), execute(changed)), "UPGRADE_MANUAL_TASKS_REQUIRED");
+            f.noPreviewChoice("copy"); rejected(f.session.uiEntry().versionCopyUpgrade(UUID.randomUUID(), f.session.workspaceId(), execute(changed)), "UPGRADE_MANUAL_TASKS_REQUIRED");
             Path definition = f.source.resolve("elements/camp_signal.mod.json"); var raw = json(Files.readString(definition));
             raw.getAsJsonObject("definition").addProperty("code", "execute as @e run kill @s\n"); Files.writeString(definition, raw.toString());
             assertTrue(f.plan("copy").toString().contains("FUNCTION_RULE_UNPROVEN")); assertFalse(Files.exists(root.resolve("copy")));
