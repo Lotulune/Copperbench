@@ -195,7 +195,7 @@ test.describe('Adaptive Layout, Frameless Window & Theme Tests', () => {
     await expect(aboutPanel).toBeVisible();
     await expect(aboutPanel).toContainText(`Copperbench ${packageMetadata.version}`);
     await expect(aboutPanel).toContainText('GPL-3.0');
-    await expect(aboutPanel).toContainText('MCreator 2026.2.33518');
+    await expect(aboutPanel).toContainText('MCreator 2026.3.49611');
     await expect(aboutPanel).toContainText('Fabric / NeoForge · 26.3 / 26.2 / 1.21.1 / 1.20.1');
     await expect(aboutPanel).toContainText('稳定版');
     await expect(aboutPanel).toContainText('未生产签名');

@@ -44,7 +44,7 @@ export const USER_GUIDE_METADATA = {
   productName: 'Copperbench',
   version: '0.1.22',
   license: 'GPL-3.0-only',
-  upstreamOrigin: 'MCreator 2026.2.33518',
+  upstreamOrigin: 'MCreator 2026.3.49611',
   buildStatus: '稳定版 (Stable Release)',
   signingStatus: '未生产签名 (Not Production-Signed)',
   schemaVersion: '1.0'
@@ -72,10 +72,10 @@ export const ABOUT_FACTS: readonly AboutFact[] = [
   },
   {
     label: '上游基线与衍生关系',
-    value: '独立衍生自 MCreator 2026.2.33518',
-    badge: '2026.2.33518',
+    value: '独立衍生自 MCreator 2026.3.49611',
+    badge: '2026.3.49611',
     badgeType: 'blue',
-    description: '独立衍生自官方 MCreator 2026.2.33518 发行版'
+    description: '独立衍生自官方 MCreator 2026.3.49611 发行版'
   },
   {
     label: '构建与发行类型',
