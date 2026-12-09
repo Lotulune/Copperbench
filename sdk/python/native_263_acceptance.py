@@ -172,7 +172,9 @@ try:
         terminal(workspace, "initial-build", command(workspace, "build_workspace"))
         old_revision = workspace.revision
         edit(workspace, correct.replace(expression, "return missing_p263_symbol;"))
-        reject("old-revision", "WORKSPACE_REVISION_CONFLICT", lambda: command(workspace, "build_workspace", expected_revision=old_revision))
+        # The ordinary command contract reports a stale revision as REVISION_CONFLICT with the Core diagnostic.
+        reject("old-revision", "REVISION_CONFLICT", lambda: command(workspace, "build_workspace", expected_revision=old_revision))
+        assert "WORKSPACE_REVISION_CONFLICT" in (evidence / "old-revision.json").read_text(encoding="utf-8")
         failed = terminal(workspace, "controlled-compile-failure", command(workspace, "build_workspace"), "failed", "JAVA_COMPILE_ERROR")
         failed_receipt = json.loads((evidence / "controlled-compile-failure.json").read_text(encoding="utf-8"))
         assert Path(source_path).name in json.dumps(failed_receipt) and "missing_p263_symbol" in json.dumps(failed_receipt)
