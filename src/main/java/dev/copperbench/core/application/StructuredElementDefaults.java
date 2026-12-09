@@ -1,5 +1,6 @@
 package dev.copperbench.core.application;
 
+import com.google.gson.JsonObject;
 import net.mcreator.element.GeneratableElement;
 import net.mcreator.element.parts.*;
 import net.mcreator.element.types.Item;
@@ -15,6 +16,9 @@ import java.lang.reflect.Modifier;
 
 /** Pure construction defaults shared by discovery and the persisted definition adapter. */
 public final class StructuredElementDefaults {
+    /** Use duration in ticks that the desktop Item editor sets when "is food" is ticked on a new item. */
+    public static final int FOOD_USE_DURATION = 32;
+
     private StructuredElementDefaults() {}
 
     public static Block block(ModElement element, Workspace workspace, String displayName) {
@@ -50,6 +54,20 @@ public final class StructuredElementDefaults {
         item.texture = new TextureHolder(workspace, "minecraft:barrier");
         fillStrings(item);
         return item;
+    }
+
+    /**
+     * Applies the Item editor's food default after structured values were written to {@code item}: when food is
+     * switched on (on creation, or by an update of an item that was not food) and the request supplies no
+     * {@code useDuration}, the item gets {@link #FOOD_USE_DURATION}. A stored 0 would generate food that is eaten
+     * instantly. An explicit {@code useDuration}, including 0, is kept, and existing food items are left alone.
+     *
+     * @param item       the definition after the request's values were applied
+     * @param wasFood    whether the definition was food before the request's values were applied
+     * @param values     the request's values with {@code fields} aliases merged to the top level
+     */
+    public static void applyFoodDefaults(Item item, boolean wasFood, JsonObject values) {
+        if (item.isFood && !wasFood && !values.has("useDuration")) item.useDuration = FOOD_USE_DURATION;
     }
 
     public static Recipe recipe(ModElement element, Workspace workspace, String name) {
