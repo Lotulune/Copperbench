@@ -51,9 +51,10 @@ class LoaderMigrationServiceTest {
 
 	@Test void unavailableTargetIsBlockedAndDoesNotWriteACopy() throws Exception {
 		Path target = temp.resolve("blocked-copy");
-		MigrationReport report = service.execute(workspace(false), "neoforge-26.3", null, target);
+		// 26.1.2 is retired and therefore unavailable; 26.3 is a supported track since the adopted generators.
+		MigrationReport report = service.execute(workspace(false), "neoforge-26.1.2", null, target);
 		assertFalse(report.complete());
-		assertEquals("PREVIEW_NEGOTIATION_REQUIRED", item(report, "/generator").reasonCode());
+		assertEquals("TRACK_RETIRED", item(report, "/generator").reasonCode());
 		assertFalse(Files.exists(target.resolve("migration-report.json")));
 	}
 
