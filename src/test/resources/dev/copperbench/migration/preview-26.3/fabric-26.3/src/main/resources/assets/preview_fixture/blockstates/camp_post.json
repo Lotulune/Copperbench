@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "preview_fixture:block/camp_post"
+    }
+  }
+}

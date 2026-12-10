@@ -35,7 +35,7 @@ class StructuredFoodUseDurationTest {
     @BeforeAll static void initialize() throws Exception { McreatorTestRuntime.ensureInitialized(); }
 
     @ParameterizedTest
-    @ValueSource(strings = {"neoforge-1.21.1", "fabric-1.21.1", "neoforge-26.1.2", "fabric-26.1.2"})
+    @ValueSource(strings = {"neoforge-1.21.1", "fabric-1.21.1", "neoforge-26.1.2", "fabric-26.1.2", "neoforge-26.3", "fabric-26.3"})
     void foodCreatedWithoutUseDurationGetsTheEditorDefault(String generator) throws Exception {
         try (Workspace workspace = workspace(generator); MCreatorWorkspaceSession session = attach(workspace)) {
             var created = create(session, 0, "ration", "{\"isFood\":true,\"nutritionalValue\":6,\"saturation\":0.6}");
@@ -51,7 +51,7 @@ class StructuredFoodUseDurationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"neoforge-1.21.1", "fabric-26.1.2"})
+    @ValueSource(strings = {"neoforge-1.21.1", "fabric-26.1.2", "neoforge-26.3", "fabric-26.3"})
     void explicitUseDurationWinsOverTheFoodDefault(String generator) throws Exception {
         try (Workspace workspace = workspace(generator); MCreatorWorkspaceSession session = attach(workspace)) {
             var quick = create(session, 0, "quick_snack", "{\"isFood\":true,\"useDuration\":16}");
@@ -88,7 +88,7 @@ class StructuredFoodUseDurationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"neoforge-1.21.1", "fabric-1.21.1"})
+    @ValueSource(strings = {"neoforge-1.21.1", "fabric-1.21.1", "neoforge-26.3", "fabric-26.3"})
     void fieldContractPublishesTheFoodDefault(String generator) {
         JsonObject contract = ElementFieldContract.discover("item", generator);
         JsonObject useDuration = contract.getAsJsonArray("fields").asList().stream().map(JsonElement::getAsJsonObject)

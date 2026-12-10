@@ -353,7 +353,7 @@ class Stage14CNeoForgeGameplayMatrixTest {
         return List.of(
                 new NeoTrack("neoforge-1.20.1", "1.20.1", "47.1.106", 17,
                         repository.resolve("jdk/jdk21_win_64"), repository.resolve("build/stage8-workspace-generator-gradle/neoforge-1_20_1"), true),
-                new NeoTrack("neoforge-1.21.1", "1.21.1", "21.1.232", 21,
+                new NeoTrack("neoforge-1.21.1", "1.21.1", "21.1.265", 21,
                         repository.resolve("jdk/jdk21_win_64"), repository.resolve("build/stage8-workspace-generator-gradle/neoforge-1_21_1"), false),
                 new NeoTrack("neoforge-26.1.2", "26.1.2", "26.1.2.95", 25,
                         repository.resolve("jdk/jbr25_win_64"), repository.resolve("build/stage8-workspace-generator-gradle/neoforge-26_1_2"), false),

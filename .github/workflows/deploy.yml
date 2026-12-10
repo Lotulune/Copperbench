@@ -55,7 +55,7 @@ jobs:
       - name: Set up JDK 25 with JCEF
         uses: actions/setup-java@v6
         with:
-          java-version: "25.0.2"
+          java-version: "25.0.5.1"
           distribution: jetbrains
           java-package: jdk+jcef
         env:

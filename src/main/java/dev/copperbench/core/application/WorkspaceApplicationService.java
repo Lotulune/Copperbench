@@ -2079,6 +2079,7 @@ public final class WorkspaceApplicationService {
 	private static String workspaceCreationFallback(String code) {
 		return switch (code) {
 			case "UNSUPPORTED_GENERATOR" -> "The selected generator is not supported.";
+			case "GENERATOR_RETIRED" -> "This Minecraft version is retired and no longer offered for new workspaces. Choose Minecraft 26.2 or 26.3; existing workspaces still open.";
 			case "GENERATOR_NOT_INSTALLED" -> "The selected generator plugin is not installed.";
 			case "PREVIEW_WORKSPACE_JAVA_UNSUPPORTED" -> "This preview requires its declared workspace Java release. Check the workspace environment before creating a directory.";
 			case "MOD_NAME_INVALID" -> "The mod name is invalid.";
@@ -2098,7 +2099,7 @@ public final class WorkspaceApplicationService {
 
 	private static String workspaceCreationPath(String code) {
 		return switch (code) {
-			case "UNSUPPORTED_GENERATOR", "GENERATOR_NOT_INSTALLED" -> "/generatorId";
+			case "UNSUPPORTED_GENERATOR", "GENERATOR_RETIRED", "GENERATOR_NOT_INSTALLED" -> "/generatorId";
 			case "MOD_NAME_INVALID" -> "/modName";
 			case "MOD_ID_INVALID" -> "/modId";
 			case "PACKAGE_NAME_INVALID" -> "/packageName";
@@ -2135,7 +2136,8 @@ public final class WorkspaceApplicationService {
 				if (!BlockFieldContract.DEFINITION_FIELDS.contains(field) && !BlockFieldContract.PRODUCT_FIELDS.contains(field))
 					return failed(command, currentRevision(command.workspaceId()), blockFieldDiagnostic(null,
 							new BlockFieldContract.Issue("FIELD_UNSUPPORTED", BlockFieldContract.path(initialValues, field),
-									"This field is not writable through the structured block contract.")));
+									BlockFieldContract.unwritableReason(field,
+											"This field is not writable through the structured block contract."))));
 			}
 		}
 		Diagnostic validation = validateElementValues(null, type, normalizedValues);
@@ -2258,7 +2260,8 @@ public final class WorkspaceApplicationService {
 							|| name.equals("configurationResolution") || entry.getValue().equals(previousFields.get(name))) continue;
 					return Decision.abort(Mutation.rejected(blockFieldDiagnostic(elementId,
 							new BlockFieldContract.Issue("FIELD_UNSUPPORTED", BlockFieldContract.path(values, name),
-									"Unknown imported fields are preserved read-only."))));
+									BlockFieldContract.unwritableReason(name,
+											"Unknown imported fields are preserved read-only.")))));
 				}
 			}
 			if (validation != null)
@@ -4114,7 +4117,7 @@ public final class WorkspaceApplicationService {
 
 	private String overlaySection(String field) {
 		if (isResourceReferenceField(field)) return "resources";
-		if (field.equals("sx") || field.equals("sy") || field.equals("ox") || field.equals("oy")
+		if (field.equals("spacingx") || field.equals("spacingy") || field.equals("offsetx") || field.equals("offsety")
 				|| field.equals("snapongrid")) return "layout";
 		if (field.equals("components")) return "components";
 		if (field.equals("priority") || field.equals("overlaytarget") || field.equals("displaycondition"))
@@ -6068,10 +6071,10 @@ public final class WorkspaceApplicationService {
 				if (!values.has("components")) values.add("components", new JsonArray());
 				if (!values.has("gridSettings")) {
 					JsonObject grid = new JsonObject();
-					grid.addProperty("sx", 18);
-					grid.addProperty("sy", 18);
-					grid.addProperty("ox", 11);
-					grid.addProperty("oy", 15);
+					grid.addProperty("spacingX", 9);
+					grid.addProperty("spacingY", 9);
+					grid.addProperty("offsetX", 0);
+					grid.addProperty("offsetY", 0);
 					grid.addProperty("snapOnGrid", false);
 					values.add("gridSettings", grid);
 				}

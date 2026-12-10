@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "importRecord": "source-verification.json",
+  "upstreamCommit": "f9667b6e44c4126d1f3c278f41facef15a100710",
+  "upstreamTag": "26.3-2026.3-2.10.3",
+  "pluginRoot": "plugins/generator-fabric-26.3",
+  "rule": "Every bundled file whose bytes differ from source-verification.json, or whose path moved, is listed here with its upstream and local SHA-256; GoldorionFabric263ImportRecordTest checks this. CHANGES-FROM-UPSTREAM.md describes the same changes.",
+  "changes": [
+    {
+      "path": "fabric-26.3/workspacebase/build.gradle",
+      "reason": "2026-12-08 (phase 3 import, commit bd27531ef): pin distributionSha256Sum and a 60 s wrapper networkTimeout, and name the jar after the mod, as every other bundled workspace base does.",
+      "upstreamSha256": "69d24d781bed16d8b58c9afa2f7e3d8f2324cc94cca4cefbff144f640be8f058",
+      "localSha256": "0cec8e6cb111657886600c170d6abe1a8b448d36b0ccdfa71bc413a18652c54b"
+    },
+    {
+      "path": "fabric-26.3/workspacebase/gradle.properties",
+      "reason": "2026-12-08 (phase 3 import, commit bd27531ef): pin distributionSha256Sum and a 60 s wrapper networkTimeout, and name the jar after the mod, as every other bundled workspace base does.",
+      "upstreamSha256": "8c7b10cb99c845f065f1ed16f742d40cf8a37072118c672a1709d8e61455f710",
+      "localSha256": "1f4c9826d2c4c50c2ef704a89ea2d5163627a72accaae2661de36af105abe86f"
+    },
+    {
+      "path": "fabric-26.3/workspacebase/gradle/wrapper/gradle-wrapper.properties",
+      "reason": "2026-12-08 (phase 3 import, commit bd27531ef): pin distributionSha256Sum and a 60 s wrapper networkTimeout, and name the jar after the mod, as every other bundled workspace base does.",
+      "upstreamSha256": "9f552ddb44367cca69fc6b834603c870471367e143b507fa855ae1cfd0d46051",
+      "localSha256": "e1967ae75ba1d1e4e8931efd182be49ad73765fa706e29f231bd261b2999a468"
+    },
+    {
+      "path": "fabric-26.3/common.features.yaml",
+      "renamedTo": "fabric-26.3/common.configuredfeatures.yaml",
+      "reason": "2026-12-09: Goldorion 2.10.3 moved ore blocks and plants to the configuredfeature base type and limited the feature base type to features with generation conditions, but kept Features.java on the feature base type and called it behind types.configuredfeatures, a key the generator never provides. Features.java now belongs to the configuredfeature base type, so feature types, ores, plants, placed features and the NBT structure feature type are registered. Content unchanged; only the file name selects the base type.",
+      "upstreamSha256": "8aeb8854b71ca93296b7dcfca83b476de26d711f7f1f1639410b095cd8a320fd",
+      "localSha256": "8aeb8854b71ca93296b7dcfca83b476de26d711f7f1f1639410b095cd8a320fd"
+    },
+    {
+      "path": "fabric-26.3/templates/elementinits/features.java.ftl",
+      "reason": "2026-12-09: Goldorion 2.10.3 moved ore blocks and plants to the configuredfeature base type and limited the feature base type to features with generation conditions, but kept Features.java on the feature base type and called it behind types.configuredfeatures, a key the generator never provides. Features.java now belongs to the configuredfeature base type, so feature types, ores, plants, placed features and the NBT structure feature type are registered. The template lists configuredfeatures instead of features.",
+      "upstreamSha256": "8a8f86c94efe47a6166feb20f4cfffb4b7e428df6466975d880b85f2350dee0e",
+      "localSha256": "4367df258806868f06e0737f2bdf883a8be7b1a047d449bbff85360ac234ad0c"
+    },
+    {
+      "path": "fabric-26.3/templates/modbase/mod.java.ftl",
+      "reason": "2026-12-09: Goldorion 2.10.3 moved ore blocks and plants to the configuredfeature base type and limited the feature base type to features with generation conditions, but kept Features.java on the feature base type and called it behind types.configuredfeatures, a key the generator never provides. Features.java now belongs to the configuredfeature base type, so feature types, ores, plants, placed features and the NBT structure feature type are registered. The mod class calls Features.load() behind types.base_configuredfeatures.",
+      "upstreamSha256": "61482a62b9978368216fd41f36e776eb6899ce5de7ed65645192cc9eb3413536",
+      "localSha256": "16bcad900fba1a2016100dea952b75e21c61ffd837f3652121efa4a760c9d6e3"
+    },
+    {
+      "path": "fabric-26.3/templates/modbase/mod_client.java.ftl",
+      "reason": "2026-12-09: Overlays.clientLoad() was behind types.overlaies; the overlay mod element type's plural name is overlays (Goldorion 26.1.2 used types[\"overlays\"]), so HUD overlays were never registered.",
+      "upstreamSha256": "d320c22df9c179887a0fd39012b4015eef343e75bd03393002f02b04f9358700",
+      "localSha256": "969e39a3da754c90662469e6f0c29ba3d549927aeabdc56785b7c8f316a64857"
+    },
+    {
+      "path": "fabric-26.3/templates/livingentity/monster_room_feature_mixin.java.ftl",
+      "reason": "2026-12-09: the mixin appended dungeon mobs in MonsterRoomFeature.<clinit>, which vanilla bootstrap runs before mod initialization, so it registered the mod's entity types before their attributes (\"Entity ... has no attributes\"). It now adds them with MixinExtras @ModifyExpressionValue on the MOBS read in randomEntityId, after the mod has registered its entities.",
+      "upstreamSha256": "88a4e9136c900f93fec13a345fee9d2d9a865689658efc95b1f405c94d6eaf93",
+      "localSha256": "a9ea2e0209c8ccc7f6acba0c7bfc6e4326f50be662cbee6b3f5981e444b3bdf4"
+    }
+  ]
+}

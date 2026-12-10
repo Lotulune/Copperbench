@@ -105,6 +105,7 @@ public final class WorkspaceDoctor {
         finding(findings, "workspace_directory", rootState, "WORKSPACE_DIRECTORY",
                 "Workspace directory observation.", "Select an existing readable workspace.", new JsonObject());
         if (problems != null) projectFinding(findings, generator, problems);
+        if (root != null && problems == null) previewRetirementFinding(findings, root, generator);
 
         JsonObject observed = new JsonObject();
         try {
@@ -149,6 +150,34 @@ public final class WorkspaceDoctor {
                 .anyMatch(state -> List.of("missing", "unsupported", "blocked").contains(state));
         report.addProperty("status", blocked ? "blocked" : "unknown");
         return report;
+    }
+
+    /** A workspace of the retired 26.3 preview: what its first open does, or what the retirement report says. */
+    private static void previewRetirementFinding(JsonArray findings, Path root, String generator) {
+        JsonObject detail = new JsonObject();
+        detail.addProperty("report", dev.copperbench.migration.Preview263Retirement.REPORT);
+        if (dev.copperbench.migration.Preview263Retirement.pending(root, generator)) {
+            finding(findings, "preview_retirement", "unknown", "PREVIEW_26_3_RETIREMENT_PENDING",
+                    "This workspace was made with the retired 26.3 preview. Opening it moves the preview's Gradle lock "
+                            + "and verification files aside and applies the " + generator + " template.",
+                    "Open the workspace once, then read the retirement report.", detail);
+            return;
+        }
+        var report = dev.copperbench.migration.Preview263Retirement.report(root);
+        if (report.isEmpty()) return;
+        if (report.get().has("unreadable")) {
+            finding(findings, "preview_retirement", "unknown", "PREVIEW_26_3_REPORT_UNREADABLE",
+                    "The 26.3 preview retirement report could not be read.", "Inspect the report file.", detail);
+            return;
+        }
+        JsonArray unsupported = report.get().has("unsupported") && report.get().get("unsupported").isJsonArray()
+                ? report.get().getAsJsonArray("unsupported") : new JsonArray();
+        detail.addProperty("unsupportedCount", unsupported.size());
+        detail.add("unsupported", unsupported.deepCopy());
+        finding(findings, "preview_retirement", unsupported.isEmpty() ? "available" : "unsupported",
+                "PREVIEW_26_3_RETIRED", "The retired 26.3 preview's Gradle files were moved aside and the adopted "
+                        + "template applied; " + unsupported.size() + " item(s) need attention.",
+                "Read the retirement report; moved files are kept next to it.", detail);
     }
 
     private static void javaFinding(JsonArray findings, JsonObject configured) {

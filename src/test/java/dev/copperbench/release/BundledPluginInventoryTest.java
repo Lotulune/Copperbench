@@ -23,11 +23,11 @@ class BundledPluginInventoryTest {
 	private final PluginCompatibilityClassifier classifier = new PluginCompatibilityClassifier();
 
 	@Test void firstPartyPluginsMatchSourceTreesAndClassifier() throws Exception {
-		assertEquals(11, BundledPluginInventory.FIRST_PARTY.size());
+		assertEquals(13, BundledPluginInventory.FIRST_PARTY.size());
 		for (var plugin : BundledPluginInventory.FIRST_PARTY) {
 			Path root = Path.of("plugins", plugin.packageName());
 			assertTrue(Files.isDirectory(root), plugin.packageName());
-			var assessment = classifier.assess(root, 2026002L, 2026002L);
+			var assessment = classifier.assess(root, 2026003L, 2026003L);
 			assertEquals(plugin.pluginId(), assessment.pluginId());
 			assertEquals(plugin.level(), assessment.level().name());
 			assertEquals(plugin.route(), assessment.route().name());

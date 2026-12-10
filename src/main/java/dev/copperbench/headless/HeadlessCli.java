@@ -345,7 +345,7 @@ public final class HeadlessCli {
 				|| switch (code) {
 					case "COMMAND_PAYLOAD_INVALID", "MOD_ELEMENT_NAME_CONFLICT", "WORKSPACE_FOLDER_REQUIRED",
 							"WORKSPACE_FOLDER_OUTSIDE_ROOT", "WORKSPACE_FOLDER_NOT_EMPTY", "UNSUPPORTED_GENERATOR",
-							"GENERATOR_NOT_INSTALLED" -> true;
+							"GENERATOR_RETIRED", "GENERATOR_NOT_INSTALLED" -> true;
 					default -> false;
 				};
 	}

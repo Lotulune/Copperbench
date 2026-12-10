@@ -1,0 +1,9 @@
+{
+  "_fv": 89,
+  "_type": "function",
+  "definition": {
+    "code": "scoreboard objectives add camp_count dummy\nscoreboard players set camp_probe camp_count 7\n",
+    "name": "camp_signal",
+    "namespace": "mod"
+  }
+}

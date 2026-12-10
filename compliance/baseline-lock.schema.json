@@ -10,10 +10,11 @@
     "capturedAt": { "type": "string", "format": "date-time" },
     "sources": {
       "type": "object",
-      "required": ["mcreator", "fabricGenerator"],
+      "required": ["mcreator", "fabricGenerator", "fabricGenerator263"],
       "properties": {
         "mcreator": { "$ref": "#/$defs/source" },
-        "fabricGenerator": { "$ref": "#/$defs/source" }
+        "fabricGenerator": { "$ref": "#/$defs/source" },
+        "fabricGenerator263": { "$ref": "#/$defs/source" }
       },
       "additionalProperties": false
     },

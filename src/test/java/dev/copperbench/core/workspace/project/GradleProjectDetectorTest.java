@@ -84,13 +84,13 @@ class GradleProjectDetectorTest {
 		assertFalse(identity.supported());
 	}
 
-	@Test void aPreviewTrackIsNotATargetForExistingProjects() throws Exception {
+	@Test void theLatestSupportedTrackIsATargetForExistingProjects() throws Exception {
+		// ADR-0020 keeps preview tracks out; 26.3 is a supported track since the adopted 26.3 generators replaced the preview.
 		fabric("26.3");
 		GradleProjectIdentity identity = GradleProjectDetector.inspect(root);
-		assertEquals(List.of(GradleProjectDetector.VERSION_UNSUPPORTED), codes(identity));
-		assertTrue(identity.problems().getFirst().message().contains("preview"), identity.toString());
-		assertEquals("26.3", identity.minecraftVersion());
-		assertNull(identity.generatorId(), "the preview contract's evidence covers generated workspaces only");
+		assertEquals(List.of(), codes(identity));
+		assertEquals("fabric-26.3", identity.generatorId());
+		assertTrue(identity.supported());
 	}
 
 	@Test void aVersionOutsideTheTracksStaysIdentifiedButUnsupported() throws Exception {

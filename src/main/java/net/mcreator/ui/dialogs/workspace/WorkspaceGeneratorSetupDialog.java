@@ -21,7 +21,6 @@ package net.mcreator.ui.dialogs.workspace;
 import dev.copperbench.network.ChinaMirrorService;
 import dev.copperbench.shell.ProductDialogs;
 import net.mcreator.generator.setup.WorkspaceGeneratorSetup;
-import net.mcreator.gradle.GradleDaemonUtils;
 import net.mcreator.gradle.GradleResultCode;
 import net.mcreator.ui.MCreator;
 import net.mcreator.ui.MCreatorApplication;
@@ -58,18 +57,6 @@ public class WorkspaceGeneratorSetupDialog {
 			p1.markStateOk();
 
 			m.getGradleConsole().setGradleSetupTaskRunningFlag(true);
-
-			ProgressDialog.ProgressUnit p20 = new ProgressDialog.ProgressUnit(
-					L10N.t("dialog.setup_workspace.step.gradle_daemons"));
-			dial.addProgressUnit(p20);
-
-			try {
-				GradleDaemonUtils.stopAllDaemons(m.getWorkspace());
-				p20.markStateOk();
-			} catch (IOException | InterruptedException e) {
-				LOG.warn("Failed to stop Gradle daemons", e);
-				p20.markStateWarning();
-			}
 
 			ProgressDialog.ProgressUnit p2 = new ProgressDialog.ProgressUnit(
 					L10N.t("dialog.setup_workspace.step.gradle_project"));

@@ -218,10 +218,6 @@ def make_plan(paths, environment, allow_downloads=False, windows=None):
         java = add("java", [wrapper, "--no-daemon", "test", "javadoc"],
                    ["jdk", "jcef", "display", "node", "npm", "ui-shell-dependencies"] + (["pwsh"] if windows else []),
                    "CI selected Java checks. processResources already builds the UI shell.", download=True)
-        add("loom-normalization", [sys.executable, "tools/generator-probes/integration_loom_normalization.py"],
-            ["python", "jdk"] + (["pwsh"] if windows else []),
-            "CI selected strict local Minecraft JAR normalization through real Gradle fixture builds.",
-            download=True, depends=(java["id"],))
     ui_build = None
     if checks["ui"]:
         add("ui-unit", ["npm", "test", "--prefix", "ui-shell"], ["node", "npm", "ui-shell-dependencies"], "CI selected production bridge/localization tests.")

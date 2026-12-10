@@ -46,7 +46,8 @@ class NeoForge1211GeneratorTest {
 		assertFalse(Files.exists(output.resolve("src/main/resources/fabric.mod.json")));
 		assertTrue(Files.readString(output.resolve("build.gradle")).contains("net.neoforged.moddev"));
 		String properties = Files.readString(output.resolve("gradle.properties"));
-		assertTrue(properties.contains("neoforge_version=21.1.232"));
+		assertTrue(properties.contains("neoforge_version=21.1.265"));
+		assertTrue(properties.contains("moddev_version=2.0.148"));
 		String expectedJdk = BundledJdkLocator.locate(distribution, 21).toString().replace('\\', '/');
 		assertTrue(properties.contains("org.gradle.java.installations.paths=" + expectedJdk));
 		assertTrue(Files.readString(output.resolve("settings.gradle"))

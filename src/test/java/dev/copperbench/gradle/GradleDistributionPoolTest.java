@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -101,6 +103,27 @@ class GradleDistributionPoolTest {
 				"9.7.0"));
 		assertEquals(0, GradleDistributionPool.seedPackagedDistributions(gradleHome, List.of(temp.resolve("gradle-dists")),
 				true));
+	}
+
+	/** A workspace base whose Gradle version is not packaged makes an installed product download it on first build. */
+	@Test void packagesTheGradleVersionOfEveryBundledWorkspaceBase() throws Exception {
+		TreeSet<String> used = new TreeSet<>();
+		try (Stream<Path> files = Files.walk(Path.of("plugins"))) {
+			for (Path file : files.filter(path -> path.endsWith(Path.of("gradle", "wrapper", "gradle-wrapper.properties")))
+					.toList()) {
+				String url = Files.readAllLines(file, StandardCharsets.UTF_8).stream()
+						.filter(line -> line.startsWith("distributionUrl=")).findFirst().orElseThrow();
+				used.add(GradleDistributionPool.versionFromUrl(url).orElseThrow());
+			}
+		}
+		assertTrue(used.contains("9.8.2") && used.contains("9.7.1"), used.toString());
+		String windows = Files.readString(Path.of("platform/windows/windows.gradle"));
+		String linux = Files.readString(Path.of("platform/linux/linux.gradle"));
+		for (String version : used) {
+			assertTrue(GradleDistributionPool.PACKAGED_VERSIONS.contains(version), version + " is not packaged");
+			assertTrue(windows.contains("'gradle-" + version + "-bin'"), version + " missing from the Windows package");
+			assertTrue(linux.contains("'" + version + "'"), version + " missing from the Linux package");
+		}
 	}
 
 }

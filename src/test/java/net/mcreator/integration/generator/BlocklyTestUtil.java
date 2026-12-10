@@ -22,6 +22,8 @@ package net.mcreator.integration.generator;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.mcreator.blockly.data.BlocklyLoader;
+import net.mcreator.blockly.data.ExternalBlockLoader;
 import net.mcreator.blockly.data.RepeatingField;
 import net.mcreator.blockly.data.ToolboxBlock;
 import net.mcreator.minecraft.DataListEntry;
@@ -34,9 +36,12 @@ import org.apache.commons.lang3.Strings;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class BlocklyTestUtil {
@@ -57,7 +62,43 @@ public class BlocklyTestUtil {
 			}
 		}
 
+		// Copperbench: toolbox defaults may nest blocks of the same editor that this generator has no template for
+		// (for example a data component predicate on Minecraft 1.20.1); skip them like unsupported top-level blocks
+		String unsupportedNestedBlock = findUnsupportedNestedBlock(toolboxBlock, generatorBlocks);
+		if (unsupportedNestedBlock != null) {
+			LOG.info("Skipping Blockly block {}: its toolbox default uses {}, which this generator does not support",
+					toolboxBlock.getMachineName(), unsupportedNestedBlock);
+			return false;
+		}
+
 		return true;
+	}
+
+	private static final Pattern NESTED_BLOCK_TYPE = Pattern.compile("<block type=\"([^\"]+)\"");
+
+	@Nullable static String findUnsupportedNestedBlock(ToolboxBlock toolboxBlock, Set<String> generatorBlocks) {
+		Map<String, ToolboxBlock> editorBlocks = BlocklyLoader.INSTANCE.getAllBlockLoaders().values().stream()
+				.map(ExternalBlockLoader::getDefinedBlocks)
+				.filter(blocks -> blocks.get(toolboxBlock.getMachineName()) == toolboxBlock).findFirst()
+				.orElse(Map.of());
+		return findUnsupportedBlock(toolboxBlock.getToolboxTestXML(), editorBlocks, generatorBlocks);
+	}
+
+	/**
+	 * @param xml             Blockly XML to scan, such as a toolbox default or a test harness built around a block
+	 * @param editorBlocks    blocks defined for the editor the XML belongs to
+	 * @param generatorBlocks blocks of that editor the generator supports
+	 * @return the first block type of the editor that the generator does not support, or {@code null}
+	 */
+	@Nullable static String findUnsupportedBlock(String xml, Map<String, ToolboxBlock> editorBlocks,
+			Set<String> generatorBlocks) {
+		Matcher matcher = NESTED_BLOCK_TYPE.matcher(xml);
+		while (matcher.find()) {
+			String type = matcher.group(1);
+			if (editorBlocks.containsKey(type) && !generatorBlocks.contains(type))
+				return type;
+		}
+		return null;
 	}
 
 	protected static boolean validateInputs(ToolboxBlock toolboxBlock) {

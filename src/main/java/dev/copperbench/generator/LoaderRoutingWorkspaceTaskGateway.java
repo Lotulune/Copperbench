@@ -102,6 +102,8 @@ public final class LoaderRoutingWorkspaceTaskGateway implements WorkspaceTaskGat
 				.orElseThrow(() -> new IllegalArgumentException("Workspace generator is missing"));
 		if (DataPackWorkspaceTaskGateway.GENERATOR_IDS.contains(generatorId))
 			return dataPack.start(workspaceId, operation, payload);
+		if (ResourcePackWorkspaceTaskGateway.GENERATOR_IDS.contains(generatorId))
+			return resourcePack.start(workspaceId, operation, payload);
 		return switch (generatorId) {
 			case "fabric-1.21.1" -> fabric.start(workspaceId, operation, payload);
 			case "fabric-26.1.2" -> fabric261.start(workspaceId, operation, payload);
@@ -113,7 +115,6 @@ public final class LoaderRoutingWorkspaceTaskGateway implements WorkspaceTaskGat
 			case "neoforge-26.2" -> neoForge262.start(workspaceId, operation, payload);
 			case "neoforge-26.3" -> neoForge263.start(workspaceId, operation, payload);
 			case "neoforge-1.20.1" -> neoForge1201.start(workspaceId, operation, payload);
-			case ResourcePackWorkspaceTaskGateway.GENERATOR_ID -> resourcePack.start(workspaceId, operation, payload);
 			default -> {
 				var decision = tracks.decision(generatorId);
 				throw new IllegalArgumentException(decision.reasonCode() + ": " + decision.message());
@@ -228,7 +229,8 @@ public final class LoaderRoutingWorkspaceTaskGateway implements WorkspaceTaskGat
 		String generatorId = store.read(workspaceId).map(state -> state.generator().get("id"))
 				.filter(value -> value != null && value.isJsonPrimitive()).map(value -> value.getAsString())
 				.orElseThrow(() -> new IllegalArgumentException("Workspace generator is missing"));
-		JsonObject environment = switch (generatorId) {
+		JsonObject environment = ResourcePackWorkspaceTaskGateway.GENERATOR_IDS.contains(generatorId)
+				? resourcePack.environment(workspaceId) : switch (generatorId) {
 			case "fabric-1.21.1" -> fabric.environment(workspaceId);
 			case "fabric-26.1.2" -> fabric261.environment(workspaceId);
 			case "fabric-26.2" -> fabric262.environment(workspaceId);
@@ -239,7 +241,6 @@ public final class LoaderRoutingWorkspaceTaskGateway implements WorkspaceTaskGat
 			case "neoforge-26.2" -> neoForge262.environment(workspaceId);
 			case "neoforge-26.3" -> neoForge263.environment(workspaceId);
 			case "neoforge-1.20.1" -> neoForge1201.environment(workspaceId);
-			case ResourcePackWorkspaceTaskGateway.GENERATOR_ID -> resourcePack.environment(workspaceId);
 			default -> new JsonObject();
 		};
 		environment.add("host", DesktopSessionCapabilities.current().toJson());

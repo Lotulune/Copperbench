@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class WorkspaceIdentityTemplateTest {
 
 	private static final List<String> GENERATOR_IDS = List.of(
-			"fabric-26.2", "neoforge-26.2", "fabric-26.1.2", "neoforge-26.1.2",
+			"fabric-26.3", "neoforge-26.3", "fabric-26.2", "neoforge-26.2", "fabric-26.1.2", "neoforge-26.1.2",
 			"fabric-1.21.1", "neoforge-1.21.1", "fabric-1.20.1", "neoforge-1.20.1");
 
 	@TempDir Path root;

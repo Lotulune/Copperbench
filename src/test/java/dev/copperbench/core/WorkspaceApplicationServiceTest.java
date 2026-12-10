@@ -779,16 +779,16 @@ class WorkspaceApplicationServiceTest {
 		assertTrue(values.get("displayCondition").isJsonNull());
 		assertTrue(values.getAsJsonArray("components").isEmpty());
 		JsonObject grid = values.getAsJsonObject("gridSettings");
-		assertEquals(18, grid.get("sx").getAsInt());
-		assertEquals(18, grid.get("sy").getAsInt());
-		assertEquals(11, grid.get("ox").getAsInt());
-		assertEquals(15, grid.get("oy").getAsInt());
+		assertEquals(9, grid.get("spacingX").getAsInt());
+		assertEquals(9, grid.get("spacingY").getAsInt());
+		assertEquals(0, grid.get("offsetX").getAsInt());
+		assertEquals(0, grid.get("offsetY").getAsInt());
 		assertFalse(grid.get("snapOnGrid").getAsBoolean());
 
 		JsonObject payload = new JsonObject();
 		payload.addProperty("elementId", elementId.toString());
 		JsonArray sections = queryEditorSections(fixture, payload, uuid(42), context);
-		assertEquals("layout", editorSectionId(sections, "/gridSettings/sx"));
+		assertEquals("layout", editorSectionId(sections, "/gridSettings/spacingX"));
 		assertEquals("components", editorSectionId(sections, "/components"));
 		assertEquals("behavior", editorSectionId(sections, "/priority"));
 		assertEquals("resources", editorSectionId(sections, "/baseTexture"));
@@ -797,7 +797,7 @@ class WorkspaceApplicationServiceTest {
 
 		JsonArray changes = new JsonArray();
 		JsonObject gridChange = new JsonObject();
-		gridChange.addProperty("path", "/gridSettings/sx");
+		gridChange.addProperty("path", "/gridSettings/spacingX");
 		gridChange.addProperty("value", 20);
 		changes.add(gridChange);
 		JsonObject textureChange = new JsonObject();

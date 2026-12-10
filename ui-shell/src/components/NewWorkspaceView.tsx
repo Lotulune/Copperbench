@@ -33,6 +33,7 @@ type WorkspaceFormField = 'generatorId' | 'modName' | 'modId' | 'packageName' | 
 
 const FIELD_BY_DIAGNOSTIC: Record<string, WorkspaceFormField> = {
   UNSUPPORTED_GENERATOR: 'generatorId',
+  GENERATOR_RETIRED: 'generatorId',
   GENERATOR_NOT_INSTALLED: 'generatorId',
   MOD_NAME_INVALID: 'modName',
   MOD_ID_INVALID: 'modId',

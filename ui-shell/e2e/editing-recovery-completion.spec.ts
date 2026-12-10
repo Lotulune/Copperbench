@@ -255,7 +255,7 @@ const editors = [
   { type: 'loottable', editor: 'loot', input: 'pool-name-input', save: 'loottable-save-btn', a: 'captured_a', b: 'newer_b', dismiss: true },
   { type: 'achievement', editor: 'advancement', input: 'advancement-desc-input', save: 'advancement-save-btn', a: 'Captured A', b: 'Newer B', dismiss: true },
   { type: 'gui', editor: 'gui', input: 'gui-width', save: 'gui-save-btn', a: '190', b: '210', dismiss: false },
-  { type: 'overlay', editor: 'overlay', input: 'overlay-grid-sx', save: 'overlay-save-btn', a: '20', b: '30', dismiss: false }
+  { type: 'overlay', editor: 'overlay', input: 'overlay-grid-spacingX', save: 'overlay-save-btn', a: '20', b: '30', dismiss: false }
 ] as const;
 
 for (const config of editors) {

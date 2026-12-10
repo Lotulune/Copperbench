@@ -58,76 +58,31 @@ class NativeApiSessionTest {
         return new NativeApiSession(new HeadlessWorkspaceEntryAdapter(service, permission), workspaceId);
     }
 
-    @Test void previewProtocolNegotiatesAndRefusesUnverifiedOrLegacyWrites() throws Exception {
+    // 26.3 is a supported track since the adopted generators replaced the Copperbench preview plugins.
+
+    @Test void previewProtocolListsNoPreviewTargetAndRefusesTheRetiredChoice() {
         var api = session(PermissionProfile.WORKSPACE, "fabric-26.3");
-        var receipts = new com.google.gson.JsonArray();
         var catalog = api.dispatch(request("preview", "catalog", 0, "{\"supportedVersions\":[\"1\"]}")).getAsJsonObject("result");
-        receipts.add(catalog);
         assertEquals(10, catalog.getAsJsonArray("targets").size());
-        var selected = api.dispatch(request("preview", "opt_in", 0,
-                "{\"supportedVersions\":[\"1\"],\"generatorId\":\"fabric-26.3\",\"expectedRevision\":0}")).getAsJsonObject("result");
-        receipts.add(selected);
-        assertEquals("succeeded", selected.get("status").getAsString());
-        var denied = api.dispatch(request("preview", "command", 0,
-                "{\"supportedVersions\":[\"1\"],\"generatorId\":\"fabric-26.3\",\"expectedRevision\":0,\"command\":\"run_datagen\"}")).getAsJsonObject("result");
-        receipts.add(denied);
-        assertTrue(denied.toString().contains("PREVIEW_NATIVE_OPERATION_UNVERIFIED"));
-        var legacy = api.dispatch(request("command", "build_workspace", 0, "{}")).getAsJsonObject("result");
-        assertTrue(legacy.toString().contains("PREVIEW_NEGOTIATION_REQUIRED"));
-        var unknown = api.dispatch(request("preview", "catalog", 0, "{\"supportedVersions\":[\"99\"]}")).getAsJsonObject("result");
-        receipts.add(unknown);
-        assertTrue(unknown.toString().contains("PREVIEW_VERSION_UNSUPPORTED"));
-        var path = java.nio.file.Path.of("output/p263-06/native-wire.json");
-        java.nio.file.Files.createDirectories(path.getParent());
-        java.nio.file.Files.writeString(path, UiCoreJson(receipts));
-    }
-
-    private static String UiCoreJson(com.google.gson.JsonElement value) {
-        return dev.copperbench.core.contract.UiCore.wireGson().toJson(value);
-    }
-
-    @Test void bothPreviewTargetsKeepReadOnlyAuthorityAndUnverifiedOperationsClosed() {
+        assertTrue(catalog.getAsJsonArray("targets").asList().stream()
+                .noneMatch(target -> target.getAsJsonObject().get("previewRequired").getAsBoolean()), catalog.toString());
         for (String target : List.of("fabric-26.3", "neoforge-26.3")) {
-            var readOnly = session(PermissionProfile.READ_ONLY, target);
             String payload = "{\"supportedVersions\":[\"1\"],\"generatorId\":\"" + target + "\",\"expectedRevision\":0}";
-            assertTrue(readOnly.dispatch(request("preview", "opt_in", 0, payload)).toString().contains("PERMISSION_DENIED"));
-            var api = session(PermissionProfile.WORKSPACE, target);
-            assertEquals("succeeded", api.dispatch(request("preview", "opt_in", 0, payload))
-                    .getAsJsonObject("result").get("status").getAsString());
-            var command = JsonParser.parseString(payload).getAsJsonObject();
-            for (String operation : List.of("run_datagen")) {
-                command.addProperty("command", operation);
-                assertTrue(api.dispatch(request("preview", "command", 0, command.toString())).toString()
-                        .contains("PREVIEW_NATIVE_OPERATION_UNVERIFIED"), target + ": " + operation);
-            }
+            assertTrue(api.dispatch(request("preview", "opt_in", 0, payload)).toString().contains("PREVIEW_TARGET_UNKNOWN"));
         }
+        var unknown = api.dispatch(request("preview", "catalog", 0, "{\"supportedVersions\":[\"99\"]}")).getAsJsonObject("result");
+        assertTrue(unknown.toString().contains("PREVIEW_VERSION_UNSUPPORTED"));
     }
 
-    @Test void qualifiedClientsRequireOptInAndWorkspacePermissionAndValidateSuppliedAuthority() {
+    @Test void supportedTargetsUseOrdinaryCommandsWithWorkspacePermissionAndSuppliedAuthority() {
         for (String target : List.of("fabric-26.3", "neoforge-26.3")) {
             var api = session(PermissionProfile.WORKSPACE, target);
-            JsonObject payload = new JsonObject();
-            payload.add("supportedVersions", JsonParser.parseString("[\"1\"]"));
-            payload.addProperty("generatorId", target);
-            payload.addProperty("expectedRevision", 0);
-            JsonObject selection = payload.deepCopy();
-            payload.addProperty("command", "run_client");
-            assertTrue(api.dispatch(request("preview", "command", 0, payload.toString())).toString()
-                    .contains("PREVIEW_OPT_IN_REQUIRED"));
-            assertEquals("succeeded", api.dispatch(request("preview", "opt_in", 0, selection.toString()))
-                    .getAsJsonObject("result").get("status").getAsString());
-            var accepted = api.dispatch(request("preview", "command", 0, payload.toString()));
+            var accepted = api.dispatch(request("command", "run_client", 0, "{}"));
             assertEquals("accepted", accepted.getAsJsonObject("result").get("status").getAsString(), accepted.toString());
             var readOnly = session(PermissionProfile.READ_ONLY, target);
-            assertTrue(readOnly.dispatch(request("preview", "command", 0, payload.toString())).toString()
-                    .contains("PERMISSION_DENIED"));
-            payload.add("payload", JsonParser.parseString("{\"taskAuthorizationId\":\"forged\"}"));
-            assertTrue(api.dispatch(request("preview", "command", 0, payload.toString())).toString()
-                    .contains("TASK_AUTHORIZATION_INVALID"));
-            assertEquals("succeeded", api.dispatch(request("preview", "revoke", 0, selection.toString()))
-                    .getAsJsonObject("result").get("status").getAsString());
-            assertTrue(api.dispatch(request("preview", "command", 0, payload.toString())).toString()
-                    .contains("PREVIEW_OPT_IN_REQUIRED"));
+            assertTrue(readOnly.dispatch(request("command", "run_client", 0, "{}")).toString().contains("PERMISSION_DENIED"));
+            assertTrue(session(PermissionProfile.WORKSPACE, target).dispatch(request("command", "run_client", 0,
+                    "{\"taskAuthorizationId\":\"forged\"}")).toString().contains("TASK_AUTHORIZATION_INVALID"));
         }
     }
 

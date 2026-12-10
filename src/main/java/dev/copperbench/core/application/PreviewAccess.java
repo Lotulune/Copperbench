@@ -244,6 +244,8 @@ final class PreviewAccess {
     }
 
     String copyRejection(WorkspaceState state, String target, Path destination) {
+        // A supported target needs no preview choice; the reviewed plan, approval and task authority still apply.
+        if (!tracks.requiresPreview(target)) return "";
         Selection choice = current(state);
         if (choice == null || !choice.generatorId().equals(target) || !choice.destination().equals(path(destination.toString())))
             return "PREVIEW_OPT_IN_REQUIRED";

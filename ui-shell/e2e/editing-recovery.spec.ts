@@ -12,7 +12,7 @@ async function navigateBack(page: Page) {
   await page.getByTestId('nav-elements').click();
 }
 
-for (const [type, input, save] of [['gui', 'gui-width', 'gui-save-btn'], ['overlay', 'overlay-grid-sx', 'overlay-save-btn']] as const) {
+for (const [type, input, save] of [['gui', 'gui-width', 'gui-save-btn'], ['overlay', 'overlay-grid-spacingX', 'overlay-save-btn']] as const) {
   test(`${type}: a numeric draft survives navigation and language without a default value or write`, async ({ page }) => {
     await page.goto('/');
     await createElement(page, type, `recovery_${type}`);
