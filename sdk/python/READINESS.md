@@ -45,6 +45,11 @@ JSON Schema input shapes, defaults, conditional requirements, reference lookup,
 generator field restrictions and a `minimalExample` accepted by
 `workspace.create_mod_element(**contract["minimalExample"])` in a new workspace.
 Example names are fixed; use a new valid name when that name already exists.
+Item `/useDuration` also carries `defaultWhen`: when `isFood` becomes true (on
+create, or on an update of an item that was not food) and the request supplies
+no `useDuration`, Core stores 32 ticks, as the desktop Item editor does. An
+explicit value, including 0 (eaten instantly), is kept, and items that are
+already food are not changed.
 
 The environment advertises `get_mod_element_field_contract` and also publishes
 complete item/recipe entries in `fieldContracts`, preserving older readers.
