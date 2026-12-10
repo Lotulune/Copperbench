@@ -617,6 +617,8 @@ public class ${getClassName()}Block extends ${getBlockClass()}
 				BlockRenderLayerMap.INSTANCE.putBlock(${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}, RenderType.cutoutMipped());
 			<#elseif data.transparencyType == "TRANSLUCENT">
 				BlockRenderLayerMap.INSTANCE.putBlock(${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}, RenderType.translucent());
+			<#elseif data.hasTransparency><#-- marked as transparent, but the transparency type is still the default -->
+				BlockRenderLayerMap.INSTANCE.putBlock(${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}, RenderType.cutoutMipped());
 			<#else>
 				BlockRenderLayerMap.INSTANCE.putBlock(${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}, RenderType.solid());
 			</#if>
