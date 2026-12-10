@@ -68,11 +68,11 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
-/** Builds deterministic workspaces from the eight visual workspace-generator plugins. */
+/** Builds deterministic workspaces from the ten visual workspace-generator plugins. */
 class NewWorkspaceGeneratorGoldenBuildTest {
 
 	private static final List<String> GENERATOR_IDS = List.of(
-			"fabric-26.2", "neoforge-26.2", "fabric-26.1.2", "neoforge-26.1.2",
+			"fabric-26.3", "neoforge-26.3", "fabric-26.2", "neoforge-26.2", "fabric-26.1.2", "neoforge-26.1.2",
 			"fabric-1.21.1", "neoforge-1.21.1", "fabric-1.20.1", "neoforge-1.20.1");
 	private static final List<String> STAGE12_GENERATOR_IDS = GENERATOR_IDS;
 	private static final String STAGE8_SELECTED_GENERATOR_PROPERTY = "copperbench.stage8.workspaceGeneratorId";

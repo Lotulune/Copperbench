@@ -1,3 +1,10 @@
+# Base types this element provides (MCreator 2026.3 moved them from Java into the definition).
+base_types:
+  - type: block
+    condition: enablePortal
+  - type: item
+    condition: hasIgniter()
+
 templates:
   - template: dimension/dimension.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/world/dimension/@NAMEDimension.java"

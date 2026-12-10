@@ -112,6 +112,7 @@ public final class ElementFieldContract {
                     descriptor.addProperty("generatorDefault", field.getAnnotation(NonNullMappable.class).value());
                 var condition = FieldInputProjection.condition(field);
                 if (condition != null) descriptor.add("requiredWhen", condition);
+                if (type.equals("item") && name.equals("useDuration")) descriptor.add("defaultWhen", foodUseDurationDefault());
                 boolean used = (included == null || included.contains(name)) && (excluded == null || !excluded.contains(name));
                 descriptor.addProperty("generatorSupport", used ? "declared" : "excluded");
                 if (name.equals("name")) {
@@ -161,6 +162,19 @@ public final class ElementFieldContract {
             result.addProperty("availability", "not_exposed"); result.addProperty("complete", false);
             result.add("fields", new JsonArray()); result.addProperty("reasonCode", "FIELD_SHAPE_NOT_EXPOSED");
         }
+        return result;
+    }
+
+    /** Mirrors {@link StructuredElementDefaults#applyFoodDefaults}; the plain default stays the non-food value. */
+    private static JsonArray foodUseDurationDefault() {
+        JsonObject food = new JsonObject();
+        food.addProperty("path", "/isFood"); food.addProperty("equals", true);
+        food.addProperty("value", StructuredElementDefaults.FOOD_USE_DURATION);
+        food.addProperty("appliesWhen", "food_enabled_without_explicit_value");
+        food.addProperty("scope", "Applied when isFood becomes true (on create, or on an update of an item that was not food) "
+                + "and the request supplies no useDuration. An explicit useDuration, including 0, is kept; "
+                + "existing food items are not changed.");
+        JsonArray result = new JsonArray(); result.add(food);
         return result;
     }
 

@@ -86,7 +86,8 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 		assertFalse(Files.readString(item).contains("Identifier.parse"));
 		Path attributes = Path.of("plugins/generator-1.21.1/fabric-1.21.1/mappings/attributes.yaml");
 		assertTrue(Files.isRegularFile(attributes));
-		assertTrue(Files.readString(attributes).contains("_mcreator_map_template"));
+		// No scalar override: the datapack-1.21.1 list template maps custom attributes to JSON ids, as on neoforge-1.21.1.
+		assertFalse(Files.readString(attributes).contains("_mcreator_map_template"));
 	}
 
 	@Test void neoforge262PluginPinsNeoForge262() throws Exception {

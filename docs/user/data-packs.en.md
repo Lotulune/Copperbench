@@ -6,21 +6,22 @@ A data pack is a standalone workspace with no Fabric or NeoForge. It builds a ZI
 
 ## Create one
 
-**New workspace** lists three generators in the **Standalone data pack** row. Enter a name and an ID; no Java package is needed. The ID is the namespace of your own content, and the content check resolves references within the pack with it.
+**New workspace** lists four generators in the **Standalone data pack** row. Enter a name and an ID; no Java package is needed. The ID is the namespace of your own content, and the content check resolves references within the pack with it.
 
 | Generator | Types the new-element dialog offers |
 | --- | --- |
+| `datapack-26.3.x` | Advancement, biome, damage type, dimension, enchantment, feature, function, loot table, recipe, structure, villager trade |
 | `datapack-26.1.x` | Advancement, biome, damage type, dimension, enchantment, feature, function, loot table, recipe, structure, villager trade |
 | `datapack-1.21.1` | Advancement, biome, damage type, dimension, enchantment, feature, function, loot table, recipe, structure |
 | `datapack-1.20.1` | Advancement, biome, damage type, dimension, function, loot table, recipe, structure |
 
-Content without an element type, such as predicates, item modifiers, tag files and other registries, is written as JSON or `.mcfunction` directly under `src/main/data/<namespace>/`. Minecraft 26.2 and 26.3 have no data pack generator yet.
+Content without an element type, such as predicates, item modifiers, tag files and other registries, is written as JSON or `.mcfunction` directly under `src/main/data/<namespace>/`. Minecraft 26.2 has no data pack generator yet.
 
 ## Start from an existing data pack
 
 After choosing a data pack generator, use **Start from an existing data pack (optional)** to pick a data pack ZIP. The picker is available in the desktop app only. The product reads the archive first and writes nothing yet:
 
-- It picks the version from the format that `pack.mcmeta` declares: format 15 is 1.20.1, 48 is 1.21.1 and 101 is 26.1.x. When the pack declares several formats (`supported_formats`, `min_format` / `max_format`), the newest available version among them is selected. The form warns you if you then choose a version outside that range.
+- It picks the version from the format that `pack.mcmeta` declares: format 15 is 1.20.1, 48 is 1.21.1, 101 is 26.1.x and 121 is 26.3.x. When the pack declares several formats (`supported_formats`, `min_format` / `max_format`), the newest available version among them is selected. The form warns you if you then choose a version outside that range.
 - Empty name and ID fields are filled from the ZIP file name and the namespace with the most files. Shared namespaces such as `minecraft` and `c` are never proposed as the ID.
 - The form lists what will not be imported and which `pack.mcmeta` fields will not be kept.
 

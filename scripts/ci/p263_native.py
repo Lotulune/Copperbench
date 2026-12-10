@@ -1,4 +1,8 @@
-"""Run one exact 26.3 backend/Native delivery and retain raw success or failure evidence."""
+"""Run one exact 26.3 backend/Native delivery and retain raw success or failure evidence.
+
+The workspace comes from the bundled 26.3 generator (upstream NeoForge 26.3 or Goldorion Fabric 26.3) through
+Core creation; the GameTest host keeps the track's fixed coordinates.
+"""
 from __future__ import annotations
 import argparse
 import json

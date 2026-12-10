@@ -115,10 +115,12 @@ function componentSize(component: OverlayComponentWire): { width: number; height
 
 function validateOverlay(values: Record<string, unknown>, components: OverlayComponentWire[]): OverlayIssue[] {
   const issues: OverlayIssue[] = [];
-  for (const path of ['/gridSettings/sx', '/gridSettings/sy', '/gridSettings/ox', '/gridSettings/oy']) {
+  // Grid spacing is 1–100 and offsets from the grid origin are 0–100 GUI pixels (MCreator 2026.3 GridSettings).
+  for (const [path, minimum] of [['/gridSettings/spacingX', 1], ['/gridSettings/spacingY', 1],
+    ['/gridSettings/offsetX', 0], ['/gridSettings/offsetY', 0]] as const) {
     const value = Number(values[path]);
-    if (!Number.isFinite(value) || value < 1 || value > 100) {
-      issues.push({ index: null, message: tr("{0} 必须在 1–100 之间。", [path.split('/').pop()]) });
+    if (!Number.isFinite(value) || value < minimum || value > 100) {
+      issues.push({ index: null, message: tr("{0} 必须在 {1}–100 之间。", [path.split('/').pop(), String(minimum)]) });
     }
   }
   if (!String(values['/overlayTarget'] ?? '').trim()) issues.push({ index: null, message: tr("Overlay Target 不能为空。") });
@@ -444,7 +446,7 @@ const OverlayEditor: React.FC<OverlayWorkbenchProps & { sessionKey: string }> = 
 
           <div style={{ padding: '7px 12px', display: 'flex', gap: 9, alignItems: 'center', borderBottom: '1px solid var(--border-subtle)' }}>
             <Grid3X3 size={13} />
-            {(['sx', 'sy', 'ox', 'oy'] as const).map((key) => <label key={key} style={{ fontSize: 9, color: 'var(--text-sub)' }}>{fieldLabel(key)}
+            {(['spacingX', 'spacingY', 'offsetX', 'offsetY'] as const).map((key) => <label key={key} style={{ fontSize: 9, color: 'var(--text-sub)' }}>{fieldLabel(key)}
               <input data-testid={`overlay-grid-${key}`} type="text" inputMode="decimal"
                 value={String(values[`/gridSettings/${key}`] ?? '')}
                 onChange={(event) => setValue(`/gridSettings/${key}`, event.target.value)}
@@ -460,8 +462,8 @@ const OverlayEditor: React.FC<OverlayWorkbenchProps & { sessionKey: string }> = 
               background: 'var(--bg-panel)', border: '1px solid var(--border-active)', boxShadow: 'var(--shadow-md)', overflow: 'hidden' }}>
               {Boolean(values['/gridSettings/snapOnGrid']) && <div style={{ position: 'absolute', inset: 0, opacity: 0.18,
                 backgroundImage: `linear-gradient(to right, var(--text-sub) 1px, transparent 1px), linear-gradient(to bottom, var(--text-sub) 1px, transparent 1px)`,
-                backgroundSize: `${numericDraftValue(values['/gridSettings/sx']) ?? numericDraftValue(base['/gridSettings/sx']) ?? 18}px ${numericDraftValue(values['/gridSettings/sy']) ?? numericDraftValue(base['/gridSettings/sy']) ?? 18}px`,
-                backgroundPosition: `${numericDraftValue(values['/gridSettings/ox']) ?? numericDraftValue(base['/gridSettings/ox']) ?? 11}px ${numericDraftValue(values['/gridSettings/oy']) ?? numericDraftValue(base['/gridSettings/oy']) ?? 15}px` }} />}
+                backgroundSize: `${numericDraftValue(values['/gridSettings/spacingX']) ?? numericDraftValue(base['/gridSettings/spacingX']) ?? 9}px ${numericDraftValue(values['/gridSettings/spacingY']) ?? numericDraftValue(base['/gridSettings/spacingY']) ?? 9}px`,
+                backgroundPosition: `${numericDraftValue(values['/gridSettings/offsetX']) ?? numericDraftValue(base['/gridSettings/offsetX']) ?? 0}px ${numericDraftValue(values['/gridSettings/offsetY']) ?? numericDraftValue(base['/gridSettings/offsetY']) ?? 0}px` }} />}
               {components.map((component, index) => {
                 const x = numericDraftValue(component.data.x) ?? numericDraftValue(componentsFrom(base)[index]?.data.x) ?? 0;
                 const y = numericDraftValue(component.data.y) ?? numericDraftValue(componentsFrom(base)[index]?.data.y) ?? 0;

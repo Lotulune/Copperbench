@@ -29,7 +29,8 @@ case "$generator_id" in
     loader_marker="Loading Minecraft 1.21.1 with Fabric Loader"
     ;;
   neoforge-1.21.1)
-    loader_marker="NeoForge 21.1.232 (neoforge)"
+    # Read from the installed generator once the candidate is installed.
+    loader_marker=""
     ;;
   *)
     echo "Unsupported Stage 15 installed-gate generator: $generator_id" >&2
@@ -53,6 +54,27 @@ trap cleanup EXIT
 fail() {
   echo "Stage 15 installed Linux guest preflight failed: $*" >&2
   exit 1
+}
+
+# The NeoForge client log names the loader version that the packaged neoforge-1.21.1 generator builds with
+# (buildfileversion in its generator.yaml), so the readiness marker follows the product under test.
+neoforge_loader_marker() {
+  local version
+  version="$(python3 - "$1/plugins/generator-1.21.1.zip" <<'PY'
+import re
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as plugin:
+    definition = plugin.read("neoforge-1.21.1/generator.yaml").decode("utf-8")
+match = re.search(r"^buildfileversion:\s*(\S+)\s*$", definition, re.M)
+if not match:
+    sys.exit("neoforge-1.21.1/generator.yaml has no buildfileversion")
+print(match.group(1))
+PY
+)" || return 1
+  [[ -n "$version" ]] || return 1
+  printf 'NeoForge %s (neoforge)' "$version"
 }
 
 [[ -f "$candidate_deb" ]] || fail "candidate .deb does not exist"
@@ -112,6 +134,9 @@ installed_root="/opt/copperbench"
 [[ -x "$installed_root/jdk21/bin/java" ]] || fail "installed Java 21 sidecar is not executable"
 [[ -f "$installed_root/LINUX-CANDIDATE.md" ]] || fail "installed candidate guidance is missing"
 [[ -f "$installed_root/linux-candidate-manifest.json" ]] || fail "installed candidate manifest is missing"
+if [[ "$generator_id" == "neoforge-1.21.1" ]]; then
+  loader_marker="$(neoforge_loader_marker "$installed_root")" || fail "cannot read the NeoForge version of the installed neoforge-1.21.1 generator"
+fi
 
 desktop_entry="/usr/share/applications/copperbench.desktop"
 desktop_icon="/usr/share/icons/hicolor/256x256/apps/copperbench.png"

@@ -11,7 +11,7 @@ export function layoutNumericDrafts(values: Record<string, unknown>, baseline: R
   };
   const result = { ...values };
   const numericPaths = ['/width', '/height', '/inventoryOffsetX', '/inventoryOffsetY',
-    '/gridSettings/sx', '/gridSettings/sy', '/gridSettings/ox', '/gridSettings/oy'];
+    '/gridSettings/spacingX', '/gridSettings/spacingY', '/gridSettings/offsetX', '/gridSettings/offsetY'];
   for (const path of numericPaths) if (Object.prototype.hasOwnProperty.call(result, path)) result[path] = number(result[path], path);
   if (Array.isArray(values['/components'])) {
     const originals = Array.isArray(baseline['/components']) ? baseline['/components'] as Array<{ data?: Record<string, unknown> }> : [];

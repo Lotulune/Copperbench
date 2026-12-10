@@ -33,6 +33,7 @@ import net.mcreator.workspace.elements.ModElement;
 import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -44,8 +45,11 @@ public class GTFeatureBlocks {
 	public static void runTest(Logger LOG, String generatorName, Random random, Workspace workspace) {
 		Set<String> generatorBlocks = workspace.getGeneratorStats().getBlocklyBlocks(BlocklyEditorType.FEATURE);
 
-		for (ToolboxBlock featureBlock : BlocklyLoader.INSTANCE.getBlockLoader(BlocklyEditorType.FEATURE)
-				.getDefinedBlocks().values()) {
+		var blocks = ElementUtil.loadBlocks(workspace);
+
+		Map<String, ToolboxBlock> featureBlocks = BlocklyLoader.INSTANCE.getBlockLoader(BlocklyEditorType.FEATURE)
+				.getDefinedBlocks();
+		for (ToolboxBlock featureBlock : featureBlocks.values()) {
 			StringBuilder additionalXML = new StringBuilder();
 
 			if (!BlocklyTestUtil.validateToolboxBlock(featureBlock, generatorBlocks, workspace))
@@ -66,8 +70,7 @@ public class GTFeatureBlocks {
 			testXML = testXML.replace(
 					"<block type=\"blockstate_selector\"><mutation inputs=\"0\"/><field name=\"block\"></field></block>",
 					"<block type=\"blockstate_selector\"><mutation inputs=\"0\"/><field name=\"block\">"
-							+ TestWorkspaceDataProvider.getRandomMCItem(random,
-							ElementUtil.loadBlocks(modElement.getWorkspace())).getName() + "</field></block>");
+							+ TestWorkspaceDataProvider.getRandomMCItem(random, blocks).getName() + "</field></block>");
 
 			testXML = testXML.replace("<block type=\"" + featureBlock.getMachineName() + "\">",
 					"<block type=\"" + featureBlock.getMachineName() + "\">" + additionalXML);
@@ -147,6 +150,7 @@ public class GTFeatureBlocks {
 						<block type="feature_container" deletable="false" x="40" y="40">
 						<value name="feature"><block type="feature_simple_block">
 							<value name="block">%s</value>
+							<field name="schedule_tick">FALSE</field>
 						</block></value></block></xml>
 						""".formatted(testXML);
 				// Tree decorators are tested with the simple tree feature
@@ -230,6 +234,15 @@ public class GTFeatureBlocks {
 					continue;
 				}
 				}
+			}
+
+			// The harness wraps some blocks in others; a wrapper this generator lacks would only produce a compile error
+			String unsupportedWrapper = BlocklyTestUtil.findUnsupportedBlock(feature.featurexml, featureBlocks,
+					generatorBlocks);
+			if (unsupportedWrapper != null) {
+				LOG.info("[{}] Skipping feature block {}: its test harness uses {}, which this generator does not support",
+						generatorName, featureBlock.getMachineName(), unsupportedWrapper);
+				continue;
 			}
 
 			try {

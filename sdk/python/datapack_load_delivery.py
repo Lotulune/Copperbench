@@ -1,6 +1,6 @@
 """Write content into a data pack workspace through Core and build its ZIP.
 
-Started by DataPackLoadDeliveryMain, which then loads the ZIP in the Fabric 1.21.1 GameTest host.
+Started by DataPackLoadDeliveryMain, which then loads the ZIP in the Fabric GameTest host of the same Minecraft version.
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ def main(config_path: str) -> None:
     config = json.loads(Path(config_path).read_text(encoding="utf-8"))
     evidence = Path(config["evidence"])
     record: dict = {"writes": []}
+    # Recipe JSON changed with Minecraft 1.21.2, so each version has its own pack fixture.
+    fixture = Path(config.get("fixture", FIXTURE))
 
     def save(name: str, value) -> None:
         (evidence / name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -30,8 +32,8 @@ def main(config_path: str) -> None:
         record["generator"] = environment.get("generator")
         point = ws.command("create_recovery_point", label="Before data pack load delivery")
         record["recoveryPoint"] = point.get("status")
-        for source in sorted(path for path in FIXTURE.rglob("*") if path.is_file()):
-            relative = "src/main/" + source.relative_to(FIXTURE).as_posix()
+        for source in sorted(path for path in fixture.rglob("*") if path.is_file()):
+            relative = "src/main/" + source.relative_to(fixture).as_posix()
             result = ws.write_file(relative, source.read_text(encoding="utf-8"))
             assert result["status"] == "committed", result
             record["writes"].append({"path": relative, "sha256": result["data"]["sha256"]})

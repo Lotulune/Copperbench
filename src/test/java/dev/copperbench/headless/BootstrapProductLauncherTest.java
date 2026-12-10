@@ -152,9 +152,9 @@ class BootstrapProductLauncherTest {
 		assertEquals(HeadlessExitCode.SUCCESS.code(), result.exitCode());
 		assertEquals("list_new_workspace_generators", result.json().get("operation").getAsString());
 		assertEquals("succeeded", result.json().get("status").getAsString());
-		assertEquals(java.util.Set.of("fabric-26.2", "neoforge-26.2", "fabric-1.21.1", "neoforge-1.21.1",
-				"fabric-1.20.1", "neoforge-1.20.1", "resourcepack-1.21.1",
-				"datapack-26.1.x", "datapack-1.21.1", "datapack-1.20.1"),
+		assertEquals(java.util.Set.of("fabric-26.3", "neoforge-26.3", "fabric-26.2", "neoforge-26.2", "fabric-1.21.1", "neoforge-1.21.1",
+				"fabric-1.20.1", "neoforge-1.20.1", "resourcepack-26.3.x", "resourcepack-1.21.1",
+				"datapack-26.3.x", "datapack-26.1.x", "datapack-1.21.1", "datapack-1.20.1"),
 				result.json().getAsJsonObject("data").getAsJsonArray("generators").asList().stream()
 						.map(value -> value.getAsJsonObject().get("generatorId").getAsString())
 						.collect(java.util.stream.Collectors.toSet()));

@@ -138,7 +138,7 @@ public final class BootstrapProductLauncher {
 		String workspaceFolder = required(options, "--workspace-folder");
 		String packageName = options.get("--package-name");
 		if (packageName == null || packageName.isBlank())
-			packageName = "resourcepack-1.21.1".equals(generatorId)
+			packageName = WorkspaceCreationService.isResourcePackGenerator(generatorId)
 					|| WorkspaceCreationService.isDataPackGenerator(generatorId) ? null
 					: "net.mcreator." + modId.replaceAll("[^a-z0-9_]", "");
 		String version = options.getOrDefault("--version", "1.0.0");
@@ -299,7 +299,7 @@ public final class BootstrapProductLauncher {
 
 	private static boolean validationCode(String code) {
 		return switch (code) {
-			case "UNSUPPORTED_GENERATOR", "GENERATOR_NOT_INSTALLED", "MOD_NAME_INVALID", "MOD_ID_INVALID",
+			case "UNSUPPORTED_GENERATOR", "GENERATOR_RETIRED", "GENERATOR_NOT_INSTALLED", "MOD_NAME_INVALID", "MOD_ID_INVALID",
 					"PACKAGE_NAME_INVALID", "WORKSPACE_FOLDER_REQUIRED", "WORKSPACE_FOLDER_OUTSIDE_ROOT",
 					"WORKSPACE_FOLDER_NOT_EMPTY", "IMPORT_REQUIRES_DATA_PACK", "IMPORT_ARCHIVE_UNREADABLE",
 					"IMPORT_ARCHIVE_NOT_DATA_PACK", "IMPORT_ARCHIVE_TOO_LARGE", "IMPORT_ARCHIVE_PATH_INVALID" -> true;
@@ -310,6 +310,7 @@ public final class BootstrapProductLauncher {
 	private static String message(String code) {
 		return switch (code) {
 			case "UNSUPPORTED_GENERATOR" -> "The selected generator is not supported.";
+			case "GENERATOR_RETIRED" -> "This Minecraft version is retired and no longer offered for new workspaces. Choose Minecraft 26.2 or 26.3; existing workspaces still open.";
 			case "GENERATOR_NOT_INSTALLED" -> "The selected generator plugin is not installed.";
 			case "MOD_NAME_INVALID" -> "The mod name is invalid.";
 			case "MOD_ID_INVALID" -> "The mod ID is invalid.";

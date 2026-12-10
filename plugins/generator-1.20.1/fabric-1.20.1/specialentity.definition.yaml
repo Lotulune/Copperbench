@@ -1,3 +1,8 @@
+# Base types this element provides (MCreator 2026.3 moved them from Java into the definition).
+base_types:
+  - item
+  - entity
+
 templates:
   - template: specialentity/specialentity.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/entity/@NAMEEntity.java"

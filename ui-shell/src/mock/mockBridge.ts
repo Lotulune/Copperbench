@@ -4173,10 +4173,10 @@ export class MockCoreBridge implements CoreBridge {
                   id: 'layout',
                   title: { key: 'editor.section.layout', fallback: 'Layout' },
                   fields: [
-                    { path: '/gridSettings/sx', label: { key: 'field.name', fallback: 'Grid X' }, control: 'number', required: false, readOnly: false, value: 18, options: [], diagnostics: [] },
-                    { path: '/gridSettings/sy', label: { key: 'field.name', fallback: 'Grid Y' }, control: 'number', required: false, readOnly: false, value: 18, options: [], diagnostics: [] },
-                    { path: '/gridSettings/ox', label: { key: 'field.name', fallback: 'Offset X' }, control: 'number', required: false, readOnly: false, value: 11, options: [], diagnostics: [] },
-                    { path: '/gridSettings/oy', label: { key: 'field.name', fallback: 'Offset Y' }, control: 'number', required: false, readOnly: false, value: 15, options: [], diagnostics: [] },
+                    { path: '/gridSettings/spacingX', label: { key: 'field.name', fallback: 'Grid X' }, control: 'number', required: false, readOnly: false, value: 9, options: [], diagnostics: [] },
+                    { path: '/gridSettings/spacingY', label: { key: 'field.name', fallback: 'Grid Y' }, control: 'number', required: false, readOnly: false, value: 9, options: [], diagnostics: [] },
+                    { path: '/gridSettings/offsetX', label: { key: 'field.name', fallback: 'Offset X' }, control: 'number', required: false, readOnly: false, value: 0, options: [], diagnostics: [] },
+                    { path: '/gridSettings/offsetY', label: { key: 'field.name', fallback: 'Offset Y' }, control: 'number', required: false, readOnly: false, value: 0, options: [], diagnostics: [] },
                     { path: '/gridSettings/snapOnGrid', label: { key: 'field.name', fallback: 'Snap on Grid' }, control: 'toggle', required: false, readOnly: false, value: false, options: [], diagnostics: [] }
                   ]
                 },

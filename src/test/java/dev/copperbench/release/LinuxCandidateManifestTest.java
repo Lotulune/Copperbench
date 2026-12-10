@@ -16,6 +16,8 @@ class LinuxCandidateManifestTest {
 		assertTrue(sbom.contains("candidate-inventory"));
 		assertTrue(sbom.contains("\"path\":\"jdk\""));
 		assertTrue(sbom.contains("\"path\":\"jdk21\""));
+		assertTrue(sbom.contains("gradle-dists/gradle-9.8.2-bin"));
+		assertTrue(sbom.contains("gradle-dists/gradle-9.7.1-bin"));
 		assertTrue(sbom.contains("gradle-dists/gradle-9.7.0-bin"));
 		assertTrue(sbom.contains("gradle-dists/gradle-9.6.1-bin"));
 		assertTrue(sbom.contains("gradle-dists/gradle-8.8-bin"));

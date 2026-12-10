@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          java-version: '25.0.2'
+          java-version: '25.0.5.1'
           distribution: jetbrains
           java-package: jdk+jcef
         env:
@@ -37,7 +37,7 @@ jobs:
           import hashlib,os,re,urllib.request,zipfile
           from pathlib import Path
           pool=Path.home()/'.gradle/wrapper/dists'
-          for version in ('9.7.0','9.6.1','9.6.0','8.8'):
+          for version in ('9.8.2','9.7.1','9.7.0','9.6.1','9.6.0','8.8'):
               name=f'gradle-{version}-bin.zip'
               url='https://services.gradle.org/distributions/'+name
               expected=urllib.request.urlopen(url+'.sha256',timeout=60).read().decode().strip()

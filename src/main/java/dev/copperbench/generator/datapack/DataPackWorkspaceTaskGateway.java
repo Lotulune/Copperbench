@@ -40,7 +40,7 @@ import java.util.function.Supplier;
 public final class DataPackWorkspaceTaskGateway implements WorkspaceTaskGateway, AutoCloseable {
 
 	public static final java.util.Set<String> GENERATOR_IDS = java.util.Set.of(
-            "datapack-1.20.1", "datapack-1.21.1", "datapack-26.1.x");
+            "datapack-1.20.1", "datapack-1.21.1", "datapack-26.1.x", "datapack-26.3.x");
 
 	private final GradleWorkspaceTaskGateway delegate;
 

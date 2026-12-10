@@ -52,7 +52,7 @@ class WorkspaceEnvironmentContextTest {
 				"fabric-26.2", 25, "neoforge-26.2", 25);
 		Map<String, String> loaderVersion = Map.of(
 				"fabric-1.20.1", "0.15.11", "neoforge-1.20.1", "47.1.106",
-				"fabric-1.21.1", "0.19.3", "neoforge-1.21.1", "21.1.232",
+				"fabric-1.21.1", "0.19.3", "neoforge-1.21.1", "21.1.265",
 				"fabric-26.1.2", "0.19.3", "neoforge-26.1.2", "26.1.2.95",
 				"fabric-26.2", "0.19.3", "neoforge-26.2", "26.2.0.63");
 		RevisionedWorkspaceStore store = new RevisionedWorkspaceStore();

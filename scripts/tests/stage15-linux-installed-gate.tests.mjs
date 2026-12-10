@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const gate = fs.readFileSync(new URL('../verify-stage15-linux-installed-guest.sh', import.meta.url), 'utf8');
+const runClientSmoke = fs.readFileSync(new URL('../verify-stage15-linux-runclient-ci-smoke.sh', import.meta.url), 'utf8');
 const agentGate = fs.readFileSync(new URL('../verify-stage15-linux-installed-agent.py', import.meta.url), 'utf8');
 const verifier = fs.readFileSync(new URL('../stage15/Stage15GraphicalProbeVerifier.java', import.meta.url), 'utf8');
 const blockbenchVerifier = fs.readFileSync(new URL('../stage15/Stage15InstalledBlockbenchVerifier.java', import.meta.url), 'utf8');
@@ -105,4 +110,33 @@ test('installed gate bundle tells maintainers to use a disposable workspace and 
   assert.match(instructions, /Do not change\s+`formalSupportClaim`/);
   assert.match(instructions, /Asset Center/);
   assert.match(instructions, /close Minecraft normally/);
+});
+
+test('NeoForge 1.21.1 readiness marker follows the packaged generator version', (t) => {
+  if (spawnSync('bash', ['-c', 'python3 --version'], { encoding: 'utf8' }).status !== 0) {
+    t.skip('bash with python3 is required');
+    return;
+  }
+  const definition = fileURLToPath(new URL('../../plugins/generator-1.21.1/neoforge-1.21.1/generator.yaml', import.meta.url));
+  const version = fs.readFileSync(definition, 'utf8').match(/^buildfileversion:\s*(\S+)\s*$/m)[1];
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stage15-neoforge-marker-'));
+  try {
+    fs.mkdirSync(path.join(root, 'plugins'));
+    // Same layout as the package: plugins/generator-1.21.1.zip holds neoforge-1.21.1/generator.yaml.
+    const zipped = spawnSync('bash', ['-c',
+      'python3 -c \'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w"); z.write(sys.argv[2], "neoforge-1.21.1/generator.yaml"); z.close()\' "$1" "$2"',
+      'zip', path.join(root, 'plugins', 'generator-1.21.1.zip'), definition], { encoding: 'utf8' });
+    assert.equal(zipped.status, 0, zipped.stderr);
+    for (const [name, script] of [['installed gate', gate], ['runClient smoke', runClientSmoke]]) {
+      const marker = script.match(/^neoforge_loader_marker\(\) \{\n[\s\S]*?\n\}\n/m);
+      assert.ok(marker, `${name} defines neoforge_loader_marker`);
+      const found = spawnSync('bash', ['-c', `${marker[0]}neoforge_loader_marker "$1"`, 'marker', root], { encoding: 'utf8' });
+      assert.equal(found.status, 0, `${name}: ${found.stderr}`);
+      assert.equal(found.stdout, `NeoForge ${version} (neoforge)`, name);
+      const missing = spawnSync('bash', ['-c', `${marker[0]}neoforge_loader_marker "$1"`, 'marker', path.join(root, 'absent')], { encoding: 'utf8' });
+      assert.notEqual(missing.status, 0, `${name} fails without the generator plugin`);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

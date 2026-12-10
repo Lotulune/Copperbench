@@ -37,6 +37,7 @@ import net.mcreator.ui.component.ConsolePane;
 import net.mcreator.ui.help.HelpLoader;
 import net.mcreator.ui.init.*;
 import net.mcreator.ui.laf.themes.ThemeManager;
+import net.mcreator.util.ClasspathUtils;
 import net.mcreator.util.MCreatorVersionNumber;
 import net.mcreator.util.TerribleModuleHacks;
 import net.mcreator.util.TestUtil;
@@ -56,6 +57,7 @@ import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
 import javax.annotation.Nonnull;
+import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -79,8 +81,8 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 
 	@Override public void afterEach(@Nonnull ExtensionContext context) {
 		if (failedInOtherThread) {
+			failedInOtherThread = false; // clear flag before failing so only the current test is affected
 			Assertions.fail("Tests failed in another thread, see logs for details");
-			failedInOtherThread = false; // clear flag if we intend to fail more
 		}
 	}
 
@@ -131,6 +133,9 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 				System.getProperty("java.vm.name"), System.getProperty("java.vendor"));
 		LOG.info("Current JAVA_HOME for running instance: {}", System.getProperty("java.home"));
 
+		// libraries MCreator ships with must not be detected as conflicting
+		Assertions.assertEquals(List.of(), ClasspathUtils.findConflictingLibraries());
+
 		// load preferences
 		PreferencesManager.init();
 
@@ -149,6 +154,9 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 
 		// Disable local history for tests
 		PreferencesManager.PREFERENCES.backups.enableLocalHistory.set(false);
+
+		// Enable MCP server for tests
+		PreferencesManager.PREFERENCES.integrations.mcpEnable.set(true);
 
 		// Do not track unit tests
 		GoogleAnalytics.ANALYTICS_ENABLED = false;
@@ -220,6 +228,13 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 	}
 
 	private static class FailOnWarnAppender extends AbstractAppender {
+		/**
+		 * Plugins can use this flag to disable test failures caused by WARN-level errors.
+		 * This flag is enabled by default.
+		 **/
+		private static final Level FAIL_LEVEL =
+				System.getenv("MCREATOR_TESTS_FAIL_ON_WARN") == null || Boolean.parseBoolean(
+						System.getenv("MCREATOR_TESTS_FAIL_ON_WARN")) ? Level.WARN : Level.ERROR;
 
 		public FailOnWarnAppender() {
 			super("FailOnWarn", null, null, false, Property.EMPTY_ARRAY);
@@ -228,7 +243,7 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 		@Override public void append(LogEvent event) {
 			boolean structuredOperationFailure = event.getMarker() != null
 					&& event.getMarker().isInstanceOf("COPPERBENCH_OPERATION_FAILURE");
-			if (event.getLevel().isMoreSpecificThan(Level.WARN) && !structuredOperationFailure) {
+			if (event.getLevel().isMoreSpecificThan(FAIL_LEVEL) && !structuredOperationFailure) {
 				failTests();
 			}
 		}

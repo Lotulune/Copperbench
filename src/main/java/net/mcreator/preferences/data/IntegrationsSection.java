@@ -21,17 +21,25 @@ package net.mcreator.preferences.data;
 
 import net.mcreator.preferences.PreferencesSection;
 import net.mcreator.preferences.entries.BooleanEntry;
+import net.mcreator.preferences.entries.IntegerEntry;
 
 public class IntegrationsSection extends PreferencesSection {
 
 	public final BooleanEntry discordRichPresenceEnable;
 	public final BooleanEntry googleAnalyticsEnable;
 
+	public final BooleanEntry mcpEnable;
+	public final IntegerEntry mcpPort;
+
 	public IntegrationsSection(String preferencesIdentifier) {
 		super(preferencesIdentifier);
 
 		discordRichPresenceEnable = addEntry(new BooleanEntry("discordRichPresenceEnable", false));
 		googleAnalyticsEnable = addEntry(new BooleanEntry("googleAnalyticsEnable", false));
+		// Copperbench: the upstream MCP server is not offered (UpstreamMcpPolicy). These entries are not
+		// registered, so the preferences dialog does not show them and saved preferences cannot enable them.
+		mcpEnable = new BooleanEntry("mcpEnable", false);
+		mcpPort = new IntegerEntry("mcpPort", 3025, 1024, 60000);
 	}
 
 	@Override public String getSectionKey() {

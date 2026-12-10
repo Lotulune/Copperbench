@@ -13,8 +13,8 @@
           "icon": {
             ${mappedMCItemToItemObjectJSON(data.achievementIcon)}
           },
-          "title": "${data.achievementName}",
-          "description": "${data.achievementDescription}",
+          "title": "${data.achievementName?json_string}",
+          "description": "${data.achievementDescription?json_string}",
           "frame": "${data.achievementType}",
           "show_toast": ${data.showPopup},
           "announce_to_chat": ${data.announceToChat},

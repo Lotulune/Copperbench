@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | MCreator | `2026.2.33518` | `361429609b772039a3eb9ab81662c25b225f1d0d` | <https://github.com/MCreator/MCreator> |
 | Fabric Generator | `26.1.2-2026.2-2.8` | `abfe19329126b679a26baafe5cade5a75d455528` | <https://github.com/Goldorion/Fabric-Generator-MCreator> |
+| Fabric Generator (26.3, `integration/2026.3` only) | `26.3-2026.3-2.10.3` | `f9667b6e44c4126d1f3c278f41facef15a100710` | <https://github.com/Goldorion/Fabric-Generator-MCreator> |
 | Fabric 1.21.1 example template | branch `1.21.1` | `a4c6556aeab4eb100f9f0e3c11d44175384796e6` | <https://github.com/FabricMC/fabric-example-mod> |
 
 MCreator 的 tag 对应 2026-08-14 发布的稳定构建；Fabric Generator 的 tag 对应 MCreator 2026.2 与 Minecraft 26.1.2。完整哈希、许可证快照哈希和构建工具版本见 [`compliance/baseline.lock.json`](./compliance/baseline.lock.json)。
@@ -45,7 +46,8 @@ MCreator 的 tag 对应 2026-08-14 发布的稳定构建；Fabric Generator 的 
 ```powershell
 pwsh -NoProfile -File .\scripts\stage0\Test-Baseline.ps1 `
   -MCreatorSource C:\src\MCreator `
-  -FabricGeneratorSource C:\src\Fabric-Generator-MCreator
+  -FabricGeneratorSource C:\src\Fabric-Generator-MCreator `
+  -FabricGenerator263Source C:\src\Fabric-Generator-MCreator-26.3
 ```
 
 构建步骤见 [`docs/build/windows-clean-build.md`](./docs/build/windows-clean-build.md)。

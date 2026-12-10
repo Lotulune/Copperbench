@@ -50,8 +50,6 @@ args = dict(target_generator_id="fabric-26.3", output_name="project-26-3",
             supported_versions=("2",))
 plan = workspace.version_copy_upgrade("preview", **args)["plan"]
 # Review the returned original values, target directory and manual tasks first.
-workspace.preview("opt_in", generator_id=plan["targetGeneratorId"],
-                  workspace_folder_path=plan["targetDirectory"])
 result = workspace.version_copy_upgrade(
     "execute", **args, plan_id=plan["planId"], expected_revision=plan["sourceRevision"],
     task_authorization_id=target_grant_id,
@@ -60,7 +58,7 @@ result = workspace.version_copy_upgrade(
 
 The TypeScript MCP client uses `versionCopyUpgrade('execute', 'fabric-26.3', ['2'], { outputName, planId, expectedRevision, taskAuthorizationId })`. Execution is sent once; loss of the response does not trigger a retry. Inspect the target's `version-copy-upgrade-result.json` before creating another copy.
 
-Read-only callers can inspect plans but cannot execute. The UI requires confirmation of the reviewed destination and the 26.3 preview. Headless/MCP callers require an unexpired, unrevoked target-scoped task grant containing **both `create` and `build`**; caller-supplied `userApproved` is not authority. Preview opt-in is separately bound to the exact target and destination. Source tasks must be idle. The source revision is coordinated, the plan is recomputed, and authority is checked again before the target is atomically reserved. Even an empty pre-existing target is rejected; path traversal and redirected locations are rejected before writes.
+Read-only callers can inspect plans but cannot execute. The UI requires confirmation of the reviewed destination. Headless/MCP callers require an unexpired, unrevoked target-scoped task grant containing **both `create` and `build`**; caller-supplied `userApproved` is not authority. 26.3 is a supported track, so no preview choice is involved; earlier releases also required a 26.3 preview opt-in bound to the target and destination. Source tasks must be idle. The source revision is coordinated, the plan is recomputed, and authority is checked again before the target is atomically reserved. Even an empty pre-existing target is rejected; path traversal and redirected locations are rejected before writes.
 
 The receipt distinguishes `prepared`/`conversionComplete: true` from `failed`/`conversionComplete: false`. `prepared` means the copy and target plugin generation completed with unchanged source bytes, preserved identities/metadata and exact definition bytes. Its `acceptance` remains `not_run`: build, independent-host acceptance and verified export are explicit subsequent operations on the new workspace. Any target failure keeps a failure receipt, never a success marker; recovery is continuing with the original source. The copy operation does not switch or close the active source workspace.
 

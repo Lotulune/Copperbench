@@ -44,7 +44,9 @@ class VanillaReferenceMappingTest {
 	@Test void modernNamesResolveToTheLegacyKeyThatGeneratesThem() throws Exception {
 		try (Workspace workspace = workspace("fabric-1.21.1", "aliases")) {
 			Map<?, ?> items = workspace.getGenerator().getMappings().getMapping("blocksitems");
-			assertEquals("Items.COAL#0", canonical(items, "Items.COAL"));
+			// MCreator 2026.3 maps Items.COAL to the coals tag on 1.21.1 too, so it is an existing key and kept.
+			assertInstanceOf(GeneratorReferenceMappings.Mapped.class,
+					GeneratorReferenceMappings.resolve(items, "blocksitems", "Items.COAL"));
 			assertEquals("Items.COAL#1", canonical(items, "Items.CHARCOAL"));
 			assertEquals("Items.COAL#1", canonical(items, "minecraft:charcoal"));
 			assertEquals("Items.DYE#18", canonical(items, "Items.BLUE_DYE"));
@@ -76,7 +78,7 @@ class VanillaReferenceMappingTest {
 			assertTrue(workspace.getGenerator().generateBase());
 			var create = JsonParser.parseString("""
 					{"elementType":"recipe","name":"charcoal_torch","initialValues":{"recipeType":"Crafting","recipeShapeless":true,
-					"recipeSlots":["Items.CHARCOAL","Items.COAL","","","","","","",""],"recipeReturnStack":"Items.DIAMOND"}}
+					"recipeSlots":["Items.CHARCOAL","Items.BLUE_DYE","","","","","","",""],"recipeReturnStack":"Items.DIAMOND"}}
 					""").getAsJsonObject();
 			var result = session.uiEntry().execute(Command.of(UUID.randomUUID(), session.workspaceId(), 0,
 					Operation.CREATE_MOD_ELEMENT, create)).result();
@@ -88,10 +90,10 @@ class VanillaReferenceMappingTest {
 
 			Recipe recipe = (Recipe) workspace.getModElementByName("charcoal_torch").getGeneratableElement();
 			assertEquals("Items.COAL#1", recipe.recipeSlots[0].getUnmappedValue());
-			assertEquals("Items.COAL#0", recipe.recipeSlots[1].getUnmappedValue());
+			assertEquals("Items.DYE#18", recipe.recipeSlots[1].getUnmappedValue());
 			assertTrue(workspace.getGenerator().generateElement(recipe));
 			String json = generatedJson(workspace.getModElementByName("charcoal_torch"));
-			assertTrue(json.contains("minecraft:charcoal") && json.contains("minecraft:coal"), json);
+			assertTrue(json.contains("minecraft:charcoal") && json.contains("minecraft:blue_dye"), json);
 			assertFalse(json.contains("minecraft:air"), json);
 
 			var elementId = result.data().getAsJsonObject().getAsJsonObject("element").get("id").getAsString();

@@ -30,7 +30,7 @@ jobs:
           [ordered]@{sourceCommit=$actual;sourceTree=(git rev-parse 'HEAD^{tree}').Trim();workflowCommit=$env:GITHUB_SHA;workflowRun=$env:GITHUB_RUN_ID;scope='Full Windows source tests before tagging; no package publication or desktop acceptance'} | ConvertTo-Json | Set-Content output/windows-source/source.json -Encoding utf8NoBOM
       - uses: actions/setup-java@v6
         with:
-          java-version: '25.0.2'
+          java-version: '25.0.5.1'
           distribution: jetbrains
           java-package: jdk+jcef
         env:

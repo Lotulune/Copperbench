@@ -30,7 +30,6 @@ import java.util.UUID;
 /** Projects an opened upstream workspace into the application service's transaction state. */
 public final class MCreatorWorkspaceStateMapper {
 
-	private static final String RESOURCE_PACK_GENERATOR_ID = "resourcepack-1.21.1";
 
 	public WorkspaceState map(Workspace workspace, ProductMetadataManager.Metadata metadata) throws IOException {
 		JsonObject document = JsonParser.parseString(Files.readString(
@@ -160,7 +159,7 @@ public final class MCreatorWorkspaceStateMapper {
 
 	private JsonObject generator(Workspace workspace) {
 		String id = workspace.getWorkspaceSettings().getCurrentGenerator();
-		if (RESOURCE_PACK_GENERATOR_ID.equals(id))
+		if (isResourcePack(id))
 			return resourcePackGenerator(id, workspace);
 		if (isDataPack(id))
 			return dataPackGenerator(id, workspace);
@@ -179,9 +178,13 @@ public final class MCreatorWorkspaceStateMapper {
 
 	private String kind(Workspace workspace) {
 		String id = workspace.getWorkspaceSettings().getCurrentGenerator();
-		if (RESOURCE_PACK_GENERATOR_ID.equals(id))
+		if (isResourcePack(id))
 			return "resource_pack";
 		return isDataPack(id) ? "data_pack" : "mod";
+	}
+
+	private static boolean isResourcePack(String generatorId) {
+		return dev.copperbench.generator.resourcepack.ResourcePackWorkspaceTaskGateway.GENERATOR_IDS.contains(generatorId);
 	}
 
 	private static boolean isDataPack(String generatorId) {
@@ -203,9 +206,10 @@ public final class MCreatorWorkspaceStateMapper {
 	private JsonObject resourcePackGenerator(String id, Workspace workspace) {
 		JsonObject generator = new JsonObject();
 		generator.addProperty("id", id);
+		String minecraftVersion = id.substring(id.indexOf('-') + 1);
 		generator.addProperty("loader", "resource_pack");
-		generator.addProperty("minecraftVersion", "1.21.1");
-		generator.addProperty("displayName", "Resource Pack 1.21.1");
+		generator.addProperty("minecraftVersion", minecraftVersion);
+		generator.addProperty("displayName", "Resource Pack " + minecraftVersion);
 		generator.addProperty("state", workspace.getGeneratorConfiguration() == null ? "missing" : "ready");
 		return generator;
 	}
