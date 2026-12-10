@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "kind": "cloud-candidate-byte-verification",
+  "sourceCommit": "bec2c34364a29ff116ade3e3cca83d2a5e602806",
+  "productVersion": "0.2.0",
+  "candidateRun": "48595804194",
+  "candidateId": "sha256:d2f037c67193f03dd91ee8f73f57dca153ed4b3c1c02995b3799a55308ea5725",
+  "verificationRun": "48612226026",
+  "harnessCommit": "bec2c34364a29ff116ade3e3cca83d2a5e602806",
+  "scope": "All downloaded candidate files match the verified signed statement; source-bound documents, packaged version, UI license notices and legacy class/template markers checked; no installed/player acceptance"
+}
