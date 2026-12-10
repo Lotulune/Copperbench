@@ -23,9 +23,9 @@ Start in [Simple creation](docs/user/simple-creation.en.md) for a guided convers
 
 Copperbench is a desktop workbench built on MCreator, with Fabric and NeoForge support. Start a block in the visual editor, extend behavior in manual Java, then let an external Agent inspect the same workspace, repair a build and return a reviewable artifact through a local session. Revisions, source hashes and generated/manual ownership protect the handoff between these steps.
 
-**Current stable releases: Windows 0.1.22 and Linux 0.1.22.** This release fixes the problems found in the 0.1.21 trial: Fabric 1.21.1 swords and the remaining Fabric 1.21.1 templates now target Minecraft 1.21.1, Fabric 1.20.1 and Fabric 26.1.2 got the same recheck, vanilla references no longer become air, removed language keys and cleared fields no longer come back after reopening, and workspaces can be created unattended. See [current downloads](docs/releases/current.md) for packages and verification records.
+**Current stable releases: Windows 0.2.0 and Linux 0.2.0.** This release moves the upstream base to MCreator 2026.3.49611 and makes Minecraft 26.3 a supported track for Fabric and NeoForge. Workspaces created with the earlier 26.3 preview migrate on first open; their lock files are moved and reported, not deleted. Minecraft 26.1.2 is no longer offered for new workspaces, and new NeoForge 1.21.1 workspaces use NeoForge 21.1.265. It also includes upstream security fixes and fixes for mobs with spawn eggs and food created through the SDK and MCP, task records whose owner process ended, and the NeoForge 1.20.1 data folders. See [current downloads](docs/releases/current.md) for packages and verification records.
 
-Source identity, package hashes and verification scope are recorded separately for [Windows 0.1.22](docs/testing/maintenance-release-0.1.22.md) and [Linux 0.1.22](docs/testing/linux-publication-0.1.22.md).
+Source identity, package hashes and verification scope are recorded separately for [Windows 0.2.0](docs/testing/maintenance-release-0.2.0.md) and [Linux 0.2.0](docs/testing/linux-publication-0.2.0.md).
 
 <a id="getting-started"></a>
 
@@ -33,10 +33,10 @@ Source identity, package hashes and verification scope are recorded separately f
 
 | Platform | Current release | Packages | Guide |
 | --- | --- | --- | --- |
-| Windows 11 x64 | [0.1.22](https://github.com/Lotulune/Copperbench/releases/tag/v0.1.22) | EXE · Portable ZIP · MSIX · In-app update components | [Quick start](docs/user/getting-started.en.md) |
-| Ubuntu 24.04 LTS x86_64 | [0.1.22](https://github.com/Lotulune/Copperbench/releases/tag/v0.1.22-linux-stable) | Graphical Setup.tar.gz · Debian .deb · Portable .tar.gz · In-app update components | [Linux installation](docs/user/linux-installation.en.md) |
+| Windows 11 x64 | [0.2.0](https://github.com/Lotulune/Copperbench/releases/tag/v0.2.0) | EXE · Portable ZIP · MSIX · In-app update components | [Quick start](docs/user/getting-started.en.md) |
+| Ubuntu 24.04 LTS x86_64 | [0.2.0](https://github.com/Lotulune/Copperbench/releases/tag/v0.2.0-linux-stable) | Graphical Setup.tar.gz · Debian .deb · Portable .tar.gz · In-app update components | [Linux installation](docs/user/linux-installation.en.md) |
 
-Release notes: [Windows 0.1.22](docs/releases/v0.1.22.md) · [Linux 0.1.22](docs/releases/v0.1.22-linux.md). For later updates, choose **Check for updates** in **Help & about**.
+Release notes: [Windows 0.2.0](docs/releases/v0.2.0.md) · [Linux 0.2.0](docs/releases/v0.2.0-linux.md). For later updates, choose **Check for updates** in **Help & about**.
 
 1. Download your platform's package and verify it against the attached checksum manifest.
 2. Choose **New creation** in **Simple creation**, or switch to **Professional** for the manual editing tutorial. Choose a loader, Minecraft version and a new workspace directory.
