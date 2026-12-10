@@ -9,6 +9,14 @@ $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'NSIS setup regression requires Windows.' }
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $runRoot = Join-Path $repository ('build/nsis-setup-regression/' + [Guid]::NewGuid().ToString('N'))
+# platform/setup.gradle names the JBR folders from these gradle.properties values while it is configured.
+# The fixture is its own Gradle root, so it gets the repository's current values instead of a copy here.
+$repositoryProperties = Get-Content -LiteralPath (Join-Path $repository 'gradle.properties') -Encoding UTF8
+$fixtureProperties = foreach ($name in @('jbr.version', 'jbr.build')) {
+    $line = $repositoryProperties | Where-Object { $_ -match ('^\s*' + [regex]::Escape($name) + '\s*=\s*\S') } | Select-Object -First 1
+    if (-not $line) { throw "gradle.properties has no value for $name, which platform/setup.gradle requires." }
+    $line.Trim()
+}
 $scenarios = if ($Scenario -eq 'all') { @('compiler-missing', 'plugin-missing', 'complete', 'malformed', 'compiler-only', 'archive-missing', 'checksum-mismatch', 'plugin-malformed') } else { @($Scenario) }
 $results = @()
 foreach ($case in $scenarios) {
@@ -17,6 +25,7 @@ foreach ($case in $scenarios) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'tests/nsis-setup-fixture.gradle') -Destination (Join-Path $fixture 'build.gradle')
     Copy-Item -LiteralPath (Join-Path $repository 'platform/setup.gradle') -Destination (Join-Path $fixture 'setup-under-test.gradle')
     "rootProject.name = 'nsis-setup-regression'" | Set-Content -LiteralPath (Join-Path $fixture 'settings.gradle') -Encoding UTF8
+    $fixtureProperties | Set-Content -LiteralPath (Join-Path $fixture 'gradle.properties') -Encoding UTF8
     $log = Join-Path $fixture 'gradle.log'
     $arguments = @('--offline', '--no-daemon', '--max-workers=1', '--project-dir', $fixture,
         ('-Pscenario=' + $case), 'verifyNsisSetup')
