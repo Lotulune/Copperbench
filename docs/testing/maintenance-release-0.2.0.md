@@ -90,6 +90,8 @@ Effects:
 - New 26.3 workspaces in an installed Windows product find Gradle 9.8.2 and 9.7.1 locally, as on Linux.
 - The Windows packages and the release grow by six distributions, about 140 to 165 MB each unpacked. The local candidate's ZIP, which carried four of the versions twice, was 2082656452 bytes, under GitHub's 2 GiB asset limit.
 
+The first `v0.2.0` release run ([48574942796](https://github.com/Lotulune/Copperbench/actions/runs/48574942796)) prepared all six distributions, built every package and passed this check. It then failed the distribution brand check, because the upstream 2026.3 install check in the legacy NSIS script named `mcreator.exe` and MCreator. No draft release was created. The check now names Copperbench. The brand check runs only in `deploy.yml`, so pull request CI did not see it; `pwsh -NoProfile -File scripts/stage0/Test-DistributionBrand.ps1` runs its source part locally.
+
 Pull request CI does not run `deploy.yml`. The step's script was run locally once: five versions were already present and were skipped, and Gradle 8.8 was downloaded, matched its published checksum and was unpacked. The full step runs first in the `v0.2.0` tag workflow.
 
 ## Not verified
