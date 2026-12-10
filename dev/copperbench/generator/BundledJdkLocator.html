@@ -58,6 +58,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#locate(java.nio.file.Path,int)" tabindex="0">locate(Path, int)</a></li>
+<li><a href="#toolchainInstallations(java.nio.file.Path,java.nio.file.Path)" tabindex="0">toolchainInstallations(Path, Path)</a></li>
+<li><a href="#toolchainInstallationPaths(java.nio.file.Path,java.nio.file.Path)" tabindex="0">toolchainInstallationPaths(Path, Path)</a></li>
 </ol>
 </li>
 </ol>
@@ -110,6 +112,19 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#locate(java.nio.file.Path,int)" class="member-name-link">locate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;distributionRoot,
  int&nbsp;javaRelease)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toolchainInstallationPaths(java.nio.file.Path,java.nio.file.Path)" class="member-name-link">toolchainInstallationPaths</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;distributionRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;workspaceJavaHome)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block"><a href="#toolchainInstallations(java.nio.file.Path,java.nio.file.Path)"><code>toolchainInstallations(Path, Path)</code></a> as a value for <code>org.gradle.java.installations.paths</code>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toolchainInstallations(java.nio.file.Path,java.nio.file.Path)" class="member-name-link">toolchainInstallations</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;distributionRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;workspaceJavaHome)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Java homes to expose to a workspace's Gradle toolchain resolution: the workspace Java home first, then the Java 21
+and Java 25 homes bundled under <code>distributionRoot</code>.</div>
+</div>
 </div>
 </div>
 </div>
@@ -133,6 +148,29 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name">locate</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;distributionRoot,
  int&nbsp;javaRelease)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="toolchainInstallations(java.nio.file.Path,java.nio.file.Path)">
+<h3>toolchainInstallations</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;</span>&nbsp;<span class="element-name">toolchainInstallations</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;distributionRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;workspaceJavaHome)</span></div>
+<div class="block">Java homes to expose to a workspace's Gradle toolchain resolution: the workspace Java home first, then the Java 21
+and Java 25 homes bundled under <code>distributionRoot</code>. ModDevGradle 2.0.148 (NeoForge 26.3) runs its asset
+download on a Java 21 toolchain; without the bundled one Gradle tries to download a JDK, which fails offline.
+A bundled release that is missing is left out; the running JVM never stands in for it.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="toolchainInstallationPaths(java.nio.file.Path,java.nio.file.Path)">
+<h3>toolchainInstallationPaths</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">toolchainInstallationPaths</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;distributionRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;workspaceJavaHome)</span></div>
+<div class="block"><a href="#toolchainInstallations(java.nio.file.Path,java.nio.file.Path)"><code>toolchainInstallations(Path, Path)</code></a> as a value for <code>org.gradle.java.installations.paths</code>.</div>
 </div>
 </section>
 </li>

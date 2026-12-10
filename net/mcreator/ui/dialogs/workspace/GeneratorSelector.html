@@ -69,6 +69,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#getGeneratorSelector(java.awt.Window,net.mcreator.generator.GeneratorConfiguration,net.mcreator.generator.GeneratorFlavor,boolean)" tabindex="0">getGeneratorSelector(Window, GeneratorConfiguration, GeneratorFlavor, boolean)</a></li>
+<li><a href="#getGeneratorSelector(java.awt.Window,net.mcreator.generator.GeneratorConfiguration,net.mcreator.generator.GeneratorFlavor,boolean,java.lang.String)" tabindex="0">getGeneratorSelector(Window, GeneratorConfiguration, GeneratorFlavor, boolean, String)</a></li>
+<li><a href="#listed(java.lang.String,java.lang.String)" tabindex="0">listed(String, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -136,6 +138,22 @@ loadScripts(document, 'script');</script>
  boolean&nbsp;newWorkspace)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Open a dialog window to select a <a href="../../../generator/Generator.html" title="class in net.mcreator.generator"><code>Generator</code></a> from the loaded generators.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../generator/GeneratorConfiguration.html" title="class in net.mcreator.generator">GeneratorConfiguration</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#getGeneratorSelector(java.awt.Window,net.mcreator.generator.GeneratorConfiguration,net.mcreator.generator.GeneratorFlavor,boolean,java.lang.String)" class="member-name-link">getGeneratorSelector</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/Window.html" title="class or interface in java.awt" class="external-link">Window</a>&nbsp;parent,
+ <a href="../../../generator/GeneratorConfiguration.html" title="class in net.mcreator.generator">GeneratorConfiguration</a>&nbsp;current,
+ <a href="../../../generator/GeneratorFlavor.html" title="enum class in net.mcreator.generator">GeneratorFlavor</a>&nbsp;currentFlavor,
+ boolean&nbsp;newWorkspace,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;workspaceGenerator)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Open a dialog window to select a <a href="../../../generator/Generator.html" title="class in net.mcreator.generator"><code>Generator</code></a> from the loaded generators.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#listed(java.lang.String,java.lang.String)" class="member-name-link">listed</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;generatorName,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;workspaceGenerator)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Whether generator pickers may offer a generator: retired and preview generators only as the generator an
+existing workspace already uses (<code>workspaceGenerator</code>).</div>
 </div>
 </div>
 </div>
@@ -212,6 +230,52 @@ loadScripts(document, 'script');</script>
 <dd><code>currentFlavor</code> - <p>This is the current type of generator to use for the generator list.</p></dd>
 <dt>Returns:</dt>
 <dd><p>The <a href="../../../generator/GeneratorConfiguration.html" title="class in net.mcreator.generator"><code>GeneratorConfiguration</code></a> to use</p></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getGeneratorSelector(java.awt.Window,net.mcreator.generator.GeneratorConfiguration,net.mcreator.generator.GeneratorFlavor,boolean,java.lang.String)">
+<h3>getGeneratorSelector</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="../../../generator/GeneratorConfiguration.html" title="class in net.mcreator.generator">GeneratorConfiguration</a></span>&nbsp;<span class="element-name">getGeneratorSelector</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/Window.html" title="class or interface in java.awt" class="external-link">Window</a>&nbsp;parent,
+ @Nullable
+ <a href="../../../generator/GeneratorConfiguration.html" title="class in net.mcreator.generator">GeneratorConfiguration</a>&nbsp;current,
+ @Nullable
+ <a href="../../../generator/GeneratorFlavor.html" title="enum class in net.mcreator.generator">GeneratorFlavor</a>&nbsp;currentFlavor,
+ boolean&nbsp;newWorkspace,
+ @Nullable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;workspaceGenerator)</span></div>
+<div class="block"><p>Open a dialog window to select a <a href="../../../generator/Generator.html" title="class in net.mcreator.generator"><code>Generator</code></a> from the loaded generators. Retired and preview
+generators are listed only when they are the workspace's own generator.</p></div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>parent</code> - <p>The  window to attach the dialog</p></dd>
+<dd><code>current</code> - <p>The current generator settings used</p></dd>
+<dd><code>currentFlavor</code> - <p>This is the current type of generator to use for the generator list.</p></dd>
+<dd><code>newWorkspace</code> - <p>Whether the selection is for a new workspace</p></dd>
+<dd><code>workspaceGenerator</code> - <p>The generator an existing workspace uses, kept listed; <code>null</code> for none</p></dd>
+<dt>Returns:</dt>
+<dd><p>The <a href="../../../generator/GeneratorConfiguration.html" title="class in net.mcreator.generator"><code>GeneratorConfiguration</code></a> to use</p></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="listed(java.lang.String,java.lang.String)">
+<h3>listed</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">listed</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;generatorName,
+ @Nullable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;workspaceGenerator)</span></div>
+<div class="block">Whether generator pickers may offer a generator: retired and preview generators only as the generator an
+existing workspace already uses (<code>workspaceGenerator</code>).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>generatorName</code> - the generator to check</dd>
+<dd><code>workspaceGenerator</code> - the generator an existing workspace uses, or <code>null</code> for a new workspace</dd>
+<dt>Returns:</dt>
+<dd>whether the generator may be listed</dd>
 </dl>
 </div>
 </section>

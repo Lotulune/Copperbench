@@ -59,6 +59,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
+<li><a href="#%3Cinit%3E(net.mcreator.ui.MCreator,net.mcreator.ui.workspace.resources.TextureType)" tabindex="0">TextureSelectionButton(MCreator, TextureType)</a></li>
+<li><a href="#%3Cinit%3E(net.mcreator.ui.MCreator,net.mcreator.ui.workspace.resources.TextureType,int)" tabindex="0">TextureSelectionButton(MCreator, TextureType, int)</a></li>
 <li><a href="#%3Cinit%3E(net.mcreator.ui.dialogs.TypedTextureSelectorDialog)" tabindex="0">TextureSelectionButton(TypedTextureSelectorDialog)</a></li>
 <li><a href="#%3Cinit%3E(net.mcreator.ui.dialogs.TypedTextureSelectorDialog,int)" tabindex="0">TextureSelectionButton(TypedTextureSelectorDialog, int)</a></li>
 </ol>
@@ -68,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#setTexture(net.mcreator.workspace.resources.Texture)" tabindex="0">setTexture(Texture)</a></li>
 <li><a href="#setTexture(net.mcreator.element.parts.TextureHolder)" tabindex="0">setTexture(TextureHolder)</a></li>
 <li><a href="#getTextureHolder()" tabindex="0">getTextureHolder()</a></li>
+<li><a href="#getTexture()" tabindex="0">getTexture()</a></li>
 <li><a href="#hasTexture()" tabindex="0">hasTexture()</a></li>
 <li><a href="#addTextureSelectedListener(java.awt.event.ActionListener)" tabindex="0">addTextureSelectedListener(ActionListener)</a></li>
 <li><a href="#setFlipUV(boolean)" tabindex="0">setFlipUV(boolean)</a></li>
@@ -102,12 +105,13 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/ImageObserver.html" title="class or interface in java.awt.image" class="external-link">ImageObserver</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/ItemSelectable.html" title="class or interface in java.awt" class="external-link">ItemSelectable</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/MenuContainer.html" title="class or interface in java.awt" class="external-link">MenuContainer</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/accessibility/Accessible.html" title="class or interface in javax.accessibility" class="external-link">Accessible</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/swing/SwingConstants.html" title="class or interface in javax.swing" class="external-link">SwingConstants</a>, <a href="../validation/IValidable.html" title="interface in net.mcreator.ui.validation">IValidable</a></code></dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/ImageObserver.html" title="class or interface in java.awt.image" class="external-link">ImageObserver</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/ItemSelectable.html" title="class or interface in java.awt" class="external-link">ItemSelectable</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/MenuContainer.html" title="class or interface in java.awt" class="external-link">MenuContainer</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/accessibility/Accessible.html" title="class or interface in javax.accessibility" class="external-link">Accessible</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/swing/SwingConstants.html" title="class or interface in javax.swing" class="external-link">SwingConstants</a>, <a href="ITextureContainer.html" title="interface in net.mcreator.ui.minecraft">ITextureContainer</a>, <a href="../validation/IOptionalValueContainer.html" title="interface in net.mcreator.ui.validation">IOptionalValueContainer</a>, <a href="../validation/IValidable.html" title="interface in net.mcreator.ui.validation">IValidable</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">TextureSelectionButton</span>
-<span class="extends-implements">extends <a href="../validation/component/VButton.html" title="class in net.mcreator.ui.validation.component">VButton</a></span></div>
+<span class="extends-implements">extends <a href="../validation/component/VButton.html" title="class in net.mcreator.ui.validation.component">VButton</a>
+implements <a href="ITextureContainer.html" title="interface in net.mcreator.ui.minecraft">ITextureContainer</a></span></div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -170,9 +174,16 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(net.mcreator.ui.dialogs.TypedTextureSelectorDialog)" class="member-name-link">TextureSelectionButton</a><wbr>(<a href="../dialogs/TypedTextureSelectorDialog.html" title="class in net.mcreator.ui.dialogs">TypedTextureSelectorDialog</a>&nbsp;td)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(net.mcreator.ui.dialogs.TypedTextureSelectorDialog)" class="member-name-link">TextureSelectionButton</a><wbr>(<a href="../dialogs/TypedTextureSelectorDialog.html" title="class in net.mcreator.ui.dialogs">TypedTextureSelectorDialog</a>&nbsp;selectorDialog)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(net.mcreator.ui.dialogs.TypedTextureSelectorDialog,int)" class="member-name-link">TextureSelectionButton</a><wbr>(<a href="../dialogs/TypedTextureSelectorDialog.html" title="class in net.mcreator.ui.dialogs">TypedTextureSelectorDialog</a>&nbsp;td,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(net.mcreator.ui.dialogs.TypedTextureSelectorDialog,int)" class="member-name-link">TextureSelectionButton</a><wbr>(<a href="../dialogs/TypedTextureSelectorDialog.html" title="class in net.mcreator.ui.dialogs">TypedTextureSelectorDialog</a>&nbsp;selectorDialog,
+ int&nbsp;size)</code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(net.mcreator.ui.MCreator,net.mcreator.ui.workspace.resources.TextureType)" class="member-name-link">TextureSelectionButton</a><wbr>(<a href="../MCreator.html" title="class in net.mcreator.ui">MCreator</a>&nbsp;mcreator,
+ <a href="../workspace/resources/TextureType.html" title="enum class in net.mcreator.ui.workspace.resources">TextureType</a>&nbsp;textureType)</code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(net.mcreator.ui.MCreator,net.mcreator.ui.workspace.resources.TextureType,int)" class="member-name-link">TextureSelectionButton</a><wbr>(<a href="../MCreator.html" title="class in net.mcreator.ui">MCreator</a>&nbsp;mcreator,
+ <a href="../workspace/resources/TextureType.html" title="enum class in net.mcreator.ui.workspace.resources">TextureType</a>&nbsp;textureType,
  int&nbsp;size)</code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 </div>
@@ -192,33 +203,36 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#addTextureSelectedListener(java.awt.event.ActionListener)" class="member-name-link">addTextureSelectedListener</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/event/ActionListener.html" title="class or interface in java.awt.event" class="external-link">ActionListener</a>&nbsp;textureSelectionListener)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../element/parts/TextureHolder.html" title="class in net.mcreator.element.parts">TextureHolder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getTextureHolder()" class="member-name-link">getTextureHolder</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../workspace/resources/Texture.html" title="class in net.mcreator.workspace.resources">Texture</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getTexture()" class="member-name-link">getTexture</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hasTexture()" class="member-name-link">hasTexture</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../element/parts/TextureHolder.html" title="class in net.mcreator.element.parts">TextureHolder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getTextureHolder()" class="member-name-link">getTextureHolder</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#paintComponent(java.awt.Graphics)" class="member-name-link">paintComponent</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/Graphics.html" title="class or interface in java.awt" class="external-link">Graphics</a>&nbsp;g)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TextureSelectionButton.html" title="class in net.mcreator.ui.minecraft">TextureSelectionButton</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#requireValue()" class="member-name-link">requireValue</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TextureSelectionButton.html" title="class in net.mcreator.ui.minecraft">TextureSelectionButton</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#requireValue(java.lang.String)" class="member-name-link">requireValue</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errorTranslationKey)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TextureSelectionButton.html" title="class in net.mcreator.ui.minecraft">TextureSelectionButton</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setFlipUV(boolean)" class="member-name-link">setFlipUV</a><wbr>(boolean&nbsp;uvFlip)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setIcon(javax.swing.Icon)" class="member-name-link">setIcon</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/swing/Icon.html" title="class or interface in javax.swing" class="external-link">Icon</a>&nbsp;icon)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hasTexture()" class="member-name-link">hasTexture</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setTexture(net.mcreator.element.parts.TextureHolder)" class="member-name-link">setTexture</a><wbr>(<a href="../../element/parts/TextureHolder.html" title="class in net.mcreator.element.parts">TextureHolder</a>&nbsp;texture)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#paintComponent(java.awt.Graphics)" class="member-name-link">paintComponent</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/Graphics.html" title="class or interface in java.awt" class="external-link">Graphics</a>&nbsp;g)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setTexture(net.mcreator.workspace.resources.Texture)" class="member-name-link">setTexture</a><wbr>(<a href="../../workspace/resources/Texture.html" title="class in net.mcreator.workspace.resources">Texture</a>&nbsp;texture)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TextureSelectionButton.html" title="class in net.mcreator.ui.minecraft">TextureSelectionButton</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#requireValue()" class="member-name-link">requireValue</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TextureSelectionButton.html" title="class in net.mcreator.ui.minecraft">TextureSelectionButton</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#requireValue(java.lang.String)" class="member-name-link">requireValue</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errorTranslationKey)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="TextureSelectionButton.html" title="class in net.mcreator.ui.minecraft">TextureSelectionButton</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setFlipUV(boolean)" class="member-name-link">setFlipUV</a><wbr>(boolean&nbsp;uvFlip)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setIcon(javax.swing.Icon)" class="member-name-link">setIcon</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/swing/Icon.html" title="class or interface in javax.swing" class="external-link">Icon</a>&nbsp;icon)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setTexture(net.mcreator.element.parts.TextureHolder)" class="member-name-link">setTexture</a><wbr>(<a href="../../element/parts/TextureHolder.html" title="class in net.mcreator.element.parts">TextureHolder</a>&nbsp;texture)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setTexture(net.mcreator.workspace.resources.Texture)" class="member-name-link">setTexture</a><wbr>(<a href="../../workspace/resources/Texture.html" title="class in net.mcreator.workspace.resources">Texture</a>&nbsp;texture)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -244,6 +258,9 @@ loadScripts(document, 'script');</script>
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
 <div class="inherited-list">
+<h3 id="methods-inherited-from-class-net.mcreator.ui.minecraft.ITextureContainer">Methods inherited from interface&nbsp;<a href="ITextureContainer.html#method-summary" title="interface in net.mcreator.ui.minecraft">ITextureContainer</a></h3>
+<code><a href="ITextureContainer.html#isEmpty()" title="isEmpty()">isEmpty</a></code></div>
+<div class="inherited-list">
 <h3 id="methods-inherited-from-class-net.mcreator.ui.validation.IValidable">Methods inherited from interface&nbsp;<a href="../validation/IValidable.html#method-summary" title="interface in net.mcreator.ui.validation">IValidable</a></h3>
 <code><a href="../validation/IValidable.html#isEnabled()" title="isEnabled()">isEnabled</a></code></div>
 </section>
@@ -258,10 +275,29 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="&lt;init&gt;(net.mcreator.ui.MCreator,net.mcreator.ui.workspace.resources.TextureType)">
+<h3>TextureSelectionButton</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">TextureSelectionButton</span><wbr><span class="parameters">(<a href="../MCreator.html" title="class in net.mcreator.ui">MCreator</a>&nbsp;mcreator,
+ <a href="../workspace/resources/TextureType.html" title="enum class in net.mcreator.ui.workspace.resources">TextureType</a>&nbsp;textureType)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(net.mcreator.ui.MCreator,net.mcreator.ui.workspace.resources.TextureType,int)">
+<h3>TextureSelectionButton</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">TextureSelectionButton</span><wbr><span class="parameters">(<a href="../MCreator.html" title="class in net.mcreator.ui">MCreator</a>&nbsp;mcreator,
+ <a href="../workspace/resources/TextureType.html" title="enum class in net.mcreator.ui.workspace.resources">TextureType</a>&nbsp;textureType,
+ int&nbsp;size)</span></div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="&lt;init&gt;(net.mcreator.ui.dialogs.TypedTextureSelectorDialog)">
 <h3>TextureSelectionButton</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">TextureSelectionButton</span><wbr><span class="parameters">(<a href="../dialogs/TypedTextureSelectorDialog.html" title="class in net.mcreator.ui.dialogs">TypedTextureSelectorDialog</a>&nbsp;td)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">TextureSelectionButton</span><wbr><span class="parameters">(<a href="../dialogs/TypedTextureSelectorDialog.html" title="class in net.mcreator.ui.dialogs">TypedTextureSelectorDialog</a>&nbsp;selectorDialog)</span></div>
 </div>
 </section>
 </li>
@@ -269,7 +305,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="&lt;init&gt;(net.mcreator.ui.dialogs.TypedTextureSelectorDialog,int)">
 <h3>TextureSelectionButton</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">TextureSelectionButton</span><wbr><span class="parameters">(<a href="../dialogs/TypedTextureSelectorDialog.html" title="class in net.mcreator.ui.dialogs">TypedTextureSelectorDialog</a>&nbsp;td,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">TextureSelectionButton</span><wbr><span class="parameters">(<a href="../dialogs/TypedTextureSelectorDialog.html" title="class in net.mcreator.ui.dialogs">TypedTextureSelectorDialog</a>&nbsp;selectorDialog,
  int&nbsp;size)</span></div>
 </div>
 </section>
@@ -297,6 +333,10 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setTexture</span><wbr><span class="parameters">(@Nullable
  <a href="../../element/parts/TextureHolder.html" title="class in net.mcreator.element.parts">TextureHolder</a>&nbsp;texture)</span></div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ITextureContainer.html#setTexture(net.mcreator.element.parts.TextureHolder)">setTexture</a></code>&nbsp;in interface&nbsp;<code><a href="ITextureContainer.html" title="interface in net.mcreator.ui.minecraft">ITextureContainer</a></code></dd>
+</dl>
 </div>
 </section>
 </li>
@@ -305,6 +345,22 @@ loadScripts(document, 'script');</script>
 <h3>getTextureHolder</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../element/parts/TextureHolder.html" title="class in net.mcreator.element.parts">TextureHolder</a></span>&nbsp;<span class="element-name">getTextureHolder</span>()</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ITextureContainer.html#getTextureHolder()">getTextureHolder</a></code>&nbsp;in interface&nbsp;<code><a href="ITextureContainer.html" title="interface in net.mcreator.ui.minecraft">ITextureContainer</a></code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getTexture()">
+<h3>getTexture</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../workspace/resources/Texture.html" title="class in net.mcreator.workspace.resources">Texture</a></span>&nbsp;<span class="element-name">getTexture</span>()</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ITextureContainer.html#getTexture()">getTexture</a></code>&nbsp;in interface&nbsp;<code><a href="ITextureContainer.html" title="interface in net.mcreator.ui.minecraft">ITextureContainer</a></code></dd>
+</dl>
 </div>
 </section>
 </li>
@@ -313,6 +369,10 @@ loadScripts(document, 'script');</script>
 <h3>hasTexture</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">hasTexture</span>()</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ITextureContainer.html#hasTexture()">hasTexture</a></code>&nbsp;in interface&nbsp;<code><a href="ITextureContainer.html" title="interface in net.mcreator.ui.minecraft">ITextureContainer</a></code></dd>
+</dl>
 </div>
 </section>
 </li>

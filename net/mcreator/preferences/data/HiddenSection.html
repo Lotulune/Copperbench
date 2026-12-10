@@ -60,9 +60,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#fullScreen" tabindex="0">fullScreen</a></li>
 <li><a href="#java_home" tabindex="0">java_home</a></li>
 <li><a href="#uiTheme" tabindex="0">uiTheme</a></li>
-<li><a href="#enableJavaPlugins" tabindex="0">enableJavaPlugins</a></li>
 <li><a href="#lastWebsiteNewsRead" tabindex="0">lastWebsiteNewsRead</a></li>
+<li><a href="#enableJavaPlugins" tabindex="0">enableJavaPlugins</a></li>
 <li><a href="#chinaMirrorsPrompted" tabindex="0">chinaMirrorsPrompted</a></li>
+<li><a href="#defenderExclusions" tabindex="0">defenderExclusions</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -104,21 +105,24 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code>final <a href="../entries/BooleanEntry.html" title="class in net.mcreator.preferences.entries">BooleanEntry</a></code></div>
 <div class="col-second even-row-color"><code><a href="#chinaMirrorsPrompted" class="member-name-link">chinaMirrorsPrompted</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>final <a href="../entries/BooleanEntry.html" title="class in net.mcreator.preferences.entries">BooleanEntry</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#enableJavaPlugins" class="member-name-link">enableJavaPlugins</a></code></div>
+<div class="col-first odd-row-color"><code>final <a href="../entries/StringEntry.html" title="class in net.mcreator.preferences.entries">StringEntry</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#defenderExclusions" class="member-name-link">defenderExclusions</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>final <a href="../entries/BooleanEntry.html" title="class in net.mcreator.preferences.entries">BooleanEntry</a></code></div>
-<div class="col-second even-row-color"><code><a href="#fullScreen" class="member-name-link">fullScreen</a></code></div>
+<div class="col-second even-row-color"><code><a href="#enableJavaPlugins" class="member-name-link">enableJavaPlugins</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>final <a href="../PreferencesEntry.html" title="class in net.mcreator.preferences">PreferencesEntry</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/File.html" title="class or interface in java.io" class="external-link">File</a>&gt;</code></div>
-<div class="col-second odd-row-color"><code><a href="#java_home" class="member-name-link">java_home</a></code></div>
+<div class="col-first odd-row-color"><code>final <a href="../entries/BooleanEntry.html" title="class in net.mcreator.preferences.entries">BooleanEntry</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#fullScreen" class="member-name-link">fullScreen</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
-<div class="col-first even-row-color"><code>final <a href="../entries/StringEntry.html" title="class in net.mcreator.preferences.entries">StringEntry</a></code></div>
-<div class="col-second even-row-color"><code><a href="#lastWebsiteNewsRead" class="member-name-link">lastWebsiteNewsRead</a></code></div>
+<div class="col-first even-row-color"><code>final <a href="../PreferencesEntry.html" title="class in net.mcreator.preferences">PreferencesEntry</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/File.html" title="class or interface in java.io" class="external-link">File</a>&gt;</code></div>
+<div class="col-second even-row-color"><code><a href="#java_home" class="member-name-link">java_home</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>final <a href="../entries/StringEntry.html" title="class in net.mcreator.preferences.entries">StringEntry</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#uiTheme" class="member-name-link">uiTheme</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#lastWebsiteNewsRead" class="member-name-link">lastWebsiteNewsRead</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>final <a href="../entries/StringEntry.html" title="class in net.mcreator.preferences.entries">StringEntry</a></code></div>
+<div class="col-second even-row-color"><code><a href="#uiTheme" class="member-name-link">uiTheme</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -184,14 +188,6 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="enableJavaPlugins">
-<h3>enableJavaPlugins</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="../entries/BooleanEntry.html" title="class in net.mcreator.preferences.entries">BooleanEntry</a></span>&nbsp;<span class="element-name">enableJavaPlugins</span></div>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="lastWebsiteNewsRead">
 <h3>lastWebsiteNewsRead</h3>
 <div class="horizontal-scroll">
@@ -200,10 +196,26 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
+<section class="detail" id="enableJavaPlugins">
+<h3>enableJavaPlugins</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="../entries/BooleanEntry.html" title="class in net.mcreator.preferences.entries">BooleanEntry</a></span>&nbsp;<span class="element-name">enableJavaPlugins</span></div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="chinaMirrorsPrompted">
 <h3>chinaMirrorsPrompted</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="../entries/BooleanEntry.html" title="class in net.mcreator.preferences.entries">BooleanEntry</a></span>&nbsp;<span class="element-name">chinaMirrorsPrompted</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="defenderExclusions">
+<h3>defenderExclusions</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="../entries/StringEntry.html" title="class in net.mcreator.preferences.entries">StringEntry</a></span>&nbsp;<span class="element-name">defenderExclusions</span></div>
 </div>
 </section>
 </li>
