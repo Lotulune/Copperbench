@@ -85,6 +85,8 @@ class LinuxDistributionLayoutTest {
 
         String installedGate = Files.readString(Path.of("scripts/verify-stage15-linux-installed-guest.sh"));
         assertTrue(installedGate.contains("guest desktop is not GNOME"));
+        assertTrue(installedGate.contains("loader_marker=\"$(neoforge_loader_marker \"$installed_root\")\""));
+        assertFalse(installedGate.matches("(?s).*NeoForge \\d+\\.\\d+\\.\\d+ \\(neoforge\\).*"));
         assertTrue(installedGate.contains("for tool in java gradle git"));
         assertTrue(installedGate.contains("preinstall-system-tooling.txt"));
         assertTrue(installedGate.contains("systemJavaGradleGitAbsentBeforeInstall\":true"));
@@ -170,7 +172,12 @@ class LinuxDistributionLayoutTest {
         assertTrue(runClientSmoke.contains("headless --workspace \"$workspace_file\" build"));
         assertTrue(runClientSmoke.contains("headless --workspace \"$workspace_file\" run-client"));
         assertTrue(runClientSmoke.contains("Loading Minecraft 1.21.1 with Fabric Loader"));
-        assertTrue(runClientSmoke.contains("NeoForge 21.1.232 (neoforge)"));
+        // The NeoForge readiness marker follows the packaged generator's buildfileversion instead of a pinned copy.
+        assertTrue(runClientSmoke.contains("loader_marker=\"$(neoforge_loader_marker \"$portable_root\")\""));
+        assertTrue(runClientSmoke.contains("plugins/generator-1.21.1.zip"));
+        assertTrue(runClientSmoke.contains("neoforge-1.21.1/generator.yaml"));
+        assertTrue(runClientSmoke.contains("printf 'NeoForge %s (neoforge)'"));
+        assertFalse(runClientSmoke.matches("(?s).*NeoForge \\d+\\.\\d+\\.\\d+ \\(neoforge\\).*"));
         assertTrue(runClientSmoke.contains("grep -Fq -- \"$loader_marker\""));
         assertTrue(runClientSmoke.contains("grep -F -- \"$loader_marker\""));
         assertTrue(runClientSmoke.contains("Backend library: LWJGL version"));

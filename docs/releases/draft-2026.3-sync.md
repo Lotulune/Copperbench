@@ -31,13 +31,14 @@
 - 上游 2026.3 新增的 MCP 服务器保持关闭；Copperbench 的 MCP 仍只通过带权限检查的桌面 MCP 运行时提供。Java 插件仍默认禁用。
 - Overlay 的网格字段随上游改名（`spacingX`、`spacingY`、`offsetX`、`offsetY`），偏移量从网格原点算起。
 - 多部件方块状态（multipart）只在支持它的生成器中可选；不支持的生成器会给出明确提示，而不是生成错误代码。
+- 新建的 NeoForge 1.21.1 工作区随上游改用 NeoForge 21.1.265（ModDevGradle 2.0.148），原为 21.1.232。
 
 **SDK、MCP 与 headless**
 
 - 在 Minecraft 1.21.5 及以上的轨道（26.2、26.3）通过 SDK、MCP 或 headless 新建带刷怪蛋的生物时，保存曾失败并回滚（`WORKSPACE_PERSISTENCE_FAILED`），现在可以正常创建。桌面不受影响。
 - 通过 SDK、MCP 或 headless 新建食物（或把已有物品改为食物）而没有指定使用时长时，使用时长曾为 0，食物会被瞬间吃掉；现在和桌面物品编辑器一样默认为 32 tick。显式指定的值（包括 0）保持不变；之前已经创建的食物不会被改写，需要时请手动修改使用时长。
 
-**English:** This release moves the upstream base from MCreator 2026.2.33518 to MCreator 2026.3.49611 and makes Minecraft 26.3 a supported track for Fabric and NeoForge. NeoForge 26.3 uses MCreator 2026.3's own generator; Fabric 26.3 uses the bundled Goldorion Fabric generator 26.3-2026.3-2.10.3, with Copperbench fixes for custom features, ores and plants, HUD overlays and dungeon mobs. Workspaces created with the earlier 26.3 preview migrate on first open; their lock and verification files are moved into `.copperbench/migrations/preview-26.3/` and reported, not deleted. Minecraft 26.1.2 is no longer offered for new workspaces; existing 26.1.2 workspaces still open and build but are no longer verified. Upstream security fixes for the single-instance channel and external XML DTDs are included, upstream's new MCP server stays off, creating a mob with a spawn egg through the SDK, MCP or headless commands on 26.2 and 26.3 no longer fails, and food created through them without a use duration gets the item editor's 32 ticks instead of being eaten instantly.
+**English:** This release moves the upstream base from MCreator 2026.2.33518 to MCreator 2026.3.49611 and makes Minecraft 26.3 a supported track for Fabric and NeoForge. NeoForge 26.3 uses MCreator 2026.3's own generator; Fabric 26.3 uses the bundled Goldorion Fabric generator 26.3-2026.3-2.10.3, with Copperbench fixes for custom features, ores and plants, HUD overlays and dungeon mobs. Workspaces created with the earlier 26.3 preview migrate on first open; their lock and verification files are moved into `.copperbench/migrations/preview-26.3/` and reported, not deleted. Minecraft 26.1.2 is no longer offered for new workspaces; existing 26.1.2 workspaces still open and build but are no longer verified. New NeoForge 1.21.1 workspaces use NeoForge 21.1.265 (was 21.1.232), following upstream. Upstream security fixes for the single-instance channel and external XML DTDs are included, upstream's new MCP server stays off, creating a mob with a spawn egg through the SDK, MCP or headless commands on 26.2 and 26.3 no longer fails, and food created through them without a use duration gets the item editor's 32 ticks instead of being eaten instantly.
 
 Windows 11 x64 提供图形安装 EXE、便携 ZIP、MSIX 和应用内更新组件。使用同一 Release 的 `SHA256SUMS.txt` 校验下载。Windows 包未进行 Authenticode 签名，SmartScreen 可能显示提示。签名源码标签为 `v0.2.0`；准确提交、文件摘要和构建来源见 `RELEASE-METADATA.json` 及 GitHub provenance。
 
