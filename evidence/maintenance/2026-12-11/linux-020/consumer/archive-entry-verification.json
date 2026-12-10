@@ -1,0 +1,51 @@
+{
+  "status": "passed",
+  "archive": "Copperbench 0.2.0 Linux x86_64.tar.gz",
+  "sourceCommit": "bec2c34364a29ff116ade3e3cca83d2a5e602806",
+  "productVersion": "0.2.0",
+  "entries": {
+    "docs/build/development-setup.md": {
+      "entry": "Copperbench020/docs/build/development-setup.md",
+      "size": 6830,
+      "sha256": "56e5ba1fdae14070048aa94a2bc7e25f096ee561958a8f62cf764521b8b18828"
+    },
+    "docs/releases/current.md": {
+      "entry": "Copperbench020/docs/releases/current.md",
+      "size": 2900,
+      "sha256": "772203804daeca8a93c51a38fedb227697c9eebf55274fff9a68b8dc30f9e5ce"
+    },
+    "docs/user/linux-installation.md": {
+      "entry": "Copperbench020/docs/user/linux-installation.md",
+      "size": 5103,
+      "sha256": "f754b49fe730927a2dc136b37c60bdeb95535d7b3103b0a6a99c9975d80b17f6"
+    },
+    "lib/copperbench.jar": {
+      "entry": "Copperbench020/lib/copperbench.jar",
+      "size": 9414576,
+      "sha256": "7ff1f3d9776cac0fcad04ede74331e15d6564cc1150317a81210f6c8ec1d9bea",
+      "productVersion": "0.2.0",
+      "archiveRequestClassSha256": "1ba9f165e9c17fd8a93b9dc5f998eeff994fb8d1f7f70a6e01ebd35773e1d998",
+      "dataPackGatewayClassSha256": "f0d302547ae336fd9796faf755f1bd6be7e62de6fc3f35e320c506bddfd5109d"
+    },
+    "license/Copperbench UI Dependency Licenses.txt": {
+      "entry": "Copperbench020/license/Copperbench UI Dependency Licenses.txt",
+      "size": 69123,
+      "sha256": "e0bf667519d677902d6aa3ccde353a79e6bfad80f7bd1c410f98fafa2b1312b5"
+    },
+    "license/Three.js License.txt": {
+      "entry": "Copperbench020/license/Three.js License.txt",
+      "size": 1081,
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    "plugins/generator-1.20.1.zip": {
+      "entry": "Copperbench020/plugins/generator-1.20.1.zip",
+      "size": 1104798,
+      "sha256": "3a04f8df8fa967f69588def088031ed0e14cc5a23ac8e2a2c15eee97d76672e9",
+      "sourceEntries": {
+        "datapack-1.20.1/generator.yaml": "525fff7a7b1bb6503a479e68e364ee1f4232bcb54e18334645d0c17cc6397200",
+        "datapack-1.20.1/workspacebase/gradle/wrapper/gradle-wrapper.properties": "fe7efbcfecf51c6f046eeb53d5543e103215db4c160babfc98d6bafef0662e02"
+      }
+    }
+  },
+  "scope": "Selected source-bound documents and UI license notices, packaged application version, legacy fix markers and template bytes; no installed or gameplay acceptance."
+}

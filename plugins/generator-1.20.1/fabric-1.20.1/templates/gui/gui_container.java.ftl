@@ -41,9 +41,19 @@ package ${package}.world.inventory;
 
 import ${package}.${JavaModName};
 
-public class ${name}Menu extends AbstractContainerMenu {
+public class ${name}Menu extends AbstractContainerMenu implements ${JavaModName}Menus.MenuAccessor {
 
 	public final static HashMap<String, Object> guistate = new HashMap<>();
+
+	public final Map<String, Object> menuState = new HashMap<>() {
+		@Override public Object put(String key, Object value) {
+			<#-- Prevent arbitrary data storage beyond the menu state -->
+			if (!this.containsKey(key) && this.size() >= ${data.components?size}) return null;
+			return super.put(key, value);
+		}
+	};
+
+	private final Map<Integer, Slot> customSlots = new HashMap<>();
 
 	public final Level world;
 	public final Player entity;
@@ -77,7 +87,7 @@ public class ${name}Menu extends AbstractContainerMenu {
 			<#list data.components as component>
 				<#if component.getClass().getSimpleName()?ends_with("Slot")>
 					<#assign slotnum += 1>
-	   				this.addSlot(new Slot(inventory, ${component.id}, ${(component.x - mx)?int + 1},
+	   				this.customSlots.put(${component.id}, this.addSlot(new Slot(inventory, ${component.id}, ${(component.x - mx)?int + 1},
 						${(component.y - my)?int + 1}) {
 						private final int slot = ${component.id};
 
@@ -129,12 +139,12 @@ public class ${name}Menu extends AbstractContainerMenu {
 							return false;
 						}
 					</#if>
-					});
+					}));
 				</#if>
 			</#list>
 
-			<#assign coffx = ((data.width - 176) / 2 + data.inventoryOffsetX)?int>
-			<#assign coffy = ((data.height - 166) / 2 + data.inventoryOffsetY)?int>
+			<#assign coffx = data.getInventorySlotsX()>
+			<#assign coffy = data.getInventorySlotsY()>
 
 			for (int si = 0; si < 3; ++si)
 				for (int sj = 0; sj < 9; ++sj)
@@ -208,6 +218,14 @@ public class ${name}Menu extends AbstractContainerMenu {
 		  return ItemStack.EMPTY;
 	   }
 	</#if>
+
+	@Override public Map<Integer, Slot> getSlots() {
+		return Collections.unmodifiableMap(customSlots);
+	}
+
+	@Override public Map<String, Object> getMenuState() {
+		return menuState;
+	}
 
 	public static void screenInit() {
 		<#assign btid = 0>

@@ -5,18 +5,18 @@
   "sources": {
     "mcreator": {
       "repository": "https://github.com/MCreator/MCreator.git",
-      "releasePage": "https://github.com/MCreator/MCreator/releases/tag/2026.2.33518",
-      "tag": "2026.2.33518",
-      "commit": "361429609b772039a3eb9ab81662c25b225f1d0d",
-      "commitDate": "2026-08-14T20:00:19+02:00",
+      "releasePage": "https://github.com/MCreator/MCreator/releases/tag/2026.3.49611",
+      "tag": "2026.3.49611",
+      "commit": "b3bc648485848dca471679fd5d59fc1cabf9ce30",
+      "commitDate": "2026-12-05T12:40:47+01:00",
       "license": "GPL-3.0 with upstream Section 7 permissions and trademark terms",
       "licenseFile": "LICENSE.txt",
       "files": {
         "LICENSE.txt": "77f0599ce0b19210a9c4ecad21f6634499d3129c9465ab65849aa5a9dfcf81ac",
-        "build.gradle": "dbaabdee2965643eb3772a63a3b4f79def82c70c62d574d6b8c9c7d1f6d682ed",
-        "gradle/wrapper/gradle-wrapper.jar": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
-        "gradle/wrapper/gradle-wrapper.properties": "e74d4f107d2feab989b9a041a02e2d2b85567ff48415c9c7add5ecc19abd19f9",
-        "src/main/resources/mcreator.conf": "fb5ce50464bf13405b3c0d042ecee890540b4072219ec28133dcf393a31bd5d7"
+        "build.gradle": "ed832e043b7e25b4b20e499445df4471faf3d29c0893db1824474bae0e8ab485",
+        "gradle/wrapper/gradle-wrapper.jar": "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98",
+        "gradle/wrapper/gradle-wrapper.properties": "70839bbe38c101499b2c65ee26c17365e01daa5bef158aded54c661f966dcdf3",
+        "src/main/resources/mcreator.conf": "838944ec44eb77dd46fa01d1ef10cb57184e350a6ec9011df68afe283626efea"
       }
     },
     "fabricGenerator": {
@@ -36,6 +36,25 @@
         "gradle/wrapper/gradle-wrapper.properties": "e0a965f2b4922f9bd052443cf2edf22a9afddca055e7ddd669438bdea20a0adf",
         "src/main/resources/plugin.json": "41232ad9f859c163d64c729ea817a153b57e7e995f14ea762316509101cef1c1"
       }
+    },
+    "fabricGenerator263": {
+      "repository": "https://github.com/Goldorion/Fabric-Generator-MCreator.git",
+      "releasePage": "https://github.com/Goldorion/Fabric-Generator-MCreator/releases/tag/26.3-2026.3-2.10.3",
+      "tag": "26.3-2026.3-2.10.3",
+      "commit": "f9667b6e44c4126d1f3c278f41facef15a100710",
+      "commitDate": "2026-11-29T18:56:51-05:00",
+      "mcreatorVersion": "2026.3",
+      "minecraftVersion": "26.3",
+      "license": "GPL-3.0 with copied upstream Section 7 permissions and trademark terms",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "84771a42604a9b025460094c46fd64768e319b557b7dffdaf80a0137a9f2f243",
+        "src/main/resources/LICENSE": "84771a42604a9b025460094c46fd64768e319b557b7dffdaf80a0137a9f2f243",
+        "build.gradle": "dc4eb6095936ac30c07273a59d5ff1993a351c7c1714451358d07a8f0b4176cd",
+        "gradle/wrapper/gradle-wrapper.jar": "7a9ce74cff467ca1bf60a4fcd9f05185acceda4d0f382434d393e17864262c5d",
+        "gradle/wrapper/gradle-wrapper.properties": "b8177ad860b448b587e0702899283f932fe643c32c69acd3b36c8765a79b67cf",
+        "src/main/resources/plugin.json": "7264eb876a79af4acbaf5c3e8d3e9e2bcdacf1d4683c7bc9532826a0c1736c17"
+      }
     }
   },
   "toolchain": {
@@ -44,6 +63,7 @@
     "observedJvm": "JBR-25.0.3+1-329.124-jcef",
     "mcreatorGradle": "9.6.0",
     "fabricGeneratorGradle": "9.7.0",
+    "fabricGenerator263Gradle": "9.7.1",
     "windowsRuntime": "jbrsdk_jcef-25.0.3-windows-x64-b329.124",
     "targetOs": "Windows 11 x64"
   },

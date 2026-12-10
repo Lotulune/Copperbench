@@ -109,13 +109,6 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 		});
 		</#list>
 
-		<#if data.mobModelGlowTexture?has_content>
-		this.addLayer(new EyesLayer<>(this) {
-			@Override public RenderType renderType() {
-				return RenderType.eyes(new ResourceLocation("${modid}:textures/entities/${data.mobModelGlowTexture}"));
-			}
-		});
-		</#if>
 	}
 
 	<#if data.mobModelName == "Villager" || (data.visualScale?? && (data.visualScale.getFixedValue() != 1 || hasProcedure(data.visualScale)))>

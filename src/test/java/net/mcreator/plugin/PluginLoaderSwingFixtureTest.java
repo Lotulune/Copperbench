@@ -30,8 +30,10 @@ import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PluginLoaderSwingFixtureTest {
 
@@ -75,6 +77,26 @@ class PluginLoaderSwingFixtureTest {
 					assertInstanceOf(JMenu.class, plugin.getClass().getMethod("createLegacyMenu").invoke(plugin)).getName());
 			assertEquals("fixture-c-swing-toolbar",
 					assertInstanceOf(JToolBar.class, plugin.getClass().getMethod("createLegacyToolBar").invoke(plugin)).getName());
+		} finally {
+			PreferencesManager.PREFERENCES.hidden.enableJavaPlugins.set(javaPluginsEnabled);
+		}
+	}
+
+	@Test void javaPluginsStayDisabledByDefault(@TempDir Path temporaryDirectory) throws Exception {
+		Path pluginDirectory = temporaryDirectory.resolve("fixture-c-swing");
+		Files.createDirectories(pluginDirectory);
+		copyResource("/plugin-compatibility/c-swing/plugin.json", pluginDirectory.resolve("plugin.json"));
+
+		boolean javaPluginsEnabled = PreferencesManager.PREFERENCES.hidden.enableJavaPlugins.get();
+		try {
+			PreferencesManager.PREFERENCES.hidden.enableJavaPlugins.reset();
+			assertFalse(PreferencesManager.PREFERENCES.hidden.enableJavaPlugins.get(),
+					"ADR-0006: Java plugins are disabled unless the user enables them");
+			PluginLoader loader = new PluginLoader(temporaryDirectory.toFile());
+			assertTrue(loader.getJavaPlugins().isEmpty(), "no Java plugin may be instantiated by default");
+			Plugin plugin = loader.getPlugins().stream().filter(candidate -> candidate.getID().equals("fixture-c-swing"))
+					.findFirst().orElseThrow();
+			assertEquals("Java plugins disabled", plugin.getLoadFailure());
 		} finally {
 			PreferencesManager.PREFERENCES.hidden.enableJavaPlugins.set(javaPluginsEnabled);
 		}

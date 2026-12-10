@@ -1,3 +1,7 @@
+# Base types this element provides (MCreator 2026.3 moved them from Java into the definition).
+base_types:
+  - item
+
 templates:
   - template: tool.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/item/@NAMEItem.java"
@@ -57,3 +61,5 @@ localizationkeys:
     mapto: name
   - fromlist: data.getFixedSpecialInformation()
     key: item.@modid.@registryname.description_@item_index
+
+field_exclusions: [guiTexture]

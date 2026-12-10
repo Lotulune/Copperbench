@@ -29,17 +29,16 @@ package ${package}.init;
 <@javacompress>
 public class ${JavaModName}BrewingRecipes {
 
+	<#-- runs after the custom potions are registered: the registry rejects null potions -->
 	public static void load() {
-		FabricPotionBrewingBuilder.BUILD.register((builder) -> {
-			<#-- Fabric allows only potions as input and output -->
-			<#list brewingRecipes as recipe>
-				<#if recipe.brewingInputStack?starts_with("POTION:") && recipe.brewingReturnStack?starts_with("POTION:")>
-					builder.registerPotionRecipe(${generator.map(recipe.brewingInputStack?replace("POTION:",""), "potions")},
-							${mappedMCItemToIngredient(recipe.brewingIngredientStack)},
-							${generator.map(recipe.brewingReturnStack?replace("POTION:",""), "potions")});
-				</#if>
-			</#list>
-		});
+		<#-- Fabric allows only potions as input and output -->
+		<#list brewingRecipes as recipe>
+			<#if recipe.brewingInputStack?starts_with("POTION:") && recipe.brewingReturnStack?starts_with("POTION:")>
+				FabricBrewingRecipeRegistry.registerPotionRecipe(${generator.map(recipe.brewingInputStack?replace("POTION:",""), "potions")},
+						${mappedMCItemToIngredient(recipe.brewingIngredientStack)},
+						${generator.map(recipe.brewingReturnStack?replace("POTION:",""), "potions")});
+			</#if>
+		</#list>
 	}
 }
 </@javacompress>

@@ -112,7 +112,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 	@Test public void testMCItemSelector() throws Throwable {
 		UITestUtil.waitUntilWindowIsOpen(mcreator,
-				() -> MCItemSelectorDialog.openSelectorDialog(mcreator, ElementUtil::loadBlocksAndItems));
+				() -> MCItemSelectorDialog.openSelectorDialog(mcreator, ElementUtil::loadBlocksAndItems, null));
 	}
 
 	@Test public void testElementOrderEditor() throws Throwable {
@@ -223,7 +223,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 		UITestUtil.waitUntilWindowIsOpen(mcreator,
 				() -> SearchUsagesDialog.showUsagesDialog(mcreator, "", Collections.emptyList()));
 		UITestUtil.waitUntilWindowIsOpen(mcreator,
-				() -> SearchUsagesDialog.showDeleteDialog(mcreator, "", Collections.emptyList(), "test sufix"));
+				() -> SearchUsagesDialog.showDeleteDialog(mcreator, "", Collections.emptyList(), "test suffix"));
 	}
 
 	@Test public void testFileDialogs() throws Throwable {

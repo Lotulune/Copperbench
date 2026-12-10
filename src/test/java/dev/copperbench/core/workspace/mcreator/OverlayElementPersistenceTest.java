@@ -69,8 +69,8 @@ class OverlayElementPersistenceTest {
 					workspace.getModElementByName("copper_hud").getGeneratableElement());
 			assertEquals("HIGH", stored.priority);
 			assertEquals("Ingame", stored.overlayTarget.getUnmappedValue());
-			assertEquals(18, stored.gridSettings.sx);
-			assertEquals(11, stored.gridSettings.ox);
+			assertEquals(18, stored.gridSettings.spacingX);
+			assertEquals(4, stored.gridSettings.offsetX);
 			assertFalse(stored.gridSettings.snapOnGrid);
 			assertEquals(4, stored.components.size());
 
@@ -99,7 +99,7 @@ class OverlayElementPersistenceTest {
 			componentChange.add("value", components(160));
 			changes.add(componentChange);
 			JsonObject gridChange = new JsonObject();
-			gridChange.addProperty("path", "/gridSettings/sx");
+			gridChange.addProperty("path", "/gridSettings/spacingX");
 			gridChange.addProperty("value", 20);
 			changes.add(gridChange);
 			JsonObject snapChange = new JsonObject();
@@ -114,18 +114,18 @@ class OverlayElementPersistenceTest {
 			Overlay updatedOverlay = assertInstanceOf(Overlay.class,
 					workspace.getModElementByName("copper_hud").getGeneratableElement());
 			assertEquals(160, updatedOverlay.components.getFirst().x);
-			assertEquals(20, updatedOverlay.gridSettings.sx);
+			assertEquals(20, updatedOverlay.gridSettings.spacingX);
 			assertTrue(updatedOverlay.gridSettings.snapOnGrid);
 			assertTrue(Files.isRegularFile(root.resolve("elements/copper_hud.mod.json")));
 		}
 	}
 
-	private static JsonObject grid(int sx) {
+	private static JsonObject grid(int spacing) {
 		JsonObject grid = new JsonObject();
-		grid.addProperty("sx", sx);
-		grid.addProperty("sy", 18);
-		grid.addProperty("ox", 11);
-		grid.addProperty("oy", 15);
+		grid.addProperty("spacingX", spacing);
+		grid.addProperty("spacingY", 18);
+		grid.addProperty("offsetX", 4);
+		grid.addProperty("offsetY", 5);
 		grid.addProperty("snapOnGrid", false);
 		return grid;
 	}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "linux-release-authorization",
+  "status": "approved",
+  "releaseTag": "v0.1.21-linux-stable",
+  "releaseEligible": true,
+  "formalSupportClaim": false,
+  "candidateId": "sha256:af9a2f95a4f39f7fababe77cbf9893654e54bfdd22866649c37509799ef98cf1",
+  "candidateSourceCommit": "18fa33ee559e92eb956b5a5d6cb2e7a033af2aa0",
+  "candidateWorkflowRunId": "46710986971",
+  "debSha256": "4c161abf61f127b2efc4d05d88ee18b3449075d541fa6138b8aa5b9d09d2939e",
+  "portableSha256": "78a89c711323539bbc463058fac463fb72db5aad8ddf8ab8ed0f6104e31394b2",
+  "validationReportPath": "docs/testing/maintenance-linux-0.1.21.md",
+  "validationReportSha256": "b11139b1bec4ed99bd2ad63aa16759f47b274a2b1b6224345792fad9970f01f9",
+  "acceptancePolicy": "maintenance-ci-0.1.21",
+  "fullInstalledAcceptance": "not-repeated",
+  "maintenanceApproval": {
+    "approved": true,
+    "releaseTag": "v0.1.21-linux-stable",
+    "date": "2026-12-02",
+    "scope": "The user asked for the 0.1.21 release to be completed on their behalf after the release preparation was merged and Windows 0.1.21 was published. Authorize only this exact main candidate after consumer 46725687778 verified every frozen file, signed provenance and package content. Full installed/player acceptance was not repeated for this authorization; formalSupportClaim remains false. Preserve signed latest-main tags, production review, allowed source delta and complete downloaded-draft comparison."
+  },
+  "candidateCi": {
+    "run": {
+      "path": "evidence/maintenance/2026-12-02/linux-0121/candidate-run.json",
+      "sha256": "d6609b0a117f8c41677e31bf80c918ab7dcf3836ff58c9ee98d14915c7aaedf7"
+    },
+    "jobs": {
+      "path": "evidence/maintenance/2026-12-02/linux-0121/candidate-jobs.json",
+      "sha256": "7f363ad2278ad5e129e53ac600d64d837cc6f13938423493db99068b782d6e4d"
+    }
+  }
+}

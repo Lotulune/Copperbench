@@ -15,8 +15,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -86,6 +89,40 @@ class BundledJdkLocatorTest {
 		assertTrue(failure.getMessage().contains(
 				root.resolve(linux.sourceJavaHome(25)).toAbsolutePath().normalize().toString()));
 		assertTrue(failure.getMessage().contains(fallback.toAbsolutePath().normalize().toString()));
+	}
+
+	@Test void toolchainInstallationsUseTheDistributionRootRatherThanTheWorkingDirectory() throws Exception {
+		RuntimePlatform windows = RuntimePlatform.detect("Windows 11", "amd64");
+		assertNotEquals(Path.of(".").toAbsolutePath().normalize(), root.toAbsolutePath().normalize());
+		Path java25 = javaHome(root.resolve("jdk"));
+		Path java21 = javaHome(root.resolve("jdk21"));
+
+		// The workspace Java home comes first; the bundled Java 21 follows and the bundled Java 25 is not repeated.
+		assertEquals(List.of(java25.toAbsolutePath().normalize(), java21.toAbsolutePath().normalize()),
+				BundledJdkLocator.toolchainInstallations(root, java25, windows));
+		assertEquals(List.of(java21.toAbsolutePath().normalize(), java25.toAbsolutePath().normalize()),
+				BundledJdkLocator.toolchainInstallations(root, java21, windows));
+	}
+
+	@Test void aMissingBundledJdkIsLeftOutInsteadOfTheRunningJvm() throws Exception {
+		RuntimePlatform windows = RuntimePlatform.detect("Windows 11", "amd64");
+		Path workspaceJava = javaHome(root.resolve("workspace-java"));
+		Path distribution = Files.createDirectories(root.resolve("installed-without-jdk21"));
+		javaHome(distribution.resolve("jdk"));
+
+		var homes = BundledJdkLocator.toolchainInstallations(distribution, workspaceJava, windows);
+		assertEquals(List.of(workspaceJava.toAbsolutePath().normalize(),
+				distribution.resolve("jdk").toAbsolutePath().normalize()), homes);
+		assertFalse(homes.contains(Path.of(System.getProperty("java.home")).toAbsolutePath().normalize()));
+	}
+
+	@Test void toolchainInstallationsFindSourceCheckoutLayouts() throws Exception {
+		RuntimePlatform windows = RuntimePlatform.detect("Windows 11", "amd64");
+		Path java25 = javaHome(root.resolve(windows.sourceJavaHome(25)));
+		Path java21 = javaHome(root.resolve(windows.sourceJavaHome(21)));
+
+		assertEquals(List.of(java25.toAbsolutePath().normalize(), java21.toAbsolutePath().normalize()),
+				BundledJdkLocator.toolchainInstallations(root, java25, windows));
 	}
 
 	private static Path javaHome(Path home) throws Exception {

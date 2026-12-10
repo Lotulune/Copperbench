@@ -1,0 +1,16 @@
+f5f4867bd70bd386e444614af9c467d54d675c096cf6eeb0302be1abb51503c2  build/export/Copperbench 0.1.22 Linux x86_64 Setup.tar.gz
+c10cfe4069348e05712b039f7db8eeb3e507690db1c874be5a756f55669d1125  build/export/Copperbench 0.1.22 Linux x86_64 Setup.tar.gz.build.json
+eff358f2561e1f0639ccf5a6677c76d84e550690f53f5166278f4869ab0a1cd0  build/export/Copperbench 0.1.22 Linux x86_64.tar.gz
+d06b5dcf3996f933559cf6fbc08836efd74ca1d7f173838393c9856a02952042  build/export/LINUX-CANDIDATE-METADATA.json
+c84c2948888675f0bc25ab7866a8083528d1184bef7d2bdf5a61ccc394b07306  build/export/copperbench-linux.spdx.json
+e614a10332f242596ab91d9f63c449584236621fc53a51dd3730805cbba7c530  build/export/copperbench-update-linux-x64-application.zip
+6c441ca22e52b1c7d1a7227b0644bb8edc2e31ff9c4e3d314ce89df51553f868  build/export/copperbench-update-linux-x64-gradle-8.8-bin.zip
+69fb5b5bf8a76969b13e782ab1fd48a53dc108e9d2895b9799dff9a31e42339e  build/export/copperbench-update-linux-x64-gradle-9.6.0-bin.zip
+1084357d04fa49bda034238242ed9f4f678b40f8fe53e374e97286d359214f24  build/export/copperbench-update-linux-x64-gradle-9.6.1-bin.zip
+8df29973eb34ea207d3820d88349a774b92dbf89e6995fb38b56ab12bd78a7dd  build/export/copperbench-update-linux-x64-gradle-9.7.0-bin.zip
+3658eb3be4f0e0a9d4b7e1a8c3dc37795b6e24cffb36ba6b7238936f8af4efe3  build/export/copperbench-update-linux-x64-jdk.zip
+24009fdb64d0ee7c084556705eb5ade730423bac2d2ee64ed6a67f959d685d8d  build/export/copperbench-update-linux-x64-jdk21.zip
+3fa7d7b24f0f8058797a3ef3ebfd5c6039e4195a068b493b502627c280f18775  build/export/copperbench-update-linux-x64-libraries.zip
+6a475503b2a2ee5560114129ce33f2f80e652fdf24d64785ba386232b88e857e  build/export/copperbench-update-linux-x64.properties
+9c2aa6858a7b77f8333facb4a78158ac9a08d4adef515175597ce842e1d1f3eb  build/export/copperbench_0.1.22_amd64.deb
+56fd751b1c1947e08389775871b7af10ae5018b3b8ba5f71721b17457d4c107c  build/export/linux-candidate-manifest.json

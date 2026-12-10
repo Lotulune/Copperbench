@@ -13,12 +13,14 @@
 ## 获取并校验来源
 
 ```powershell
-git clone --branch 2026.2.33518 --recurse-submodules https://github.com/MCreator/MCreator.git C:\src\mcreator-baseline
+git clone --branch 2026.3.49611 --recurse-submodules https://github.com/MCreator/MCreator.git C:\src\mcreator-baseline
 git clone --branch 26.1.2-2026.2-2.8 https://github.com/Goldorion/Fabric-Generator-MCreator.git C:\src\fabric-generator-baseline
+git clone --branch 26.3-2026.3-2.10.3 https://github.com/Goldorion/Fabric-Generator-MCreator.git C:\src\fabric-generator-263-baseline
 
 pwsh -NoProfile -File .\scripts\stage0\Test-Baseline.ps1 `
   -MCreatorSource C:\src\mcreator-baseline `
   -FabricGeneratorSource C:\src\fabric-generator-baseline `
+  -FabricGenerator263Source C:\src\fabric-generator-263-baseline `
   -OutputPath .\evidence\stage-0\baseline-source-verification.json
 ```
 
@@ -28,7 +30,7 @@ pwsh -NoProfile -File .\scripts\stage0\Test-Baseline.ps1 `
 pwsh -NoProfile -File .\scripts\stage0\Invoke-CleanWindowsBuild.ps1 `
   -SourcePath C:\src\mcreator-baseline `
   -JdkHome 'C:\Program Files\Java\jdk-25' `
-  -GradleUserHome C:\build-cache\mcreator-2026.2.33518 `
+  -GradleUserHome C:\build-cache\mcreator-2026.3.49611 `
   -OutputPath .\evidence\stage-0\windows-clean-build.json
 ```
 

@@ -1,0 +1,18 @@
+3b4294fa94c39dd18ba7f26d77d6e5de48089329016d900149e7e0e92a8be655  build/export/Copperbench 0.2.0 Linux x86_64 Setup.tar.gz
+154f7c7760f57bc4c2facd1767892594a9cd9546a6ed381ce55df12c5e825aed  build/export/Copperbench 0.2.0 Linux x86_64 Setup.tar.gz.build.json
+9943e7a2671d496d90d633ceb4b1749cd45eb447b52f3eff3f4907d14b7737fd  build/export/Copperbench 0.2.0 Linux x86_64.tar.gz
+83b0ac1637cda0c0c2e0674c04ab36db92747a023f6c80656125db8b2f817631  build/export/LINUX-CANDIDATE-METADATA.json
+976d75a4860d2f766935b8100378e4f55c50ba953867b2b51db3f85db9751b57  build/export/copperbench-linux.spdx.json
+97c899454eeddd9c8818c937e1f1401beae4f50c94b7ab680792c3f1ae096d15  build/export/copperbench-update-linux-x64-application.zip
+6c441ca22e52b1c7d1a7227b0644bb8edc2e31ff9c4e3d314ce89df51553f868  build/export/copperbench-update-linux-x64-gradle-8.8-bin.zip
+69fb5b5bf8a76969b13e782ab1fd48a53dc108e9d2895b9799dff9a31e42339e  build/export/copperbench-update-linux-x64-gradle-9.6.0-bin.zip
+1084357d04fa49bda034238242ed9f4f678b40f8fe53e374e97286d359214f24  build/export/copperbench-update-linux-x64-gradle-9.6.1-bin.zip
+8df29973eb34ea207d3820d88349a774b92dbf89e6995fb38b56ab12bd78a7dd  build/export/copperbench-update-linux-x64-gradle-9.7.0-bin.zip
+18d93edfd6f654cfa6f4beba4416180e3769aeae18ded8c881bdc177f282fe1d  build/export/copperbench-update-linux-x64-gradle-9.7.1-bin.zip
+3ccb092e8992168e5d18f64d170b518060939c0930d324115b9200cbaf08d1e0  build/export/copperbench-update-linux-x64-gradle-9.8.2-bin.zip
+94fb363ea48e814ff7e1c9b4e5f5ebb6b9863430f373b6277c9efca4674f70f7  build/export/copperbench-update-linux-x64-jdk.zip
+24009fdb64d0ee7c084556705eb5ade730423bac2d2ee64ed6a67f959d685d8d  build/export/copperbench-update-linux-x64-jdk21.zip
+a88b21bd5f7c97b4a7dc67d0143a45fce34a2387f0af8904b8dd56134c12300f  build/export/copperbench-update-linux-x64-libraries.zip
+6f1252676f3e4b7116a53930dd10041163b7ce605ba9471eec3dcb31bd3d95d1  build/export/copperbench-update-linux-x64.properties
+3e9708a8cd397030d3973ec717daec7ba9e6f432a81de864f4facccbb1049f40  build/export/copperbench_0.2.0_amd64.deb
+1c2b9288dd7d9a23701b7f422e71800954a3158cb877d4fd04505d44192d8075  build/export/linux-candidate-manifest.json

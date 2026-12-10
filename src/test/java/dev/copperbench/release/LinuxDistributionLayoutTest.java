@@ -48,7 +48,7 @@ class LinuxDistributionLayoutTest {
         assertTrue(gradle.contains("platform/linux/LINUX-CANDIDATE.md"));
         assertTrue(gradle.contains("writeLinuxCandidateManifest"));
         assertTrue(gradle.contains("prepareLinuxGradleDistPool"));
-        assertTrue(gradle.contains("['9.7.0', '9.6.1', '9.6.0', '8.8']"));
+        assertTrue(gradle.contains("['9.8.2', '9.7.1', '9.7.0', '9.6.1', '9.6.0', '8.8']"));
         assertTrue(gradle.contains("services.gradle.org/distributions"));
         assertTrue(gradle.contains("into('gradle-dists')"));
         assertTrue(gradle.contains("linux-candidate-manifest.json"));
@@ -85,6 +85,8 @@ class LinuxDistributionLayoutTest {
 
         String installedGate = Files.readString(Path.of("scripts/verify-stage15-linux-installed-guest.sh"));
         assertTrue(installedGate.contains("guest desktop is not GNOME"));
+        assertTrue(installedGate.contains("loader_marker=\"$(neoforge_loader_marker \"$installed_root\")\""));
+        assertFalse(installedGate.matches("(?s).*NeoForge \\d+\\.\\d+\\.\\d+ \\(neoforge\\).*"));
         assertTrue(installedGate.contains("for tool in java gradle git"));
         assertTrue(installedGate.contains("preinstall-system-tooling.txt"));
         assertTrue(installedGate.contains("systemJavaGradleGitAbsentBeforeInstall\":true"));
@@ -133,7 +135,7 @@ class LinuxDistributionLayoutTest {
         assertTrue(workflow.contains("test -d \"$isolated_home/data/copperbench\""));
         assertTrue(workflow.contains("test -d \"$isolated_home/cache/copperbench/gradle\""));
         assertTrue(workflow.contains("test -d \"$isolated_home/runtime/copperbench\""));
-        assertTrue(workflow.contains("for version in 9.7.0 9.6.1 9.6.0 8.8; do"));
+        assertTrue(workflow.contains("for version in 9.8.2 9.7.1 9.7.0 9.6.1 9.6.0 8.8; do"));
         assertTrue(workflow.contains("Run packaged Fabric 1.21.1 X11 render preflight under Xvfb"));
         assertTrue(workflow.contains("Run packaged NeoForge 1.21.1 X11 render preflight under Xvfb"));
         assertTrue(workflow.contains("verify-stage15-linux-runclient-ci-smoke.sh"));
@@ -170,7 +172,12 @@ class LinuxDistributionLayoutTest {
         assertTrue(runClientSmoke.contains("headless --workspace \"$workspace_file\" build"));
         assertTrue(runClientSmoke.contains("headless --workspace \"$workspace_file\" run-client"));
         assertTrue(runClientSmoke.contains("Loading Minecraft 1.21.1 with Fabric Loader"));
-        assertTrue(runClientSmoke.contains("NeoForge 21.1.232 (neoforge)"));
+        // The NeoForge readiness marker follows the packaged generator's buildfileversion instead of a pinned copy.
+        assertTrue(runClientSmoke.contains("loader_marker=\"$(neoforge_loader_marker \"$portable_root\")\""));
+        assertTrue(runClientSmoke.contains("plugins/generator-1.21.1.zip"));
+        assertTrue(runClientSmoke.contains("neoforge-1.21.1/generator.yaml"));
+        assertTrue(runClientSmoke.contains("printf 'NeoForge %s (neoforge)'"));
+        assertFalse(runClientSmoke.matches("(?s).*NeoForge \\d+\\.\\d+\\.\\d+ \\(neoforge\\).*"));
         assertTrue(runClientSmoke.contains("grep -Fq -- \"$loader_marker\""));
         assertTrue(runClientSmoke.contains("grep -F -- \"$loader_marker\""));
         assertTrue(runClientSmoke.contains("Backend library: LWJGL version"));
@@ -189,7 +196,9 @@ class LinuxDistributionLayoutTest {
         String setup = Files.readString(Path.of("platform/setup.gradle"));
         assertTrue(setup.contains("downloadJDKLinux64"));
         assertTrue(setup.contains("downloadJDK21Linux64"));
-        assertTrue(setup.contains("jdk/jbr25_linux_64/bin/java"));
+        // jdk/jbr25_linux_64 links to the versioned JBR folder named by jbr.version and jbr.build (MCreator 2026.3 layout).
+        assertTrue(setup.contains("jbrsdk_jcef-${property('jbr.version')}-linux-x64-${property('jbr.build')}"));
+        assertTrue(setup.contains("ensureJdkLink('jbr25_linux_64', jbr25_linux_64)"));
         assertTrue(setup.contains("jdk/jdk21_linux_64/bin/java"));
         assertTrue(setup.contains("OpenJDK21U-jdk_x64_linux_hotspot_21.0.12_8.tar.gz"));
         assertTrue(setup.contains("dependsOn downloadJDKLinux64, downloadJDK21Linux64"));

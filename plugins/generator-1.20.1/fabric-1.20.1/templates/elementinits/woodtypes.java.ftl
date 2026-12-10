@@ -44,10 +44,14 @@ public class ${JavaModName}WoodTypes {
 	public static final WoodType ${block.getModElement().getRegistryNameUpper()}_WOOD_TYPE = WoodTypeBuilder.copyOf(WoodType.OAK).register(new ResourceLocation("${modid}:${block.getModElement().getRegistryName()}"), BlockSetType.OAK);
 	</#list>
 
+	<#-- Minecraft 1.20.1 block entity types keep an immutable block set, so BlockEntityTypeMixin also accepts these sign blocks -->
+	public static final Set<Block> SIGNS = new HashSet<>();
+	public static final Set<Block> HANGING_SIGNS = new HashSet<>();
+
 	public static void load() {
 	    <#list signs as block>
-	        BlockEntityType.<#if block.blockBase == "HangingSign">HANGING_</#if>SIGN.addValidBlock(${JavaModName}Blocks.${block.getModElement().getRegistryNameUpper()});
-	        BlockEntityType.<#if block.blockBase == "HangingSign">HANGING_</#if>SIGN.addValidBlock(${JavaModName}Blocks.${block.getWallRegistryNameUpper()});
+	        <#if block.blockBase == "HangingSign">HANGING_</#if>SIGNS.add(${JavaModName}Blocks.${block.getModElement().getRegistryNameUpper()});
+	        <#if block.blockBase == "HangingSign">HANGING_</#if>SIGNS.add(${JavaModName}Blocks.${block.getWallRegistryNameUpper()});
 	    </#list>
 	}
 }</@javacompress>

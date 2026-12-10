@@ -34,19 +34,15 @@ public class ${JavaModName}ItemExtensions {
         CompostingChanceRegistry.INSTANCE.add(${mappedMCItemToItem(extension.item)}, ${extension.compostLayerChance}f);
 		</#list>
 
-        <#if w.getGElementsOfType('itemextension')?filter(e -> e.enableFuel)?size != 0>
-		FuelValueEvents.BUILD.register((builder, context) -> {
-            <#list itemextensions?filter(e -> e.enableFuel) as extension>
-                <#if hasProcedure(extension.fuelSuccessCondition)>if(<@procedureOBJToConditionCode extension.fuelSuccessCondition/>)</#if>
-                    builder.add(${mappedMCItemToItem(extension.item)},
-                    <#if hasProcedure(extension.fuelPower)>
-                        (int) <@procedureOBJToNumberCode extension.fuelPower/>
-                    <#else>
-                        ${extension.fuelPower.getFixedValue()}
-                    </#if>);
-            </#list>
-		});
-		</#if>
+        <#list itemextensions?filter(e -> e.enableFuel) as extension>
+            <#if hasProcedure(extension.fuelSuccessCondition)>if(<@procedureOBJToConditionCode extension.fuelSuccessCondition/>)</#if>
+                FuelRegistry.INSTANCE.add(${mappedMCItemToItem(extension.item)},
+                <#if hasProcedure(extension.fuelPower)>
+                    (int) <@procedureOBJToNumberCode extension.fuelPower/>
+                <#else>
+                    ${extension.fuelPower.getFixedValue()}
+                </#if>);
+        </#list>
 	}
 }</@javacompress>
 <#-- @formatter:on -->

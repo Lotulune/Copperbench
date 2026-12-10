@@ -75,7 +75,7 @@ public class AboutAction extends BasicAction {
 		JPanel links = new JPanel(new GridLayout(0, 2, 10, 10));
 		addLink(links, text("使用指南", "User guide"), () -> openUserGuide(dialog));
 		addLink(links, text("检查更新", "Check for updates"), () -> { dialog.dispose(); ProductUpdateDialog.show(parent); });
-		addLink(links, text("上游源码", "Upstream source"), () -> DesktopUtils.browseSafe("https://github.com/MCreator/MCreator/tree/2026.2.33518"));
+		addLink(links, text("上游源码", "Upstream source"), () -> DesktopUtils.browseSafe("https://github.com/MCreator/MCreator/tree/2026.3.49611"));
 		addLink(links, text("GPL-3.0 许可证", "GPL-3.0 license"), () -> showLicenseWindow(dialog));
 		addLink(links, text("第三方许可证", "Third-party licenses"), () -> {
 			try { Desktop.getDesktop().open(new File("./license")); }

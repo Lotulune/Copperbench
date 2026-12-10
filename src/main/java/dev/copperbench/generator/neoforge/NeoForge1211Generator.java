@@ -45,14 +45,14 @@ public final class NeoForge1211Generator implements GradleWorkspaceBackend {
 	public record Profile(String generatorId, String minecraftVersion, String neoForgeVersion, String moddevVersion,
 			int javaRelease, String readyMarker, String templateSource, Fabric1211Generator.Profile fabricProfile,
 			boolean modernDeferred) implements dev.copperbench.generator.JavaGeneratorProfile {
-		public static final Profile NEOFORGE_1211 = new Profile("neoforge-1.21.1", "1.21.1", "21.1.232", "2.0.141",
+		public static final Profile NEOFORGE_1211 = new Profile("neoforge-1.21.1", "1.21.1", "21.1.265", "2.0.148",
 				21, "COPPERBENCH_STAGE5_NEOFORGE_READY", "plugins/generator-1.21.1/neoforge-1.21.1", Fabric1211Generator.Profile.FABRIC_1211, true);
 		public static final Profile NEOFORGE_261 = new Profile("neoforge-26.1.2", "26.1.2", "26.1.2.95", "2.0.141",
 				25, "COPPERBENCH_STAGE7_NEOFORGE261_READY", "plugins/generator-26.1.x/neoforge-26.1.2", Fabric1211Generator.Profile.FABRIC_261, true);
 		public static final Profile NEOFORGE_262 = new Profile("neoforge-26.2", "26.2", "26.2.0.63", "2.0.141",
 				25, "COPPERBENCH_STAGE7_NEOFORGE262_READY", "neoforge-26.2-first-party", Fabric1211Generator.Profile.FABRIC_262, true);
-		public static final Profile NEOFORGE_263 = new Profile("neoforge-26.3", "26.3", "26.3.0.76", "2.0.148",
-				25, "COPPERBENCH_P263_NEOFORGE_INITIALIZED", "plugins/generator-neoforge-26.3/neoforge-26.3", Fabric1211Generator.Profile.FABRIC_263, true);
+		public static final Profile NEOFORGE_263 = new Profile("neoforge-26.3", "26.3", "26.3.0.99", "2.0.148",
+				25, "COPPERBENCH_P263_NEOFORGE_INITIALIZED", "plugins/generator-26.3.x/neoforge-26.3", Fabric1211Generator.Profile.FABRIC_263, true);
 		public static final Profile NEOFORGE_1201 = new Profile("neoforge-1.20.1", "1.20.1", "47.1.106", "7.0.165",
 				17, "COPPERBENCH_STAGE7_NEOFORGE1201_READY", "neoforge-1.20.1-maintenance", Fabric1211Generator.Profile.FABRIC_1201, false);
 

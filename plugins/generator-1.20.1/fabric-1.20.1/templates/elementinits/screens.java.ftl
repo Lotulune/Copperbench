@@ -32,6 +32,10 @@ public class ${JavaModName}Screens {
 		</#list>
 	}
 
+	public interface FabricScreenAccessor {
+		void updateMenuState(int elementType, String name, Object elementState);
+	}
+
 }
 
 <#-- @formatter:on -->

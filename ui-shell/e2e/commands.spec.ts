@@ -197,8 +197,8 @@ test.describe('Interactive UI-Core Commands & Mutations', () => {
     await expect(page.locator('[data-testid="overlay-workbench"]')).toBeVisible();
     await expect(page.locator('[data-testid="overlay-target"]')).toHaveValue('Ingame');
     await expect(page.locator('[data-testid="overlay-priority"]')).toHaveValue('NORMAL');
-    await expect(page.locator('[data-testid="overlay-grid-sx"]')).toHaveValue('18');
-    await expect(page.locator('[data-testid="overlay-grid-ox"]')).toHaveValue('11');
+    await expect(page.locator('[data-testid="overlay-grid-spacingX"]')).toHaveValue('9');
+    await expect(page.locator('[data-testid="overlay-grid-offsetX"]')).toHaveValue('0');
     await expect(page.locator('[data-testid="overlay-add-component-type"] option[value="button"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="overlay-add-component-type"] option[value="sprite"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="overlay-add-component-type"] option[value="entitymodel"]')).toHaveCount(1);
@@ -210,7 +210,7 @@ test.describe('Interactive UI-Core Commands & Mutations', () => {
     await expect(page.locator('[data-testid="overlay-preview-component-0"]')).toContainText('Copper HUD');
 
     await page.check('[data-testid="overlay-grid-snap"]');
-    await page.fill('[data-testid="overlay-grid-sx"]', '20');
+    await page.fill('[data-testid="overlay-grid-spacingX"]', '20');
     await page.selectOption('[data-testid="overlay-priority"]', 'HIGH');
     await expect(page.locator('[data-testid="overlay-generation-impact"]')).toContainText('ui_overlay');
     await expect(page.locator('[data-testid="overlay-save-btn"]')).toBeEnabled();

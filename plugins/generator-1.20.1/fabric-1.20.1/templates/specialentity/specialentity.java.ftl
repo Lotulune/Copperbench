@@ -23,10 +23,12 @@
 
 package ${package}.entity;
 
-public class ${name}Entity extends ${data.entityType} {
+<#-- Minecraft 1.20.1 has no Raft classes: a raft is a Boat with the bamboo variant -->
+public class ${name}Entity extends <#if data.isBoatChestVariant()>ChestBoat<#else>Boat</#if> {
 
 	public ${name}Entity(EntityType<${name}Entity> type, Level world) {
 		super(type, world);
+		<#if data.isAnyRaft()>setVariant(Boat.Type.BAMBOO);</#if>
 	}
 
 	@Override public Item getDropItem() {

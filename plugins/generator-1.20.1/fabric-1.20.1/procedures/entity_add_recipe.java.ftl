@@ -1,3 +1,2 @@
 <#include "mcelements.ftl">
-if(${input$entity} instanceof ServerPlayer _serverPlayer)
-	_serverPlayer.awardRecipesByKey(Collections.singletonList(ResourceKey.create(Registries.RECIPE, ${toIdentifier(input$recipe)})));
+if(${input$entity} instanceof ServerPlayer _serverPlayer) _serverPlayer.awardRecipesByKey(new ResourceLocation[]{${toResourceLocation(input$recipe)}});

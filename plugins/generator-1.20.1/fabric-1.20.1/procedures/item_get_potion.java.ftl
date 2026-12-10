@@ -1,1 +1,1 @@
-/*@ItemStack*/(PotionContents.createItemStack(Items.${field$type}, ${generator.map(field$potion, "potions")}))
+/*@ItemStack*/(PotionUtils.setPotion(new ItemStack(Items.${field$type}), ${generator.map(field$potion, "potions")}))

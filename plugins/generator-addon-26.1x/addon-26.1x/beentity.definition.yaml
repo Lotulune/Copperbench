@@ -1,3 +1,9 @@
+# Base types this element provides (MCreator 2026.3 moved them from Java into the definition).
+base_types:
+  - entity
+  - type: item
+    condition: hasSpawnEgg
+
 templates:
   - template: entity/entity.json.ftl
     writer: json

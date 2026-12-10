@@ -1,1 +1,1 @@
-/*@float*/(world instanceof Level _level${cbi} ? _level${cbi}.getDefaultClockTime() : 0)
+/*@float*/(world.dayTime())

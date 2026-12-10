@@ -672,13 +672,23 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 		if (workspace.getGenerator() != null && workspace.getGenerator().getGeneratorConfiguration() != null) {
 			workspace.getGenerator().getModBaseGeneratorTemplatesList().forEach(template -> add.accept(template.getFile().toPath(), "generated"));
 			AtomicInteger templateId = new AtomicInteger();
-			for (ModElementType<?> type : workspace.getGenerator().getGeneratorConfiguration().getGeneratorStats().getSupportedModElementTypes())
-				workspace.getGenerator().getGlobalTemplatesListForModElementType(type, templateId)
+			// Since MCreator 2026.3 global template conditions see the elements of their type or base type.
+			List<GeneratableElement> generatable = workspace.getModElements().stream()
+					.map(ModElement::getGeneratableElement).filter(java.util.Objects::nonNull).toList();
+			for (ModElementType<?> type : workspace.getGenerator().getGeneratorConfiguration().getGeneratorStats().getSupportedModElementTypes()) {
+				List<GeneratableElement> ofType = generatable.stream()
+						.filter(element -> element.getModElement().getType().equals(type)).toList();
+				workspace.getGenerator().getGlobalTemplatesListForModElementType(type, () -> ofType, templateId)
 						.forEach(template -> add.accept(template.getFile().toPath(), "generated"));
-			for (BaseType type : BaseType.values())
+			}
+			for (BaseType type : BaseType.values()) {
+				List<GeneratableElement> providing = generatable.stream()
+						.filter(element -> element.getModElement().getBaseTypesProvided(element).contains(type)).toList();
 				workspace.getGenerator().getGlobalTemplatesListForDefinition(
-						workspace.getGenerator().getGeneratorConfiguration().getDefinitionsProvider().getBaseTypeDefinition(type), templateId)
+						workspace.getGenerator().getGeneratorConfiguration().getDefinitionsProvider().getBaseTypeDefinition(type),
+						type.getPluralName(), () -> providing, templateId)
 						.forEach(template -> add.accept(template.getFile().toPath(), "generated"));
+			}
 			// Localization generation empties this exact generator-owned folder, including files not in language_map.
 			Map<?, ?> language = workspace.getGeneratorConfiguration().getLanguageFileSpecification();
 			if ("json".equals(language.get("format")) || "keyvalue".equals(language.get("format"))) {
@@ -1069,7 +1079,10 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 
 	private void applyItem(Item item, Element element) {
 		JsonObject values = element.values();
+		boolean wasFood = item.isFood;
 		applyGenericValues(item, element);
+		// Callers reach here through newDefinition/updateDefinition, which merge /fields aliases into values.
+		dev.copperbench.core.application.StructuredElementDefaults.applyFoodDefaults(item, wasFood, values);
 		item.name = element.displayName();
 		item.texture = new TextureHolder(workspace, string(values, "texture", "minecraft:barrier"));
 		int stackSize = integer(values, "stackSize", item.stackSize);

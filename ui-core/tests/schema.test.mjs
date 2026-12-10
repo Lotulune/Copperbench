@@ -76,6 +76,15 @@ test('creation discovery distinguishes availability and validates read-only pagi
   data.generatorRestrictions = { source: 'active_generator_definition', includedFields: null, excludedFields: [], scope: 'template coverage' };
   data.createNameSchema = { type: 'string', pattern: '^[a-z][a-z0-9_]{0,63}$' };
   assert.equal(validate(data), true, JSON.stringify(validate.errors));
+  const useDuration = { path: '/useDuration', compatibilityPath: '/fields/useDuration', inputSchema: { type: 'integer' },
+    requiredOnCreate: false, generatorSupport: 'declared', default: 0,
+    defaultWhen: [{ path: '/isFood', equals: true, value: 32, appliesWhen: 'food_enabled_without_explicit_value' }] };
+  data.fields.push(useDuration);
+  assert.equal(validate(data), true, JSON.stringify(validate.errors));
+  useDuration.defaultWhen = [{ path: 'isFood', equals: true, value: 32, appliesWhen: 'food_enabled_without_explicit_value' }];
+  assert.equal(validate(data), false, 'A conditional default names its trigger field as a top-level JSON pointer');
+  useDuration.defaultWhen = [{ path: '/isFood', equals: true, value: 32 }];
+  assert.equal(validate(data), false, 'A conditional default states when it applies');
 });
 
 test('generation preflight has no mutation payload and cannot claim ready with unknown input or conflicts', async () => {

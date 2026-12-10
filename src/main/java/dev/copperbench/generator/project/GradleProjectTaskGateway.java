@@ -80,7 +80,8 @@ public final class GradleProjectTaskGateway implements WorkspaceTaskGateway, Aut
 	 */
 	public static GradleProcessRunner productProcesses(Path distribution, JavaGeneratorProfile profile, Runnable prepare,
 			java.util.function.BooleanSupplier environmentGradleHome) {
-		var runner = Fabric1211ProcessRunner.system(SERVER_READY, () -> BundledJdkLocator.locate(distribution, profile.javaRelease()),
+		var runner = Fabric1211ProcessRunner.system(SERVER_READY, distribution,
+				() -> BundledJdkLocator.locate(distribution, profile.javaRelease()),
 				() -> !environmentGradleHome.getAsBoolean());
 		boolean remapped = profile.equals(Fabric1211Generator.Profile.FABRIC_1211);
 		return (root, arguments, timeout, output) -> {

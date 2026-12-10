@@ -23,7 +23,7 @@
         <#return "new Object(){
             public static EquipmentSlot armorSlotByIndex(int _slotindex) {
                 for (EquipmentSlot _slot : EquipmentSlot.values()) {
-                    if (_slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR && _slot.getIndex() == _slotindex) {
+                    if (_slot.getType() == EquipmentSlot.Type.ARMOR && _slot.getIndex() == _slotindex) {
                         return _slot;
                     }
                 }

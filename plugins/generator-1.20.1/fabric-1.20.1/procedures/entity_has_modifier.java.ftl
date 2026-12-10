@@ -1,3 +1,2 @@
-<#include "mcelements.ftl">
 (${input$entity} instanceof LivingEntity _livingEntity${cbi} && _livingEntity${cbi}.getAttribute(${generator.map(field$attribute, "attributes")})
-	.hasModifier(${toIdentifier('"' + modid + ':' + field$name + '"')}))
+	.getModifier(UUID.nameUUIDFromBytes("${modid}:${field$name?lower_case}".getBytes(StandardCharsets.UTF_8))) != null)

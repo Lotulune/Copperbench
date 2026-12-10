@@ -121,12 +121,13 @@ public abstract class ${name}Fluid extends FlowingFluid {
 	</#if>
 
 	<#if hasProcedure(data.flowCondition)>
-	@Override protected void spread(ServerLevel world, BlockPos fromPos, BlockState blockstate, FluidState fluidIn) {
+	@Override protected void spread(Level world, BlockPos fromPos, FluidState fluidIn) {
 		int x = fromPos.getX();
 		int y = fromPos.getY();
 		int z = fromPos.getZ();
+		BlockState blockstate = world.getBlockState(fromPos);
 		if(<@procedureOBJToConditionCode data.flowCondition/>)
-			super.spread(world, fromPos, blockstate, fluidIn);
+			super.spread(world, fromPos, fluidIn);
 	}
 	</#if>
 

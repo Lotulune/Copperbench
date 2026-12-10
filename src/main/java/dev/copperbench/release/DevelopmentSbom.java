@@ -27,14 +27,16 @@ public final class DevelopmentSbom {
 
 	public static final List<Component> DIRECT = List.of(
 			new Component("commons-io", "2.22.0", "library", "Apache-2.0", "license/Apache Commons License.txt"),
-			new Component("commons-lang3", "3.20.0", "library", "Apache-2.0", "license/Apache Commons License.txt"),
+			new Component("commons-lang3", "3.21.0", "library", "Apache-2.0", "license/Apache Commons License.txt"),
 			new Component("log4j-core", "2.26.1", "library", "Apache-2.0", "license/Apache Log4j License.txt"),
-			new Component("freemarker", "2.3.34", "library", "Apache-2.0", "license/FreeMarker License.txt"),
-			new Component("gson", "2.14.0", "library", "Apache-2.0", "license/Gson License.txt"),
-			new Component("guava", "33.6.0-jre", "library", "Apache-2.0", "license/Guava License.txt"),
-			new Component("jgit", "7.7.0.202606012155-r", "library", "BSD-3-Clause", "license/JGit License.txt"),
-			new Component("flatlaf", "3.7.1", "library", "Apache-2.0", "license/FlatLaf License.txt"),
+			new Component("freemarker", "2.3.35", "library", "Apache-2.0", "license/FreeMarker License.txt"),
+			new Component("gson", "2.15.0", "library", "Apache-2.0", "license/Gson License.txt"),
+			new Component("guava", "33.8.0-jre", "library", "Apache-2.0", "license/Guava License.txt"),
+			new Component("jgit", "7.8.1.202611041320-r", "library", "BSD-3-Clause", "license/JGit License.txt"),
+			new Component("flatlaf", "3.7.2", "library", "Apache-2.0", "license/FlatLaf License.txt"),
 			new Component("mcp", "2.0.0", "library", "MIT", "license/"),
+			new Component("jackson-core", "3.3.0", "library", "Apache-2.0", "license/Jackson License.txt"),
+			new Component("jsonschema-generator", "5.0.0", "library", "Apache-2.0", "license/JSON Schema Generator License.txt"),
 			new Component("jna", "5.19.1", "library", "Apache-2.0 / LGPL-2.1", "license/JNA License.txt"));
 
 	private DevelopmentSbom() {

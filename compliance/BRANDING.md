@@ -31,7 +31,7 @@
 
 参考：
 
-- MCreator 固定 tag 的 [README 商标说明](https://github.com/MCreator/MCreator/blob/2026.2.33518/README.md#license-and-trademark)
+- MCreator 固定 tag 的 [README 商标说明](https://github.com/MCreator/MCreator/blob/2026.3.49611/README.md#license-and-trademark)
 - [Minecraft Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines)
 - [ADR-0015](../docs/adr/0015-github-unsigned-gpl-fork.md)
 
@@ -50,7 +50,7 @@
 
 ## 必须保留或兼容的项
 
-- “基于 MCreator `2026.2.33518` 的独立衍生版本”及上游版权/许可证归属。
+- “基于 MCreator `2026.3.49611` 的独立衍生版本”及上游版权/许可证归属。
 - 插件兼容所需的上游版本标识，不伪装成其他官方 MCreator 版本。
 - 现有 `net.mcreator` Java 包名和兼容 API 可在内部保留，避免无收益的大规模包重命名破坏插件；它们不得被当作发行品牌。
 - 第三方项目、加载器与 Minecraft 的商标仅作兼容性描述，不制作仿官方 Logo 或背书文案。

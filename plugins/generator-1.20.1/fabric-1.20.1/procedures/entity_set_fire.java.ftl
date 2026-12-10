@@ -1,1 +1,1 @@
-${input$entity}.igniteForSeconds(${opt.toInt(input$seconds)});
+${input$entity}.setSecondsOnFire(${opt.toInt(input$seconds)});

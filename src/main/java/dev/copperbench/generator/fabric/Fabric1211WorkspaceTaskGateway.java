@@ -49,7 +49,8 @@ public final class Fabric1211WorkspaceTaskGateway implements WorkspaceTaskGatewa
 	}
 
 	private static Fabric1211ProcessRunner productProcesses(Path root, Fabric1211Generator.Profile profile) {
-		var runner = Fabric1211ProcessRunner.system(profile.readyMarker(), () -> BundledJdkLocator.locate(root, profile.javaRelease()));
+		var runner = Fabric1211ProcessRunner.system(profile.readyMarker(), root,
+				() -> BundledJdkLocator.locate(root, profile.javaRelease()));
 		if (!profile.equals(Fabric1211Generator.Profile.FABRIC_1211)) return runner;
 		return (workspace, args, timeout, output) -> runner.run(workspace, headlessBuildArgs(args), timeout, output);
 	}

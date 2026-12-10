@@ -30,6 +30,7 @@ import net.mcreator.io.UserFolderManager;
 import net.mcreator.io.WindowsPackage;
 import net.mcreator.preferences.PreferencesManager;
 import net.mcreator.ui.MCreatorApplication;
+import net.mcreator.util.ClasspathUtils;
 import net.mcreator.util.MCreatorVersionNumber;
 import net.mcreator.util.TerribleModuleHacks;
 import net.mcreator.util.UTF8Forcer;
@@ -44,6 +45,7 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Properties;
 
 public class Launcher {
@@ -81,6 +83,9 @@ public class Launcher {
 		// Disable XML parser depth limit as Blockly XML can go quite nested
 		System.setProperty("jdk.xml.maxElementDepth", "0");
 
+		// Prevent XML parsers from loading external DTDs and external entities
+		System.setProperty("javax.xml.accessExternalDTD", "");
+
 		final Logger LOG = LogManager.getLogger("Launcher"); // init logger after log directory is set
 
 		// Headless generation now also prepares the import index through the Tooling API in this JVM.
@@ -110,6 +115,17 @@ public class Launcher {
 		LOG.info("Java version: {}, VM: {}, vendor: {}", Runtime.version(), System.getProperty("java.vm.name"),
 				System.getProperty("java.vendor"));
 		LOG.info("Current JAVA_HOME for running instance: {}", System.getProperty("java.home"));
+
+		// check if libraries of different versions are mixed in the installation
+		List<String> conflictingLibraries = ClasspathUtils.findConflictingLibraries();
+		if (!conflictingLibraries.isEmpty()) {
+			LOG.error("Found multiple versions of the same libraries: {}", conflictingLibraries);
+			if (!machineReadable)
+				JOptionPane.showMessageDialog(null, "<html><b>" + ProductIdentity.NAME + " installation is damaged!</b><br><br>"
+								+ "Files of different versions are mixed in the installation folder.<br>" + "Uninstall "
+								+ ProductIdentity.NAME + ", delete its installation folder if it still exists, and install it again.",
+						ProductIdentity.NAME + " installation error", JOptionPane.ERROR_MESSAGE);
+		}
 
 		try { dev.copperbench.shell.FirstRunOnboarding.initialize(); }
 		catch (IOException exception) { LOG.warn("Could not initialize first-run guidance", exception); }

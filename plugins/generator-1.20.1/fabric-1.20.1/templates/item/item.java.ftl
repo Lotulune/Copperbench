@@ -149,10 +149,11 @@ public class ${name}Item extends Item {
             </#if>
 
 			<#if data.hasInventory()>
+				ItemStack itemstack = entity.getItemInHand(hand);
 				entity.openMenu(new ExtendedScreenHandlerFactory() {
 					@Override
 					public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player player) {
-						return new ${data.guiBoundTo}Menu(syncId, inventory, new ${name}Inventory(itemstack));
+						return new ${data.guiBoundTo}Menu(syncId, inventory, new ItemInventory(itemstack));
 					}
 
 					@Override
@@ -216,9 +217,13 @@ public class ${name}Item extends Item {
 
 	<@onEntityHitWith data.onEntityHitWith/>
 
+	<@onEntitySwing data.onEntitySwing/>
+
 	<@onCrafted data.onCrafted/>
 
 	<@onItemTick data.onItemInUseTick, data.onItemInInventoryTick/>
+
+	<@onDroppedByPlayer data.onDroppedByPlayer/>
 
 	<#if hasProcedure(data.onStoppedUsing) || (data.enableRanged && !data.shootConstantly)>
 		@Override public void releaseUsing(ItemStack itemstack, Level world, LivingEntity entity, int time) {
@@ -267,6 +272,47 @@ public class ${name}Item extends Item {
 				</#if>
 			}
 		}
+	</#if>
+
+	<#if data.hasInventory()>
+	<#-- Minecraft 1.20.1 has no container data component, so the item keeps its slots in the Inventory tag -->
+	private static class ItemInventory extends SimpleContainer {
+		private final ItemStack stack;
+		private boolean loading = true;
+
+		ItemInventory(ItemStack stack) {
+			super(${data.inventorySize});
+			this.stack = stack;
+			ListTag slots = stack.getOrCreateTag().getList("Inventory", Tag.TAG_COMPOUND);
+			for (int i = 0; i < slots.size(); i++) {
+				CompoundTag slotTag = slots.getCompound(i);
+				int slot = slotTag.getInt("Slot");
+				if (slot >= 0 && slot < getContainerSize())
+					setItem(slot, ItemStack.of(slotTag));
+			}
+			loading = false;
+		}
+
+		@Override public int getMaxStackSize() {
+			return ${data.inventoryStackSize};
+		}
+
+		@Override public void setChanged() {
+			super.setChanged();
+			if (loading)
+				return;
+			ListTag slots = new ListTag();
+			for (int i = 0; i < getContainerSize(); i++) {
+				ItemStack slotStack = getItem(i);
+				if (!slotStack.isEmpty()) {
+					CompoundTag slotTag = new CompoundTag();
+					slotTag.putInt("Slot", i);
+					slots.add(slotStack.save(slotTag));
+				}
+			}
+			stack.getOrCreateTag().put("Inventory", slots);
+		}
+	}
 	</#if>
 }
 
