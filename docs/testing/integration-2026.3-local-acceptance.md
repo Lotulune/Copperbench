@@ -62,7 +62,7 @@ The re-check used a patched copy of the installed candidate, with only the jar r
 ## Found and not changed
 
 - The legacy About dialog reports the core as `2026.3.99999`. `MCreatorVersionNumber` reads the build number from an `MCreator-Version` manifest attribute that Copperbench jars do not write. 0.1.22 showed `2026.2.99999` in the same way.
-- Food items created through the SDK or headless commands get a use duration of 0, so they are eaten instantly. The desktop editor sets 32.
+- Food items created through the SDK or headless commands get a use duration of 0, so they are eaten instantly. The desktop editor sets 32. Fixed on `main` by #212 (default 32 when food is switched on without an explicit value), merged into this branch with `2804f8d93`; `StructuredFoodUseDurationTest` now also covers `fabric-26.3` and `neoforge-26.3`. Not re-checked in game.
 - If the process that started a lifecycle task is killed, its task record stays `running`. Reopening the workspace does not reconcile it.
 - Gradle 9.8.2 reports the `-Porg.gradle.java.installations.*` arguments as deprecated, to be removed in Gradle 10.
 - During the Fabric build, saving a task record once failed with `AccessDeniedException` when replacing the file. It was logged as a warning, and the task finished normally.
