@@ -23,9 +23,9 @@
 
 Copperbench 是基于 MCreator 的桌面工作台，支持 Fabric 和 NeoForge。先用可视化编辑器创建方块，再用手写 Java 扩展行为，让外部 Agent 通过本机会话检查同一个工作区、修复构建并交付可审阅的产物。revision、源码 hash 和 generated/manual 归属保护各步骤间的修改。
 
-**当前稳定版：Windows 0.1.22、Linux 0.1.22。** 修复 0.1.21 试用中发现的问题：Fabric 1.21.1 的剑和其余模板移植到 Minecraft 1.21.1，Fabric 1.20.1 与 Fabric 26.1.2 做了同样的复查；原版引用不再变成空气，删除的语言键和清空的字段重新打开后不再回来；新建工作区可以无人值守。安装包和验证记录见[当前下载](docs/releases/current.md)。
+**当前稳定版：Windows 0.2.0、Linux 0.2.0。** 本版本把上游基线升级到 MCreator 2026.3.49611，Minecraft 26.3 成为 Fabric 和 NeoForge 正式支持的轨道；早期 26.3 预览工作区第一次打开时自动迁移（锁文件移到备份目录并写出报告，不删除）；26.1.2 不再用于新建工作区；新建的 NeoForge 1.21.1 工作区改用 21.1.265；另外采纳上游安全修复，并修正通过 SDK、MCP 新建带刷怪蛋的生物和食物使用时长、所属进程已结束的任务记录，以及 NeoForge 1.20.1 的数据目录。安装包和验证记录见[当前下载](docs/releases/current.md)。
 
-源码身份、安装包哈希和验证范围分别记录在 [Windows 0.1.22 发布记录](docs/testing/maintenance-release-0.1.22.md)和 [Linux 0.1.22 发布记录](docs/testing/linux-publication-0.1.22.md)中。
+源码身份、安装包哈希和验证范围分别记录在 [Windows 0.2.0 发布记录](docs/testing/maintenance-release-0.2.0.md)和 [Linux 0.2.0 发布记录](docs/testing/linux-publication-0.2.0.md)中。
 
 <a id="getting-started"></a>
 
@@ -33,10 +33,10 @@ Copperbench 是基于 MCreator 的桌面工作台，支持 Fabric 和 NeoForge�
 
 | 平台 | 当前版本 | 安装包 | 指南 |
 | --- | --- | --- | --- |
-| Windows 11 x64 | [0.1.22](https://github.com/Lotulune/Copperbench/releases/tag/v0.1.22) | EXE · 便携 ZIP · MSIX · 应用内更新组件 | [快速开始](docs/user/getting-started.md) |
-| Ubuntu 24.04 LTS x86_64 | [0.1.22](https://github.com/Lotulune/Copperbench/releases/tag/v0.1.22-linux-stable) | 图形安装 Setup.tar.gz · Debian .deb · 便携 .tar.gz · 应用内更新组件 | [Linux 安装](docs/user/linux-installation.md) |
+| Windows 11 x64 | [0.2.0](https://github.com/Lotulune/Copperbench/releases/tag/v0.2.0) | EXE · 便携 ZIP · MSIX · 应用内更新组件 | [快速开始](docs/user/getting-started.md) |
+| Ubuntu 24.04 LTS x86_64 | [0.2.0](https://github.com/Lotulune/Copperbench/releases/tag/v0.2.0-linux-stable) | 图形安装 Setup.tar.gz · Debian .deb · 便携 .tar.gz · 应用内更新组件 | [Linux 安装](docs/user/linux-installation.md) |
 
-版本说明：[Windows 0.1.22](docs/releases/v0.1.22.md) · [Linux 0.1.22](docs/releases/v0.1.22-linux.md)。后续更新可在「帮助与关于」中选择「检查更新」。
+版本说明：[Windows 0.2.0](docs/releases/v0.2.0.md) · [Linux 0.2.0](docs/releases/v0.2.0-linux.md)。后续更新可在「帮助与关于」中选择「检查更新」。
 
 1. 下载对应平台的安装包，用 Release 附带的校验文件核验。
 2. 在「简洁创作」中点击「新建作品」，或切换「专业工作台」使用手动编辑教程；选择加载器、Minecraft 版本和新的工作区目录。
