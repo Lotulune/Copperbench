@@ -53,11 +53,18 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#FOOD_USE_DURATION" tabindex="0">FOOD_USE_DURATION</a></li>
+</ol>
+</li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#block(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" tabindex="0">block(ModElement, Workspace, String)</a></li>
 <li><a href="#item(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" tabindex="0">item(ModElement, Workspace, String)</a></li>
+<li><a href="#applyFoodDefaults(net.mcreator.element.types.Item,boolean,com.google.gson.JsonObject)" tabindex="0">applyFoodDefaults(Item, boolean, JsonObject)</a></li>
 <li><a href="#recipe(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" tabindex="0">recipe(ModElement, Workspace, String)</a></li>
 <li><a href="#forType(java.lang.String,net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" tabindex="0">forType(String, ModElement, Workspace, String)</a></li>
 <li><a href="#fillStrings(net.mcreator.element.GeneratableElement)" tabindex="0">fillStrings(GeneratableElement)</a></li>
@@ -83,6 +90,23 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final int</code></div>
+<div class="col-second even-row-color"><code><a href="#FOOD_USE_DURATION" class="member-name-link">FOOD_USE_DURATION</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Use duration in ticks that the desktop Item editor sets when "is food" is ticked on a new item.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -94,30 +118,39 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../../net/mcreator/element/types/Block.html" title="class in net.mcreator.element.types">Block</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#block(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" class="member-name-link">block</a><wbr>(<a href="../../../../net/mcreator/workspace/elements/ModElement.html" title="class in net.mcreator.workspace.elements">ModElement</a>&nbsp;element,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#applyFoodDefaults(net.mcreator.element.types.Item,boolean,com.google.gson.JsonObject)" class="member-name-link">applyFoodDefaults</a><wbr>(<a href="../../../../net/mcreator/element/types/Item.html" title="class in net.mcreator.element.types">Item</a>&nbsp;item,
+ boolean&nbsp;wasFood,
+ com.google.gson.JsonObject&nbsp;values)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Applies the Item editor's food default after structured values were written to <code>item</code>: when food is
+switched on (on creation, or by an update of an item that was not food) and the request supplies no
+<code>useDuration</code>, the item gets <a href="#FOOD_USE_DURATION"><code>FOOD_USE_DURATION</code></a>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../../net/mcreator/element/types/Block.html" title="class in net.mcreator.element.types">Block</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#block(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" class="member-name-link">block</a><wbr>(<a href="../../../../net/mcreator/workspace/elements/ModElement.html" title="class in net.mcreator.workspace.elements">ModElement</a>&nbsp;element,
  <a href="../../../../net/mcreator/workspace/Workspace.html" title="class in net.mcreator.workspace">Workspace</a>&nbsp;workspace,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;displayName)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#fillStrings(net.mcreator.element.GeneratableElement)" class="member-name-link">fillStrings</a><wbr>(<a href="../../../../net/mcreator/element/GeneratableElement.html" title="class in net.mcreator.element">GeneratableElement</a>&nbsp;definition)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../../net/mcreator/element/GeneratableElement.html" title="class in net.mcreator.element">GeneratableElement</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#forType(java.lang.String,net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" class="member-name-link">forType</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;type,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#fillStrings(net.mcreator.element.GeneratableElement)" class="member-name-link">fillStrings</a><wbr>(<a href="../../../../net/mcreator/element/GeneratableElement.html" title="class in net.mcreator.element">GeneratableElement</a>&nbsp;definition)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../../net/mcreator/element/GeneratableElement.html" title="class in net.mcreator.element">GeneratableElement</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#forType(java.lang.String,net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" class="member-name-link">forType</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;type,
  <a href="../../../../net/mcreator/workspace/elements/ModElement.html" title="class in net.mcreator.workspace.elements">ModElement</a>&nbsp;element,
  <a href="../../../../net/mcreator/workspace/Workspace.html" title="class in net.mcreator.workspace">Workspace</a>&nbsp;workspace,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../../net/mcreator/element/types/Item.html" title="class in net.mcreator.element.types">Item</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#item(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" class="member-name-link">item</a><wbr>(<a href="../../../../net/mcreator/workspace/elements/ModElement.html" title="class in net.mcreator.workspace.elements">ModElement</a>&nbsp;element,
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../../net/mcreator/element/types/Item.html" title="class in net.mcreator.element.types">Item</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#item(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" class="member-name-link">item</a><wbr>(<a href="../../../../net/mcreator/workspace/elements/ModElement.html" title="class in net.mcreator.workspace.elements">ModElement</a>&nbsp;element,
  <a href="../../../../net/mcreator/workspace/Workspace.html" title="class in net.mcreator.workspace">Workspace</a>&nbsp;workspace,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;displayName)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../../net/mcreator/element/types/Recipe.html" title="class in net.mcreator.element.types">Recipe</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recipe(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" class="member-name-link">recipe</a><wbr>(<a href="../../../../net/mcreator/workspace/elements/ModElement.html" title="class in net.mcreator.workspace.elements">ModElement</a>&nbsp;element,
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../../../../net/mcreator/element/types/Recipe.html" title="class in net.mcreator.element.types">Recipe</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recipe(net.mcreator.workspace.elements.ModElement,net.mcreator.workspace.Workspace,java.lang.String)" class="member-name-link">recipe</a><wbr>(<a href="../../../../net/mcreator/workspace/elements/ModElement.html" title="class in net.mcreator.workspace.elements">ModElement</a>&nbsp;element,
  <a href="../../../../net/mcreator/workspace/Workspace.html" title="class in net.mcreator.workspace">Workspace</a>&nbsp;workspace,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -130,6 +163,31 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="FOOD_USE_DURATION">
+<h3>FOOD_USE_DURATION</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">FOOD_USE_DURATION</span></div>
+<div class="block">Use duration in ticks that the desktop Item editor sets when "is food" is ticked on a new item.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../constant-values.html#dev.copperbench.core.application.StructuredElementDefaults.FOOD_USE_DURATION">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ============ METHOD DETAIL ========== -->
 <li>
 <section class="method-details" id="method-detail">
@@ -152,6 +210,26 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="../../../../net/mcreator/element/types/Item.html" title="class in net.mcreator.element.types">Item</a></span>&nbsp;<span class="element-name">item</span><wbr><span class="parameters">(<a href="../../../../net/mcreator/workspace/elements/ModElement.html" title="class in net.mcreator.workspace.elements">ModElement</a>&nbsp;element,
  <a href="../../../../net/mcreator/workspace/Workspace.html" title="class in net.mcreator.workspace">Workspace</a>&nbsp;workspace,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;displayName)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="applyFoodDefaults(net.mcreator.element.types.Item,boolean,com.google.gson.JsonObject)">
+<h3>applyFoodDefaults</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">applyFoodDefaults</span><wbr><span class="parameters">(<a href="../../../../net/mcreator/element/types/Item.html" title="class in net.mcreator.element.types">Item</a>&nbsp;item,
+ boolean&nbsp;wasFood,
+ com.google.gson.JsonObject&nbsp;values)</span></div>
+<div class="block">Applies the Item editor's food default after structured values were written to <code>item</code>: when food is
+switched on (on creation, or by an update of an item that was not food) and the request supplies no
+<code>useDuration</code>, the item gets <a href="#FOOD_USE_DURATION"><code>FOOD_USE_DURATION</code></a>. A stored 0 would generate food that is eaten
+instantly. An explicit <code>useDuration</code>, including 0, is kept, and existing food items are left alone.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>item</code> - the definition after the request's values were applied</dd>
+<dd><code>wasFood</code> - whether the definition was food before the request's values were applied</dd>
+<dd><code>values</code> - the request's values with <code>fields</code> aliases merged to the top level</dd>
+</dl>
 </div>
 </section>
 </li>
