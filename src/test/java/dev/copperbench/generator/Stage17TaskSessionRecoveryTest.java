@@ -1,6 +1,7 @@
 package dev.copperbench.generator;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.copperbench.core.contract.UiCore.Operation;
 import dev.copperbench.core.workspace.RevisionedWorkspaceStore;
 import dev.copperbench.core.workspace.WorkspaceState;
@@ -31,6 +32,13 @@ class Stage17TaskSessionRecoveryTest {
             assertTrue(host.process.waitFor(15, TimeUnit.SECONDS));
             Path record = host.root.resolve(".copperbench/task-records/" + task + ".json");
             String before = Files.readString(record);
+            JsonObject original = JsonParser.parseString(before).getAsJsonObject();
+            assertEquals("running", original.getAsJsonObject("task").get("state").getAsString());
+            assertEquals(host.process.pid(), original.getAsJsonObject("owner").get("pid").getAsLong());
+            // The wrapper and client outlive the lost host; settling its record must leave them alone.
+            ProcessHandle client = ProcessHandle.of(Long.parseLong(Files.readString(host.root.resolve("client.pid")).trim()))
+                    .orElse(null);
+            boolean clientAliveBefore = client != null && client.isAlive();
             try (var reopened = gateway(host.root, (root, args, timeout, output) -> {
                 throw new AssertionError("Restoring history must not invoke a process");
             })) {
@@ -46,7 +54,19 @@ class Stage17TaskSessionRecoveryTest {
                 assertTrue(logs.contains("SESSION_CLIENT_READY"), logs);
                 assertFalse(logs.contains("fixture-secret"), logs);
                 assertFalse(logs.contains("two secret words"), logs);
-                assertEquals(before, Files.readString(record), "history queries cannot overwrite the original observation");
+                JsonObject persisted = JsonParser.parseString(Files.readString(record)).getAsJsonObject();
+                assertEquals("failed", persisted.getAsJsonObject("task").get("state").getAsString(),
+                        "The record of a task whose owner process ended is settled on disk, not only in this view");
+                assertEquals("unconfirmed_after_session_loss", persisted.getAsJsonObject("task").get("resultObservation").getAsString());
+                JsonObject settled = persisted.getAsJsonObject("reconciliation");
+                assertEquals("owner_process_ended", settled.get("reason").getAsString());
+                assertEquals("running", settled.get("previousState").getAsString());
+                assertEquals(original.getAsJsonObject("task").get("stage"), settled.get("previousStage"));
+                assertTrue(reopened.diagnostics(WORKSPACE, task).toString().contains("TASK_OWNER_PROCESS_ENDED"));
+                String settledRecord = Files.readString(record);
+                reopened.recent(WORKSPACE);
+                assertEquals(settledRecord, Files.readString(record), "Later history queries do not rewrite it again");
+                if (clientAliveBefore) assertTrue(client.isAlive(), "Settling the record must not stop the orphaned client");
                 JsonObject fresh = reopened.start(WORKSPACE, Operation.VALIDATE_WORKSPACE, new JsonObject());
                 UUID freshId = UUID.fromString(fresh.get("id").getAsString());
                 assertNotEquals(task, freshId);

@@ -165,6 +165,7 @@ export const zh: Record<string, string> = {
   'diagnostic.workspace_task_failed': '{backend} 的 {task} 任务失败，请查看日志。',
   'diagnostic.bundled_jdk_missing': '未找到可用的 Copperbench Java 运行时；请查看日志中的解析路径。',
   'diagnostic.task_process_exited': '{backend} 的 {task} 任务以退出码 {exitCode} 结束。',
+  'diagnostic.task_owner_process_ended': '运行此 {task} 任务的 Copperbench 进程（PID {ownerPid}）在记录结果前已结束，结果未确认；请核对日志后再运行。',
   'diagnostic.task_client_opengl_initialization_failed': '{backend} 客户端无法初始化 OpenGL，请检查显卡支持和驱动。',
   'diagnostic.task_client_display_unavailable': '{backend} 客户端无法连接图形会话，请从本机图形桌面启动。',
   'diagnostic.task_readiness_not_reached': '{backend} 的 {task} 任务未达到就绪标记。',
