@@ -6,12 +6,12 @@
 
 | 组件 | 固定版本 | 提交 | 上游 |
 | --- | --- | --- | --- |
-| MCreator | `2026.2.33518` | `361429609b772039a3eb9ab81662c25b225f1d0d` | <https://github.com/MCreator/MCreator> |
-| Fabric Generator | `26.1.2-2026.2-2.8` | `abfe19329126b679a26baafe5cade5a75d455528` | <https://github.com/Goldorion/Fabric-Generator-MCreator> |
-| Fabric Generator (26.3, `integration/2026.3` only) | `26.3-2026.3-2.10.3` | `f9667b6e44c4126d1f3c278f41facef15a100710` | <https://github.com/Goldorion/Fabric-Generator-MCreator> |
+| MCreator | `2026.3.49611` | `b3bc648485848dca471679fd5d59fc1cabf9ce30` | <https://github.com/MCreator/MCreator> |
+| Fabric Generator (26.1.2) | `26.1.2-2026.2-2.8` | `abfe19329126b679a26baafe5cade5a75d455528` | <https://github.com/Goldorion/Fabric-Generator-MCreator> |
+| Fabric Generator (26.3) | `26.3-2026.3-2.10.3` | `f9667b6e44c4126d1f3c278f41facef15a100710` | <https://github.com/Goldorion/Fabric-Generator-MCreator> |
 | Fabric 1.21.1 example template | branch `1.21.1` | `a4c6556aeab4eb100f9f0e3c11d44175384796e6` | <https://github.com/FabricMC/fabric-example-mod> |
 
-MCreator 的 tag 对应 2026-08-14 发布的稳定构建；Fabric Generator 的 tag 对应 MCreator 2026.2 与 Minecraft 26.1.2。完整哈希、许可证快照哈希和构建工具版本见 [`compliance/baseline.lock.json`](./compliance/baseline.lock.json)。
+MCreator 的 tag 对应 2026-12-05 提交的稳定构建，从 Copperbench 0.2.0 起取代此前的 `2026.2.33518`（`361429609b772039a3eb9ab81662c25b225f1d0d`）；两个 Fabric Generator tag 分别对应 MCreator 2026.2 与 Minecraft 26.1.2、MCreator 2026.3 与 Minecraft 26.3。完整哈希、许可证快照哈希和构建工具版本见 [`compliance/baseline.lock.json`](./compliance/baseline.lock.json)。
 
 阶段 3 的 Fabric 1.21.1 纵向生成器不是对 Goldorion 当前 26.1.x 模板的版本号替换。其 Gradle/Fabric 基线固定到 Fabric 官方 example mod 的上述提交，并锁定 Minecraft `1.21.1`、Loader `0.19.3`、Fabric API `0.116.15+1.21.1`、Loom `1.17.19` 和 Gradle `9.5.1`；每个生成工作区写入 `.copperbench/generator-lock.json`。
 

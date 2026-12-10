@@ -15,7 +15,7 @@
 
 测试源码位于 [Java](../../src/test/)、[UI](../../ui-shell/e2e/)、[UI-Core](../../ui-core/tests/)、[脚本](../../scripts/tests/)和 [SDK](../../sdk/python/)。
 
-MCreator 2026.3 同步（下一版本，尚未发布）的本地候选验收见[本地候选验收记录](integration-2026.3-local-acceptance.md)。
+0.2.0 的发布准备见[发布记录](maintenance-release-0.2.0.md)；MCreator 2026.3 同步的本地候选验收见[本地候选验收记录](integration-2026.3-local-acceptance.md)。
 
 0.1.22 的发布与验证见 [Windows 记录](maintenance-release-0.1.22.md)（含游戏内验收）、[Linux 记录](linux-publication-0.1.22.md)、[Linux 固定授权](maintenance-linux-0.1.22.md)和[图形安装器验收](installed-release-0.1.22.md)。
 
