@@ -772,6 +772,39 @@ test('0.1.22 rejects non-main or failed CI receipts and skipped installer checks
   assert.throws(check, /step did not pass/);
 });
 
+test('0.2.0 exact candidate requires thirteen successful CI steps and explicit approval', (t) => {
+  const { auth, check } = maintenanceUnitFixture(t, '0.2.0', 'bec2c34364a29ff116ade3e3cca83d2a5e602806', '48595804194');
+  assert.equal(check().ciStepsVerified, 13);
+  assert.equal(check().fullInstalledAcceptance, 'not-repeated');
+  auth.maintenanceApproval.approved = false;
+  assert.throws(check, /explicit approval/);
+});
+
+test('0.2.0 rejects substituted source, run, tag, package digest and installed certification', (t) => {
+  const { auth, check } = maintenanceUnitFixture(t, '0.2.0', 'bec2c34364a29ff116ade3e3cca83d2a5e602806', '48595804194');
+  for (const [key, invalid] of [['releaseTag', 'v0.2.1-linux-stable'],
+    ['candidateSourceCommit', '3847e227247f4041daf4d2faf8a19edfdcd8595e'], ['candidateWorkflowRunId', '47677357278'],
+    ['acceptancePolicy', 'maintenance-ci-0.1.22'], ['portableSha256', 'f'.repeat(64)],
+    ['formalSupportClaim', true], ['fullInstalledAcceptance', 'passed']]) {
+    const original = auth[key]; auth[key] = invalid;
+    assert.throws(check); auth[key] = original;
+  }
+});
+
+test('0.2.0 rejects non-main or failed CI receipts and skipped installer checks', (t) => {
+  const { check, mutate } = maintenanceUnitFixture(t, '0.2.0', 'bec2c34364a29ff116ade3e3cca83d2a5e602806', '48595804194');
+  for (const [key, value, restore] of [['head_branch', 'other', 'main'],
+    ['event', 'pull_request', 'push'], ['conclusion', 'failure', 'success']]) {
+    mutate('run', run => { run[key] = value; });
+    assert.throws(check, /CI identity or result mismatch/);
+    mutate('run', run => { run[key] = restore; });
+  }
+  mutate('jobs', receipt => {
+    receipt.jobs[0].steps.find(step => step.name === 'Verify graphical installer package and render its bilingual wizard').conclusion = 'skipped';
+  });
+  assert.throws(check, /step did not pass/);
+});
+
 test('candidate consumer updates allow only named non-product harness files after freezing', () => {
   assert.doesNotThrow(() => validateSourceDelta(['README.zh-CN.md',
     '.github/workflows/linux-candidate-verification.yml',

@@ -2,32 +2,32 @@
   "schemaVersion": "1.0",
   "kind": "linux-release-authorization",
   "status": "approved",
-  "releaseTag": "v0.1.22-linux-stable",
+  "releaseTag": "v0.2.0-linux-stable",
   "releaseEligible": true,
   "formalSupportClaim": false,
-  "candidateId": "sha256:15d82efff86818d4c9d741bf4ff19ec9bb244024a8b001df39f265271fa346ab",
-  "candidateSourceCommit": "b2da4d8ab8fd96e44632e15f59decb4f6116f4b2",
-  "candidateWorkflowRunId": "47677357278",
-  "debSha256": "9c2aa6858a7b77f8333facb4a78158ac9a08d4adef515175597ce842e1d1f3eb",
-  "portableSha256": "eff358f2561e1f0639ccf5a6677c76d84e550690f53f5166278f4869ab0a1cd0",
-  "validationReportPath": "docs/testing/maintenance-linux-0.1.22.md",
-  "validationReportSha256": "615492bd763c0e481f679246500dbdbb96d72a6f4170c5e3b722d8c9372db655",
-  "acceptancePolicy": "maintenance-ci-0.1.22",
+  "candidateId": "sha256:d2f037c67193f03dd91ee8f73f57dca153ed4b3c1c02995b3799a55308ea5725",
+  "candidateSourceCommit": "bec2c34364a29ff116ade3e3cca83d2a5e602806",
+  "candidateWorkflowRunId": "48595804194",
+  "debSha256": "3e9708a8cd397030d3973ec717daec7ba9e6f432a81de864f4facccbb1049f40",
+  "portableSha256": "9943e7a2671d496d90d633ceb4b1749cd45eb447b52f3eff3f4907d14b7737fd",
+  "validationReportPath": "docs/testing/maintenance-linux-0.2.0.md",
+  "validationReportSha256": "b7b2704708e8a96287e85d39a852b0a92d4755c618de08680a0729504213cc85",
+  "acceptancePolicy": "maintenance-ci-0.2.0",
   "fullInstalledAcceptance": "not-repeated",
   "maintenanceApproval": {
     "approved": true,
-    "releaseTag": "v0.1.22-linux-stable",
-    "date": "2026-12-07",
-    "scope": "The user signed off the Windows 0.1.22 tag and production deployment and asked for the Linux release to proceed at the same time. Authorize only this exact main candidate after consumer 47824644264 verified every frozen file, signed provenance and package content. Full installed/player acceptance was not repeated for this authorization; formalSupportClaim remains false. Preserve signed latest-main tags, production review, allowed source delta and complete downloaded-draft comparison."
+    "releaseTag": "v0.2.0-linux-stable",
+    "date": "2026-12-11",
+    "scope": "The user signed off the Windows 0.2.0 tag and production deployment and asked for the Linux release to proceed. Authorize only this exact main candidate, built from the same commit as the Windows tag, after consumer 48612226026 verified every frozen file, signed provenance and package content. Full installed/player acceptance was not repeated for this authorization; formalSupportClaim remains false. Preserve signed latest-main tags, production review, allowed source delta and complete downloaded-draft comparison."
   },
   "candidateCi": {
     "run": {
-      "path": "evidence/maintenance/2026-12-07/linux-0122/candidate-run.json",
-      "sha256": "178cbac81550c27322675309ec53d76410b5c70d63c4deec3dc1e30d84445f82"
+      "path": "evidence/maintenance/2026-12-11/linux-020/candidate-run.json",
+      "sha256": "a76f66fb7f552d4eed17fed51b0d2c1b0354e0beda88f4ea85337e3f6d85a19a"
     },
     "jobs": {
-      "path": "evidence/maintenance/2026-12-07/linux-0122/candidate-jobs.json",
-      "sha256": "3f1d5e8dc4e448b6f2f238da3c029330bcb8ac5f0ba80bf1ec31e2ed47057f0e"
+      "path": "evidence/maintenance/2026-12-11/linux-020/candidate-jobs.json",
+      "sha256": "17bb4c7c5246866ab04d66fefe9b459ba1a5b1072862e19623564db2c3d44ce5"
     }
   }
 }
