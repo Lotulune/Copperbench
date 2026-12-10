@@ -73,6 +73,35 @@
               "product",
               "product_metadata_backend_dependent"
             ]
+          },
+          "defaultWhen": {
+            "type": "array",
+            "description": "Conditional defaults that replace the plain default when another field is set, such as item useDuration 32 when isFood becomes true. A value the request supplies for this field always wins.",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "equals",
+                "value",
+                "appliesWhen"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^/[^/]+$"
+                },
+                "equals": {},
+                "value": {},
+                "appliesWhen": {
+                  "enum": [
+                    "food_enabled_without_explicit_value"
+                  ]
+                },
+                "scope": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }

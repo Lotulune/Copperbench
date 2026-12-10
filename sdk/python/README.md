@@ -34,6 +34,9 @@ options = workspace.field_reference_options(
 早期草稿的错误码及详情字段迁移见 [SDK 兼容说明](READINESS.md)。
 查询不创建探针元素。字段默认值、嵌套输入形状、条件要求、
 引用入口和生成器限制来自 Core；最小示例进入八轨道的保存、生成与重开验证。
+物品的 `/useDuration` 另带 `defaultWhen`：创建时 `isFood` 为 `true`，或把非食物物品改成食物，
+且请求没有给出 `useDuration` 时，Core 写入 32 tick（1.6 秒），与桌面物品编辑器勾选“食物”时一致。
+显式给出的值（包括表示瞬间吃完的 `0`）保持不变；已经是食物的物品不会被改写。
 真实构建与可信导出的固定样本位于源码仓库：原生代码路线见
 `examples/agent-readiness/m1-native/README.md`，结构化元素路线见
 `examples/agent-readiness/m1-delivery/README.md`。

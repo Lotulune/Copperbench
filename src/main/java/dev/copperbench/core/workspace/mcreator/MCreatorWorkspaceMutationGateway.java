@@ -1079,7 +1079,10 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 
 	private void applyItem(Item item, Element element) {
 		JsonObject values = element.values();
+		boolean wasFood = item.isFood;
 		applyGenericValues(item, element);
+		// Callers reach here through newDefinition/updateDefinition, which merge /fields aliases into values.
+		dev.copperbench.core.application.StructuredElementDefaults.applyFoodDefaults(item, wasFood, values);
 		item.name = element.displayName();
 		item.texture = new TextureHolder(workspace, string(values, "texture", "minecraft:barrier"));
 		int stackSize = integer(values, "stackSize", item.stackSize);
