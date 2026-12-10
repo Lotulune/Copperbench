@@ -5,18 +5,18 @@
   "sources": {
     "mcreator": {
       "repository": "https://github.com/MCreator/MCreator.git",
-      "releasePage": "https://github.com/MCreator/MCreator/releases/tag/2026.2.33518",
-      "tag": "2026.2.33518",
-      "commit": "361429609b772039a3eb9ab81662c25b225f1d0d",
-      "commitDate": "2026-08-14T20:00:19+02:00",
+      "releasePage": "https://github.com/MCreator/MCreator/releases/tag/2026.3.49611",
+      "tag": "2026.3.49611",
+      "commit": "b3bc648485848dca471679fd5d59fc1cabf9ce30",
+      "commitDate": "2026-12-05T12:40:47+01:00",
       "license": "GPL-3.0 with upstream Section 7 permissions and trademark terms",
       "licenseFile": "LICENSE.txt",
       "files": {
         "LICENSE.txt": "77f0599ce0b19210a9c4ecad21f6634499d3129c9465ab65849aa5a9dfcf81ac",
-        "build.gradle": "dbaabdee2965643eb3772a63a3b4f79def82c70c62d574d6b8c9c7d1f6d682ed",
-        "gradle/wrapper/gradle-wrapper.jar": "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7",
-        "gradle/wrapper/gradle-wrapper.properties": "e74d4f107d2feab989b9a041a02e2d2b85567ff48415c9c7add5ecc19abd19f9",
-        "src/main/resources/mcreator.conf": "fb5ce50464bf13405b3c0d042ecee890540b4072219ec28133dcf393a31bd5d7"
+        "build.gradle": "ed832e043b7e25b4b20e499445df4471faf3d29c0893db1824474bae0e8ab485",
+        "gradle/wrapper/gradle-wrapper.jar": "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98",
+        "gradle/wrapper/gradle-wrapper.properties": "70839bbe38c101499b2c65ee26c17365e01daa5bef158aded54c661f966dcdf3",
+        "src/main/resources/mcreator.conf": "838944ec44eb77dd46fa01d1ef10cb57184e350a6ec9011df68afe283626efea"
       }
     },
     "fabricGenerator": {

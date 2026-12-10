@@ -85,12 +85,59 @@ jobs:
           # Gradle test already builds the UI shell through processResources -> buildUiShell.
           npm test --prefix ui-core
           if ($LASTEXITCODE -ne 0) { throw 'Release UI contract tests failed' }
+      - name: Prepare packaged Gradle distributions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # exportWin64 copies only the declared distributions it finds in the Gradle home, and skips the rest
+          # silently. Download each declared version that the build did not already unpack, and check its checksum.
+          @'
+          import hashlib, os, re, urllib.request, zipfile
+          from pathlib import Path
+          source = Path('src/main/java/dev/copperbench/gradle/GradleDistributionPool.java').read_text(encoding='utf-8')
+          declared = re.search(r'PACKAGED_VERSIONS\s*=\s*List\.of\(([^)]*)\)', source)
+          versions = re.findall(r'"([0-9][0-9.]*)"', declared.group(1)) if declared else []
+          assert versions, 'GradleDistributionPool.PACKAGED_VERSIONS was not found'
+          pool = Path.home() / '.gradle' / 'wrapper' / 'dists'
+          for version in versions:
+              name = f'gradle-{version}-bin.zip'
+              if any((pool / f'gradle-{version}-bin').glob(f'*/{name}.ok')):
+                  print(f'{name}: already unpacked in the Gradle home')
+                  continue
+              url = 'https://services.gradle.org/distributions/' + name
+              expected = urllib.request.urlopen(url + '.sha256', timeout=60).read().decode().strip()
+              assert re.fullmatch('[0-9a-f]{64}', expected), f'{name}: invalid published checksum'
+              archive = Path(os.environ['RUNNER_TEMP']) / name
+              urllib.request.urlretrieve(url, archive)
+              with archive.open('rb') as stream:
+                  assert hashlib.file_digest(stream, 'sha256').hexdigest() == expected, f'{name}: checksum mismatch'
+              target = pool / f'gradle-{version}-bin' / 'bundled'
+              target.mkdir(parents=True, exist_ok=False)
+              with zipfile.ZipFile(archive) as package:
+                  for member in package.infolist():
+                      assert not member.filename.startswith(('/', '\\')) and ':' not in member.filename
+                      assert '..' not in Path(member.filename).parts
+                  package.extractall(target)
+              (target / (name + '.ok')).write_text('')
+              archive.unlink()
+              print(f'{name}: sha256 {expected}')
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as environment:
+              environment.write('PACKAGED_GRADLE_VERSIONS=' + ' '.join(versions) + '\n')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Gradle distribution preparation failed' }
       - name: Build unsigned Windows packages
         shell: pwsh
         run: |
           $buildDate = Get-Date -Format 'yyyyMMddHHmm'
           .\gradlew.bat --no-daemon --no-build-cache exportWindowsZip buildInstallerWin64 buildMsixWin64 buildWindowsUpdates "-Pbuilddate=$buildDate"
           if ($LASTEXITCODE -ne 0) { throw 'Windows package build failed' }
+          if (-not $env:PACKAGED_GRADLE_VERSIONS) { throw 'The packaged Gradle versions were not recorded' }
+          foreach ($gradleVersion in -split $env:PACKAGED_GRADLE_VERSIONS) {
+            if (-not (Test-Path -LiteralPath "build/export/win64/gradle-dists/gradle-$gradleVersion-bin" -PathType Container) -or
+                -not (Test-Path -LiteralPath "build/export/copperbench-update-windows-x64-gradle-$gradleVersion-bin.zip" -PathType Leaf)) {
+              throw "Gradle $gradleVersion is missing from the Windows package"
+            }
+          }
           $version = ((Get-Content src/main/resources/mcreator.conf | Select-String '^product\.version=').Line -split '=', 2)[1]
           pwsh -NoProfile -File ./scripts/stage0/Test-DistributionBrand.ps1 -InstallerPath "build/export/Copperbench $version Windows 64bit.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Installer executable branding validation failed' }

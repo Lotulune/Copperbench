@@ -3,14 +3,14 @@
 ## MCreator
 
 - 来源：<https://github.com/MCreator/MCreator>
-- 固定 tag：`2026.2.33518`
-- 固定提交：`361429609b772039a3eb9ab81662c25b225f1d0d`
+- 固定 tag：`2026.3.49611`（0.2.0 起；此前为 `2026.2.33518`）
+- 固定提交：`b3bc648485848dca471679fd5d59fc1cabf9ce30`
 - 基础许可：`GPL-3.0-only`。标准正文位于根目录 `LICENSE.txt`；上游 Section 7 额外许可、模板例外、商标与 mappings 通知位于 `LICENSE-ADDITIONAL-TERMS.md`。
 - 归属：Copyright 2020 Pylo and contributors。
 
 本产品是 MCreator 的独立衍生分支，不受 Pylo、MCreator、Mojang 或 Microsoft 官方认可。发行包不得包含 Pylo/MCreator 商标名称或 Logo，但应在“关于/许可证”中说明派生来源。
 
-MCreator 固定源码包含 `license/` 下 32 份第三方许可/通知文件。首次源码导入和每次上游同步必须原样保留该目录，并由打包测试确认它进入发行物的许可证入口。
+MCreator 固定源码包含 `license/` 下 34 份第三方许可/通知文件（2026.3.49611 比 2026.2.33518 多了 Jackson 和 JSON Schema Generator 两份）。首次源码导入和每次上游同步必须原样保留该目录，并由打包测试确认它进入发行物的许可证入口。
 
 ## MCreator Fabric Generator
 
