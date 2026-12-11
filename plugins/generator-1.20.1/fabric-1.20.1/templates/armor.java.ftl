@@ -44,7 +44,7 @@ public abstract class ${name}Item extends ArmorItem {
 			}
 
 			@Override public SoundEvent getEquipSound() {
-				<#if data.equipSound.getMappedValue()?has_content>
+				<#if data.equipSound?has_content && data.equipSound.getUnmappedValue()?has_content>
 					<#if data.equipSound.getUnmappedValue().startsWith("CUSTOM:")>
 						return ${JavaModName}Sounds.${data.equipSound?replace(modid + ":", "")?upper_case};
 					<#else>
@@ -52,7 +52,8 @@ public abstract class ${name}Item extends ArmorItem {
 						return BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("${s}"));
 					</#if>
 				<#else>
-					return null;
+					<#-- The server plays this sound when the armor is put on, and crashes on null -->
+					return SoundEvents.EMPTY;
 				</#if>
 			}
 
