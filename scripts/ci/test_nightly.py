@@ -44,8 +44,43 @@ class NightlyEvidenceTest(unittest.TestCase):
         self.assertEqual('failed', result['status'])
         states = {row['gate']: row['status'] for row in result['gates']}
         self.assertEqual('failed', states.pop('sdk-windows'))
-        self.assertEqual(15, len(states))
+        self.assertEqual(23, len(states))
         self.assertEqual({'passed'}, set(states.values()))
+
+    def test_generator_sweep_scope_accounts_for_the_sweeps_only(self):
+        jobs = self.populate(failed='generator-sweep-fabric-26.3')
+        sweeps = [job for job in jobs if job['name'].startswith('Generator compile sweep')]
+        result = nightly.summarize(sweeps, self.root, self.identity, 'generator-sweep')
+        self.assertEqual('generator-sweep', result['scope'])
+        self.assertEqual(list(nightly.SCOPES['generator-sweep']), [row['gate'] for row in result['gates']])
+        self.assertEqual(['generator-sweep-fabric-26.3'],
+                         [row['gate'] for row in result['gates'] if row['status'] != 'passed'])
+        complete = nightly.summarize(sweeps, self.root, self.identity)
+        self.assertEqual('all', complete['scope'])
+        self.assertEqual('failed', next(row for row in complete['gates'] if row['gate'] == 'ui')['status'])
+
+    def test_failed_report_only_sweep_is_shown_but_does_not_fail_the_nightly(self):
+        report_only = sorted(nightly.REPORT_ONLY_GATES)[0]
+        result = nightly.summarize(self.populate(failed=report_only), self.root, self.identity)
+        self.assertEqual('passed', result['status'])
+        row = next(row for row in result['gates'] if row['gate'] == report_only)
+        self.assertEqual(('failed', True), (row['status'], row['reportOnly']))
+        self.assertIn('sweep: failed (exit 97)', row['reason'])
+
+        gating = next(gate for gate in nightly.SCOPES['generator-sweep'] if gate not in nightly.REPORT_ONLY_GATES)
+        self.assertEqual('failed', nightly.summarize(self.populate(failed=gating), self.root, self.identity)['status'])
+
+    def test_summary_table_marks_report_only_gates(self):
+        report_only = sorted(nightly.REPORT_ONLY_GATES)[0]
+        jobs = self.root/'jobs.json'
+        jobs.write_text(json.dumps(self.populate(failed=report_only)), encoding='utf-8')
+        result = subprocess.run([sys.executable, str(Path(nightly.__file__)), 'summarize', '--jobs', str(jobs),
+            '--artifacts', str(self.root), '--output', str(self.root/'summary.json')],
+            capture_output=True, text=True, env={**os.environ, 'GITHUB_STEP_SUMMARY': str(self.root/'summary.md')})
+        self.assertEqual(0, result.returncode, result.stderr)
+        table = (self.root/'summary.md').read_text(encoding='utf-8')
+        self.assertIn(f"| {nightly.GATES[report_only][0]} | failed (report-only) |", table)
+        self.assertEqual(len(nightly.REPORT_ONLY_GATES), table.count('(report-only)'))
 
     def test_success_requires_complete_current_artifacts(self):
         jobs = self.populate()
@@ -125,7 +160,7 @@ class NightlyEvidenceTest(unittest.TestCase):
             capture_output=True, env={**os.environ, 'GITHUB_STEP_SUMMARY': str(self.root/'summary.md')})
         self.assertNotEqual(0, result.returncode)
         summary = json.loads(target.read_text())
-        self.assertEqual(16, len(summary['gates']))
+        self.assertEqual(24, len(summary['gates']))
         self.assertIn('unavailable', summary['jobsError'])
         self.assertTrue(all(row['status'] == 'failed' for row in summary['gates']))
 
