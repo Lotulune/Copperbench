@@ -139,7 +139,7 @@ public class ${name}MobEffect extends <#if data.isInstant>Instantaneous</#if>Mob
 				return false;
 			}
 
-			@Override public boolean renderInventoryText(MobEffectInstance instance, AbstractContainerScreen<?> screen, GuiGraphicsExtractor guiGraphics, int x, int y, int blitOffset) {
+			@Override public boolean extractInventoryText(MobEffectInstance instance, AbstractContainerScreen<?> screen, GuiGraphicsExtractor graphics, int x, int y, int canvasWidth, int color) {
 				return false;
 			}
 			</#if>
