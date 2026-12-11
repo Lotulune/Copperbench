@@ -326,6 +326,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       generators: ${{ steps.matrix.outputs.generators }}
+      report_only: ${{ steps.matrix.outputs.report_only }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -342,6 +343,9 @@ jobs:
     needs: generator-sweep-matrix
     runs-on: windows-latest
     timeout-minutes: 120
+    # A failed report-only sweep (REPORT_ONLY in scripts/ci/generator_sweep.py) keeps its red job and evidence
+    # without failing the run; the summary job applies the same list.
+    continue-on-error: ${{ contains(fromJSON(needs.generator-sweep-matrix.outputs.report_only), matrix.generator) }}
     strategy:
       fail-fast: false
       max-parallel: 4

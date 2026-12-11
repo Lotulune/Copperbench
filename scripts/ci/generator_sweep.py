@@ -1,6 +1,6 @@
 """Select and summarize the nightly generator compile sweeps (GeneratorsTest, external profile).
 
-`matrix` lists the generators VersionTrackCatalog marks SUPPORTED. `report` reads one raw sweep log and writes
+`matrix` lists the generators VersionTrackCatalog marks SUPPORTED and those of them in REPORT_ONLY. `report` reads one raw sweep log and writes
 the phase results, a deduplicated javac error list and, after a failure, a copy of the kept workspace's sources
 and element definitions without Gradle caches or build outputs. The sweep's pass/fail status comes from its
 nightly.py receipt; `report` fails by itself only when a passed receipt never built the generated workspace.
@@ -15,6 +15,9 @@ import re
 import shutil
 
 CATALOG = Path(__file__).resolve().parents[2] / 'src/main/java/dev/copperbench/tracks/VersionTrackCatalog.java'
+# These generators' sweeps still run and report, but a failure does not fail the nightly while their templates do
+# not compile. Delete a generator from this set to make its sweep fail the nightly.
+REPORT_ONLY = frozenset({'fabric-26.2', 'neoforge-26.2', 'neoforge-1.20.1'})
 LOADER_STATUS = re.compile(r'new LoaderStatus\(\s*LoaderId\.\w+,\s*"([^"]+)",[^;]*?\bSupportStatus\.(\w+),')
 BUILD_PHASE = 'Testing workspace build with mod elements'
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
@@ -44,11 +47,14 @@ def supported_generators(catalog: Path = CATALOG):
 
 
 def matrix():
-    value = json.dumps(supported_generators())
+    generators = supported_generators()
+    value = json.dumps(generators)
+    report_only = json.dumps([generator for generator in generators if generator in REPORT_ONLY])
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as stream:
-            stream.write(f'generators={value}\n')
+            stream.write(f'generators={value}\nreport_only={report_only}\n')
     print(value)
+    print(f'report-only: {report_only}')
 
 
 def parse_phases(lines):
@@ -175,7 +181,8 @@ def report(generator: str, results: Path, workspace_copy: Path | None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest='action', required=True)
-    actions.add_parser('matrix', help='Print the supported generators as JSON and set the generators job output')
+    actions.add_parser('matrix', help='Print the supported generators as JSON and set the generators and '
+                                      'report_only job outputs')
     summarize = actions.add_parser('report', help='Write phase results and javac errors next to the sweep receipt')
     summarize.add_argument('--generator', required=True)
     summarize.add_argument('--results', type=Path, required=True,

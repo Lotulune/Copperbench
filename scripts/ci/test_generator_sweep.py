@@ -75,14 +75,19 @@ class GeneratorSweepMatrixTest(unittest.TestCase):
         self.assertEqual([f'generator-sweep-{generator}' for generator in generators],
                          list(nightly.SCOPES['generator-sweep']))
 
-    def test_matrix_sets_the_job_output_the_workflow_reads(self):
+    def test_matrix_sets_the_job_outputs_the_workflow_reads(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / 'output'
             with patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}), contextlib.redirect_stdout(io.StringIO()):
                 generator_sweep.matrix()
-            name, value = output.read_text(encoding='utf-8').strip().split('=', 1)
-            self.assertEqual('generators', name)
-            self.assertEqual(list(generator_sweep.supported_generators()), json.loads(value))
+            outputs = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').splitlines())
+            self.assertEqual({'generators', 'report_only'}, set(outputs))
+            self.assertEqual(list(generator_sweep.supported_generators()), json.loads(outputs['generators']))
+            self.assertEqual(sorted(generator_sweep.REPORT_ONLY), sorted(json.loads(outputs['report_only'])))
+
+    def test_report_only_names_only_supported_generators(self):
+        # A retired or misspelled entry would silently stop meaning anything.
+        self.assertLessEqual(generator_sweep.REPORT_ONLY, set(generator_sweep.supported_generators()))
 
 
 class GeneratorSweepReportTest(unittest.TestCase):

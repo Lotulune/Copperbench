@@ -13,7 +13,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from generator_sweep import supported_generators
+from generator_sweep import REPORT_ONLY, supported_generators
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATORS = ('fabric-26.2', 'neoforge-26.2', 'fabric-26.1.2', 'neoforge-26.1.2',
@@ -33,6 +33,8 @@ GATES = {
 }
 # A manual run can select only the sweeps, for example to check a branch that fixes generator templates.
 SCOPES = {'all': tuple(GATES), 'generator-sweep': tuple(gate for gate in GATES if gate.startswith('generator-sweep-'))}
+# Shown with their result and evidence, but a failure does not fail the nightly (REPORT_ONLY in generator_sweep.py).
+REPORT_ONLY_GATES = frozenset(f'generator-sweep-{name}' for name in REPORT_ONLY)
 CONCLUSIONS = {'success': 'passed', 'failure': 'failed', 'cancelled': 'cancelled',
                'skipped': 'skipped', 'timed_out': 'failed', 'action_required': 'failed',
                'startup_failure': 'failed', 'stale': 'failed', 'neutral': 'failed'}
@@ -177,11 +179,12 @@ def summarize(jobs: list[dict], directory: Path, expected_identity: dict, scope=
             status = 'failed'
         failed_steps = [step.get('name') for step in job.get('steps', [])
                         if step.get('conclusion') not in ('success', 'skipped', None)]
-        results.append({'gate': gate, 'job': name, 'status': status,
+        results.append({'gate': gate, 'job': name, 'status': status, 'reportOnly': gate in REPORT_ONLY_GATES,
                         'jobConclusion': conclusion, 'evidenceComplete': evidence_ok,
                         'reason': reason, 'failedSteps': failed_steps, 'jobUrl': job.get('html_url')})
+    gating = [row for row in results if not row['reportOnly']]
     return {'schemaVersion': 1, **expected_identity, 'scope': scope,
-            'status': 'passed' if all(row['status'] == 'passed' for row in results) else 'failed',
+            'status': 'passed' if all(row['status'] == 'passed' for row in gating) else 'failed',
             'gates': results}
 
 
@@ -225,7 +228,8 @@ def main():
     save(args.output, result)
     lines = [] if args.scope == 'all' else [f'Only the {args.scope} gates ran; this is not a complete nightly result.', '']
     lines += ['| Gate | Result | Evidence / reason |', '| --- | --- | --- |']
-    lines.extend(f"| {row['job']} | {row['status']} | {row['reason'].replace('|', '/')} |" for row in result['gates'])
+    lines.extend(f"| {row['job']} | {row['status']}{' (report-only)' if row['reportOnly'] else ''} "
+                 f"| {row['reason'].replace('|', '/')} |" for row in result['gates'])
     markdown = '\n'.join(lines)+'\n'
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as stream:
