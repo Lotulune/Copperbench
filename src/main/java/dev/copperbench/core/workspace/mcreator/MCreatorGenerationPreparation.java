@@ -6,9 +6,11 @@ import dev.copperbench.core.contract.UiCore.Operation;
 import dev.copperbench.core.workspace.RevisionedWorkspaceStore;
 import dev.copperbench.core.workspace.WorkspaceState;
 import dev.copperbench.core.workspace.mcreator.MCreatorGenerationPlan.SourceConflict;
+import dev.copperbench.generator.ElementGenerationException;
 import dev.copperbench.generator.WorkspaceExecutionSnapshot;
 import dev.copperbench.generator.fabric.Fabric1211ProcessRunner;
 import net.mcreator.generator.setup.WorkspaceGeneratorSetup;
+import net.mcreator.generator.template.TemplateGeneratorException;
 import net.mcreator.workspace.Workspace;
 import net.mcreator.workspace.WorkspaceFileManager;
 import net.mcreator.workspace.elements.ModElement;
@@ -271,12 +273,12 @@ final class MCreatorGenerationPreparation implements dev.copperbench.core.applic
         paths = new LinkedHashSet<>(paths); paths.add(workspace.getFileManager().getWorkspaceFile().toPath());
         for (Path path : paths) { relative(root, path); backup.put(path, Files.isRegularFile(path) ? Files.readAllBytes(path) : null); }
         try {
-            if (!workspace.getGenerator().generateBase()) throw new IOException("Base generation failed");
+            generateBase(workspace, "Base generation failed");
             for (ModElement element : elements) {
                 if (Thread.currentThread().isInterrupted()) throw new IOException("Generation interrupted");
-                if (!workspace.getGenerator().generateElement(element.getGeneratableElement())) throw new IOException("Element generation failed: " + element.getName());
+                generateElement(workspace, element);
             }
-            if (!workspace.getGenerator().generateBase()) throw new IOException("Base registration generation failed");
+            generateBase(workspace, "Base registration generation failed");
             WorkspaceGeneratorSetup.completeSetup(workspace.getGenerator());
             workspace.putMetadata(PENDING, null);
             workspace.getFileManager().saveWorkspaceDirectlyAndWait();
@@ -289,6 +291,23 @@ final class MCreatorGenerationPreparation implements dev.copperbench.core.applic
                 workspace.reloadFromFileSystem();
             } catch (Exception rollback) { failure.addSuppressed(rollback); }
             throw failure;
+        }
+    }
+
+    private static void generateBase(Workspace workspace, String failure) throws IOException {
+        // The checked variants: the boolean ones only log the generator's error.
+        try { workspace.getGenerator().generateBase(true); }
+        catch (TemplateGeneratorException exception) { throw new IOException(failure, exception); }
+    }
+
+    private static void generateElement(Workspace workspace, ModElement element) throws IOException {
+        try { workspace.getGenerator().generateElement(element.getGeneratableElement(), true); }
+        catch (TemplateGeneratorException exception) {
+            var failure = new ElementGenerationException(element.getName(), element.getTypeString(), exception);
+            throw new IOException(failure.getMessage(), failure);
+        }
+        catch (RuntimeException exception) {
+            throw new ElementGenerationException(element.getName(), element.getTypeString(), exception);
         }
     }
 

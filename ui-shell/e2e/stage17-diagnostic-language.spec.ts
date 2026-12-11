@@ -9,12 +9,12 @@ async function expectWorkspaceRevision(page: Page, revision: number) {
   })).toBe(revision);
 }
 
-async function installFixture(page: Page, mode: 'saveFailure' | 'invalidJson' | 'sourceUnavailable' | 'sourceConflict' | 'repairStale' | 'invalidRevision', invalidRevision?: unknown) {
+async function installFixture(page: Page, mode: 'saveFailure' | 'invalidJson' | 'sourceUnavailable' | 'sourceConflict' | 'failureCause' | 'repairStale' | 'invalidRevision', invalidRevision?: unknown) {
   await page.addInitScript(({ mode, invalidRevision }) => {
     const modulePath = '/src/mock/mockBridge.ts';
     const ready = import(modulePath).then(({ MockCoreBridge }) => {
       const core = new MockCoreBridge();
-      core.loadScenario(mode === 'sourceUnavailable' || mode === 'sourceConflict' ? 'compile-diagnostic' : mode === 'repairStale' ? 'generator-repair' : 'ready');
+      core.loadScenario(mode === 'sourceUnavailable' || mode === 'sourceConflict' || mode === 'failureCause' ? 'compile-diagnostic' : mode === 'repairStale' ? 'generator-repair' : 'ready');
       return core;
     });
     window.copperbenchHost = {
@@ -59,6 +59,18 @@ async function installFixture(page: Page, mode: 'saveFailure' | 'invalidJson' | 
             }
             if (request.payload.sourcePath)
               sessionStorage.setItem('sourceReads', String(Number(sessionStorage.getItem('sourceReads') ?? 0) + 1));
+          }
+          if (mode === 'failureCause') {
+            result.data.diagnostics = [{ code: 'GENERATOR_SOURCE_PREPARATION_FAILED', severity: 'error', recoverable: true,
+              path: null, elementId: '22222222-2222-4222-8222-222222222221',
+              message: { key: 'diagnostic.element_template_failed',
+                fallback: 'Could not generate {elementType} "{elementName}": template {template} failed. {cause}',
+                args: { backend: 'Fabric 1.21.1', task: 'generate', elementName: 'copper_lamp', elementType: 'block',
+                  template: 'block/block.java.ftl', templateLine: 88, reason: 'Generator source preparation failed. Inspect the task log before retrying.',
+                  cause: 'The following has evaluated to null or missing: ==> data.soundOnStep [in template "block/block.java.ftl" at line 88, column 21] '
+                    + 'x'.repeat(400) } },
+              actions: [{ id: 'locate_element', kind: 'open_field', target: null, label: { key: 'action.open_element', fallback: 'Open element' } },
+                { id: 'open_logs', kind: 'open_logs', target: 'failure', label: { key: 'action.open_logs', fallback: 'View logs' } }] }];
           }
           if (mode === 'sourceUnavailable' && request.payload.sourcePath) {
             sessionStorage.setItem('sourceReads', String(Number(sessionStorage.getItem('sourceReads') ?? 0) + 1));
@@ -182,6 +194,26 @@ test('English compiler diagnostics open source and locate the owning element', a
   await page.getByTestId('task-diag-action-locate_compile_element').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('field-displayName')).toHaveValue('Copper Lamp');
+  await expect(page.getByTestId('field-name')).toHaveValue('copper_lamp');
+});
+
+test('a failed generation names its element, template and cause and opens the element', async ({ page }, testInfo) => {
+  await installFixture(page, 'failureCause');
+  await page.goto('/');
+  await page.getByTestId('recent-tasks-button').click();
+  const diagnostics = page.getByTestId('task-diagnostics');
+  const cause = 'The following has evaluated to null or missing: ==> data.soundOnStep';
+  await expect(page.getByTestId('task-diagnostic-GENERATOR_SOURCE_PREPARATION_FAILED'))
+    .toContainText('无法生成方块“copper_lamp”：模板 block/block.java.ftl 出错。' + cause);
+  await page.screenshot({ path: testInfo.outputPath('failure-cause-zh.png'), animations: 'disabled' });
+  await page.getByTestId('ui-language-select').selectOption('en');
+  await expect(diagnostics).toContainText('Could not generate Block "copper_lamp": template block/block.java.ftl failed. ' + cause);
+  for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    expect(await diagnostics.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`failure-cause-en-${width}.png`), animations: 'disabled' });
+  }
+  await page.getByTestId('task-diag-action-locate_element').click();
   await expect(page.getByTestId('field-name')).toHaveValue('copper_lamp');
 });
 

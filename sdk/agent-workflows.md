@@ -38,6 +38,8 @@ templates are optional shortcuts. In Python:
    generated language entries with `create_registry_entry` on `languageKeys`
    and import textures, sounds and models with `ws.import_asset(file, target)`.
 4. Start `ws.build()` and `ws.wait_task(task_id)`; read diagnostics on failure.
+   Their `message.args` carry the `cause` and, when one element or generator
+   template failed, its `elementName`, `elementType` and `template`.
    For behavior, run `ws.prepare_game_tests()` once, extend the starter class
    (on Fabric 1.21.1 it provides `survivalPlayer(helper)`) and run
    `ws.run_game_tests()`. Report which checks ran; a built JAR is not gameplay
