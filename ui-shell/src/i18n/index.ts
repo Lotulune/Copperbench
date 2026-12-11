@@ -1,7 +1,7 @@
 import { Diagnostic, LocalizedText } from '../types/contract';
 import { zh } from './zh';
 import { en } from './en';
-import { valueLabel, fieldLabel } from './labels';
+import { valueLabel, fieldLabel, elementShortLabel } from './labels';
 import { UI_LOCALE, uiText, tr } from './locale';
 export { UI_LOCALE, setUiLocale, useUiLocale, uiText, englishCount } from './locale';
 
@@ -39,6 +39,12 @@ export function formatTemplate(template: string, args?: Record<string, unknown>)
   });
 }
 
+/** Core names an element's type by its ID; show the name the rest of the UI uses. */
+function displayArgs(args: LocalizedText['args']): LocalizedText['args'] {
+  return args && typeof args === 'object' && Object.hasOwn(args, 'elementType') && typeof args.elementType === 'string'
+    ? { ...args, elementType: elementShortLabel(args.elementType) } : args;
+}
+
 /** Render a contract LocalizedText in the UI locale, falling back to `fallback`. */
 export function t(localized: LocalizedText | string | null | undefined, fallbackCode = ''): string {
   if (typeof localized === 'string') return localized || fallbackCode;
@@ -50,11 +56,11 @@ export function t(localized: LocalizedText | string | null | undefined, fallback
   }
   if (UI_LOCALE === 'zh') {
     const entry = zh[key];
-    if (typeof entry === 'string' && entry) return formatTemplate(entry, localized.args);
+    if (typeof entry === 'string' && entry) return formatTemplate(entry, displayArgs(localized.args));
   } else {
     const entry = en[key];
-    if (typeof entry === 'string' && entry) return formatTemplate(entry, localized.args);
+    if (typeof entry === 'string' && entry) return formatTemplate(entry, displayArgs(localized.args));
   }
   if (UI_LOCALE === 'en' && key.startsWith('field.') && /[\u3400-\u9fff]/.test(fallback)) return fieldLabel(key.slice(6));
-  return formatTemplate(UI_LOCALE === 'en' ? tr(fallback) : fallback, localized.args);
+  return formatTemplate(UI_LOCALE === 'en' ? tr(fallback) : fallback, displayArgs(localized.args));
 }

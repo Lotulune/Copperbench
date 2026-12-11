@@ -18,6 +18,7 @@
 
 package net.mcreator.generator.template.base;
 
+import dev.copperbench.generator.FailingTemplateElement;
 import freemarker.cache.StrongCacheStorage;
 import freemarker.core.JSONCFormat;
 import freemarker.ext.beans.BeansWrapper;
@@ -35,7 +36,11 @@ public class DefaultFreemarkerConfiguration extends Configuration {
 		super(FTL_CONFIGURATION_VERSION);
 		setAutoEscapingPolicy(Configuration.DISABLE_AUTO_ESCAPING_POLICY);
 		setDefaultEncoding("UTF-8");
-		setTemplateExceptionHandler(TemplateExceptionHandler.RETHROW_HANDLER);
+		// Copperbench: rethrow, after noting which element the template was rendering
+		setTemplateExceptionHandler((exception, environment, out) -> {
+			FailingTemplateElement.record(exception, environment);
+			throw exception;
+		});
 		setNumberFormat("0.##########");
 		setBooleanFormat("c");
 		setCFormat(JSONCFormat.INSTANCE);
