@@ -139,7 +139,7 @@ This distribution is based on MCreator `2026.3.49611` at commit `b3bc648485848dc
 - Corrected the Windows CopySpec so `lib/copperbench.jar` is included in ZIP, installer, and MSIX payloads.
 - Restricted MSIX assets to PNG files, made MSIX rebuilding overwrite-safe, and changed the Windows packaging shell to `pwsh`.
 - Added reproducible branding generation, package scanning, clean-build reporting, runtime/content locks, and G0 evidence aggregation scripts.
-- `IntegrationTestSetup` resolves the JCEF rendering mode before its warning-to-failure appender applies. On hosted Windows runners and Hyper-V guests, the one-time "software rendering" warning about the display adapter otherwise failed whichever integration test initialized JCEF first, such as a `GeneratorsTest` run on its own.
+- `IntegrationTestSetup` skips the CEF preload when `MCREATOR_TESTS_PRELOAD_CEF=false`. The nightly generator sweep sets it: on hosted Windows runners the preload fails the setup with a warning about the display adapter, and the test JVM of every failed sweep then hung at exit in a `Windows.Media` destructor.
 
 ## Compatibility identifiers retained
 

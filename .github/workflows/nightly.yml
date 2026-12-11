@@ -392,8 +392,11 @@ jobs:
           Copy-Item scripts/ci/generator-sweep-init.gradle (Join-Path $gradleHome 'init.d\copperbench-generator-sweep.gradle')
           "SWEEP_GRADLE_HOME=$gradleHome" >> $env:GITHUB_ENV
       - name: sweep
+        # Leaves time to report and upload the phases that ran when a sweep stops making progress.
+        timeout-minutes: 75
         env:
           MCREATOR_TEST_GENERATORS: ${{ matrix.generator }}
+          MCREATOR_TESTS_PRELOAD_CEF: 'false'
         run: >-
           python scripts/ci/nightly.py run --output build/nightly-results/generator-sweep-${{ matrix.generator }}
           --id sweep -- ./gradlew.bat --no-daemon --no-build-cache test --tests net.mcreator.integration.generator.GeneratorsTest

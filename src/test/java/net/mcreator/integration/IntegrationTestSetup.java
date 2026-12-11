@@ -32,7 +32,6 @@ import net.mcreator.plugin.modapis.ModAPIManager;
 import net.mcreator.preferences.PreferencesManager;
 import net.mcreator.preferences.data.GradleSection;
 import net.mcreator.ui.MCreatorApplication;
-import net.mcreator.ui.chromium.CefUtils;
 import net.mcreator.ui.chromium.WebView;
 import net.mcreator.ui.component.ConsolePane;
 import net.mcreator.ui.help.HelpLoader;
@@ -77,6 +76,10 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 		}
 	}
 
+	// A run that opens no web view can leave Chromium out of the test JVM. On hosted Windows runners its
+	// software rendering warning fails the setup, and the JVM can then hang at exit in a Windows.Media destructor.
+	private static final boolean PRELOAD_CEF = !"false".equalsIgnoreCase(System.getenv("MCREATOR_TESTS_PRELOAD_CEF"));
+
 	private static Thread junitThread = null;
 	private static boolean failedInOtherThread = false;
 
@@ -84,17 +87,6 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 		if (failedInOtherThread) {
 			failedInOtherThread = false; // clear flag before failing so only the current test is affected
 			Assertions.fail("Tests failed in another thread, see logs for details");
-		}
-	}
-
-	private static volatile boolean resolvingHostRendering = false;
-
-	private static void resolveHostRenderingMode() {
-		resolvingHostRendering = true;
-		try {
-			CefUtils.useOSR();
-		} finally {
-			resolvingHostRendering = false;
 		}
 	}
 
@@ -192,12 +184,9 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 
 		ThemeManager.applySelectedTheme();
 
-		// Hosted CI runners and Hyper-V guests expose only a software display adapter. CefUtils warns about
-		// that host fact once per JVM; resolve it here so it cannot fail whichever test initializes JCEF first.
-		resolveHostRenderingMode();
-
 		// preload CEF into RAM so it loads faster when needed
-		WebView.preload();
+		if (PRELOAD_CEF)
+			WebView.preload();
 
 		// preload help entries cache
 		HelpLoader.preloadCache();
@@ -257,8 +246,6 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 		}
 
 		@Override public void append(LogEvent event) {
-			if (resolvingHostRendering && Thread.currentThread() == junitThread)
-				return; // the display adapter warning describes the test host, not the code under test
 			boolean structuredOperationFailure = event.getMarker() != null
 					&& event.getMarker().isInstanceOf("COPPERBENCH_OPERATION_FAILURE");
 			if (event.getLevel().isMoreSpecificThan(FAIL_LEVEL) && !structuredOperationFailure) {
