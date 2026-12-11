@@ -68,6 +68,25 @@ class ElementInputPreflightTest {
         assertEquals(1, fixed.newRevision());
     }
 
+    @Test void armorNeedsItsWornTextureAndAnItemTextureForEveryPieceThatIsOn() {
+        var missing = create("{\"elementType\":\"armor\",\"name\":\"ruby_armor\",\"initialValues\":{}}").diagnostics().getFirst();
+        assertEquals("FIELD_REQUIRED", missing.code());
+        assertEquals("/initialValues/armorTextureFile", missing.path());
+        assertTrue(missing.message().args().get("repairHint").getAsString().contains("armor texture"), missing.toString());
+        // Cleared textures matter only for the pieces that generate an item.
+        var pieces = create("""
+                {"elementType":"armor","name":"ruby_armor","initialValues":{"armorTextureFile":"ruby",
+                 "textureHelmet":"","textureBody":null,"textureLeggings":"","enableLeggings":false}}
+                """);
+        assertEquals(List.of("/initialValues/textureBody", "/initialValues/textureHelmet"),
+                pieces.diagnostics().stream().map(Diagnostic::path).toList());
+        assertUnchanged();
+        assertEquals("committed", create("""
+                {"elementType":"armor","name":"ruby_armor","initialValues":{"fields":{"armorTextureFile":"ruby",
+                 "textureLeggings":"","enableLeggings":false}}}
+                """).status());
+    }
+
     @Test void nestedFieldTypeHasTheActualInputPathAndIsNotCoerced() {
         var result = create("""
                 {"elementType":"tool","name":"first_tool","initialValues":{"fields":{"texture":12}}}
@@ -115,6 +134,8 @@ class ElementInputPreflightTest {
                 .getAsJsonObject("generator").get("id").getAsString());
         assertTrue(data.getAsJsonObject("fieldContracts").getAsJsonObject("inputPreflight")
                 .getAsJsonObject("requiredGenerationFields").has("tool"));
+        assertEquals("[\"armorTextureFile\"]", data.getAsJsonObject("fieldContracts").getAsJsonObject("inputPreflight")
+                .getAsJsonObject("requiredGenerationFields").get("armor").toString());
     }
 
     private CommandResult create(String payload) {

@@ -2446,10 +2446,12 @@ public final class WorkspaceApplicationService {
 			Element removed = state.removeElement(elementId);
 			if (removed == null)
 				return Decision.abort(Mutation.rejected(elementNotFound(elementId)));
+			List<Diagnostic> dangling = danglingProcedureReferences(before, removed);
 			Diagnostic persistenceFailure = persist(before, state, command, removed);
 			if (persistenceFailure != null)
 				return Decision.abort(Mutation.rejected(persistenceFailure));
-			return Decision.commit(Mutation.success(removed, state.nextEventSequence()), List.of(elementPath(elementId)));
+			return Decision.commit(Mutation.success(removed, state.nextEventSequence(), dangling),
+					List.of(elementPath(elementId)));
 		});
 		return deleteOutcome(command, context, transaction, recoveryPoint);
 	}
@@ -3411,6 +3413,34 @@ public final class WorkspaceApplicationService {
 		return notes;
 	}
 
+	/**
+	 * Warns about the fields that still name a deleted procedure. Deleting it stays possible, as in the desktop, but
+	 * the workspace cannot be generated until these fields are cleared or the procedure exists again.
+	 */
+	private List<Diagnostic> danglingProcedureReferences(WorkspaceState before, Element removed) {
+		if (!removed.type().equals("procedure")) return List.of();
+		// Fields hold the internal name, which an imported element does not always share with its product name.
+		JsonObject identity = mutations.elementIdentity(removed);
+		Set<String> names = new HashSet<>(List.of(removed.id().toString(), removed.name()));
+		if (identity.has("internalName")) names.add(identity.get("internalName").getAsString());
+		List<Diagnostic> warnings = new ArrayList<>();
+		for (JsonElement raw : references.projection(before, "").getAsJsonArray("edges")) {
+			JsonObject edge = raw.getAsJsonObject();
+			UUID source = UUID.fromString(edge.get("sourceId").getAsString());
+			if (!edge.get("kind").getAsString().equals("procedure") || source.equals(removed.id())
+					|| !names.contains(edge.get("target").getAsString())) continue;
+			JsonObject args = new JsonObject();
+			args.addProperty("source", before.element(source).name());
+			args.addProperty("field", edge.get("sourcePath").getAsString());
+			args.addProperty("target", removed.name());
+			warnings.add(new Diagnostic("WORKSPACE_REFERENCE_DANGLING", UiCore.Severity.WARNING,
+					LocalizedText.of("diagnostic.workspace_reference_dangling",
+							"Element '{source}' still uses the deleted procedure '{target}' in {field}. Clear or replace that reference before generating.",
+							args), elementPath(source) + edge.get("sourcePath").getAsString(), source, true, List.of()));
+		}
+		return warnings;
+	}
+
 	private CommandOutcome deleteOutcome(Command command, RequestContext context,
 			TransactionResult<Mutation> transaction, RecoveryPoint recoveryPoint) {
 		CommandOutcome rejected = checkFailure(command, transaction);
@@ -3425,7 +3455,7 @@ public final class WorkspaceApplicationService {
 		eventPayload.addProperty("name", mutation.element().name());
 		Event event = event(command, transaction.revision(), mutation.sequence(), "mod_element_deleted", eventPayload);
 		return new CommandOutcome(result(command, "committed", transaction.revision(), recoveryPoint,
-				JsonNull.INSTANCE, data, List.of(), JsonNull.INSTANCE, JsonNull.INSTANCE), List.of(event));
+				JsonNull.INSTANCE, data, mutation.notes(), JsonNull.INSTANCE, JsonNull.INSTANCE), List.of(event));
 	}
 
 	private CommandOutcome checkFailure(Command command, TransactionResult<?> transaction) {
@@ -5897,6 +5927,9 @@ public final class WorkspaceApplicationService {
 		return counts;
 	}
 
+	private static final String EMPTY_COMMAND_XML = "<xml xmlns=\"https://developers.google.com/blockly/xml\">"
+			+ "<block type=\"args_start\" deletable=\"false\" x=\"40\" y=\"40\"></block></xml>";
+
 	private JsonObject defaultElementValues(String type, String name, JsonObject supplied) {
 		JsonObject values = supplied.deepCopy();
 		if (supplied.has("fields") && supplied.get("fields").isJsonObject()) {
@@ -5943,6 +5976,8 @@ public final class WorkspaceApplicationService {
 				if (!values.has("commandName")) values.addProperty("commandName", name);
 				if (!values.has("type")) values.addProperty("type", "STANDARD");
 				if (!values.has("permissionLevel")) values.addProperty("permissionLevel", "4");
+				// A blank definition cannot be parsed by the generator; start from a command without arguments.
+				if (!values.has("argsxml")) values.addProperty("argsxml", EMPTY_COMMAND_XML);
 			}
 			case "damagetype" -> {
 				if (!values.has("normalDeathMessage")) values.addProperty("normalDeathMessage", " was hurt");
@@ -5963,6 +5998,12 @@ public final class WorkspaceApplicationService {
 			case "particle" -> {
 				if (!values.has("animate")) values.addProperty("animate", true);
 				if (!values.has("fixedScale")) values.addProperty("fixedScale", false);
+				// As in the particle editor; the templates read this value without a null check.
+				if (!values.has("scale")) {
+					JsonObject scale = new JsonObject();
+					scale.addProperty("fixedValue", 1.0);
+					values.add("scale", scale);
+				}
 			}
 			case "potion" -> {
 				if (!values.has("potionName")) values.addProperty("potionName", displayName(name));
@@ -5971,6 +6012,12 @@ public final class WorkspaceApplicationService {
 			case "potioneffect" -> {
 				if (!values.has("effectName")) values.addProperty("effectName", displayName(name));
 				if (!values.has("isInstant")) values.addProperty("isInstant", false);
+				// White, as in the potion effect editor; the templates require a color.
+				if (!values.has("color")) {
+					JsonObject color = new JsonObject();
+					color.addProperty("value", -1);
+					values.add("color", color);
+				}
 			}
 			case "tab" -> {
 				if (!values.has("showSearch")) values.addProperty("showSearch", false);
@@ -6054,6 +6101,8 @@ public final class WorkspaceApplicationService {
 			case "keybind" -> {
 				if (!values.has("keyBindingName")) values.addProperty("keyBindingName", displayName(name));
 				if (!values.has("keyBindingCategoryKey")) values.addProperty("keyBindingCategoryKey", "misc");
+				// The first choice of the keybind editor: no key until the player assigns one.
+				if (!values.has("triggerKey")) values.addProperty("triggerKey", "NONE");
 			}
 			case "villagerprofession" -> {
 				if (!values.has("displayName")) values.addProperty("displayName", displayName(name));

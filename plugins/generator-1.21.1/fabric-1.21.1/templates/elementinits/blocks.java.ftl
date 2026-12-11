@@ -26,19 +26,6 @@
 
 package ${package}.init;
 
-<#assign hasTintedBlocks = false>
-<#list blocks as block>
-	<#if block.getModElement().getTypeString() == "block">
-		<#if block.tintType != "No tint">
-			<#assign hasTintedBlocks = true>
-		</#if>
-	<#elseif block.getModElement().getTypeString() == "plant">
-		<#if block.tintType != "No tint">
-			<#assign hasTintedBlocks = true>
-		</#if>
-	</#if>
-</#list>
-
 <#assign chunks = blocks?chunk(2500)>
 <#assign has_chunks = chunks?size gt 1>
 
@@ -91,16 +78,31 @@ public class ${JavaModName}Blocks {
 		return (B) Blocks.register(key, supplier.apply(BlockBehaviour.Properties.of()));
 	}
 
-	<#if hasTintedBlocks>
-	public static void clientLoad() {
+	<#-- Minecraft 1.21.1 draws every block without a registered layer as solid, so its transparent pixels turn black.
+		 The render_type of the imported NeoForge block models is a NeoForge extension that Fabric ignores. -->
+	@Environment(EnvType.CLIENT) public static void clientLoad() {
 		<#list blocks as block>
-			<#if block.getModElement().getTypeString() == "block" || block.getModElement().getTypeString() == "plant">
+			<#if block.getModElement().getTypeString() == "dimension">
+				BlockRenderLayerMap.INSTANCE.putBlock(${block.getModElement().getRegistryNameUpper()}_PORTAL, RenderType.translucent());
+			<#elseif block.getModElement().getTypeString() == "block" || block.getModElement().getTypeString() == "plant">
+				<#if renderLayer(block) != "solid">
+					BlockRenderLayerMap.INSTANCE.putBlock(${block.getModElement().getRegistryNameUpper()}, RenderType.${renderLayer(block)}());
+				</#if>
 				<#if block.tintType != "No tint">
 					 ${block.getModElement().getName()}Block.blockColorLoad();
 				</#if>
 			</#if>
 		</#list>
 	}
-	</#if>
 }
 <#-- @formatter:on -->
+
+<#function renderLayer block>
+	<#if block.getRenderType() == "cutout"><#return "cutout">
+	<#elseif block.getRenderType() == "cutout_mipped"><#return "cutoutMipped">
+	<#elseif block.getRenderType() == "translucent"><#return "translucent">
+	<#-- Blocks marked as transparent whose transparency type is still the default; opaque textures keep their mipmaps -->
+	<#elseif block.hasTransparency><#return "cutoutMipped">
+	<#else><#return "solid">
+	</#if>
+</#function>

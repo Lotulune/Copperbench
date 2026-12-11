@@ -14,12 +14,13 @@ import java.util.*;
 /** Versioned, side-effect-free creation discovery; available means all input shapes were projected. */
 public final class ElementFieldContract {
     private ElementFieldContract() {}
-    public static boolean supports(String type) { return Set.of("item", "recipe", "tool", "livingentity", "specialentity").contains(type); }
-    public static boolean modelledCreator(String type) { return Set.of("tool", "livingentity", "specialentity").contains(type); }
+    public static boolean supports(String type) { return Set.of("item", "recipe", "tool", "armor", "livingentity", "specialentity").contains(type); }
+    public static boolean modelledCreator(String type) { return Set.of("tool", "armor", "livingentity", "specialentity").contains(type); }
     public static Set<String> requiredOnCreate(String type) {
         return switch (type) {
             case "livingentity" -> Set.of("mobModelTexture");
             case "specialentity" -> Set.of("entityTexture");
+            case "armor" -> Set.of("armorTextureFile");
             default -> Set.of();
         };
     }
@@ -37,21 +38,32 @@ public final class ElementFieldContract {
                 if (issue != null) return issue;
             }
         }
-        for (String name : requiredForGeneration(type).stream().sorted().toList()) {
+        for (String name : requiredForGeneration(type, effective).stream().sorted().toList()) {
             JsonElement value = effective.get(name);
             if (value == null || value.isJsonNull() || value.isJsonPrimitive() && value.getAsString().isBlank())
                 return new BlockFieldContract.Issue("FIELD_REQUIRED", BlockFieldContract.path(raw, name),
                         "Supply " + name + (requiredOnCreate(type).contains(name)
-                                ? " using an imported entity texture from this workspace." : " before generating this element."));
+                                ? " using an imported " + textureKind(type) + " texture from this workspace."
+                                : " before generating this element."));
         }
         return null;
     }
 
-    static Set<String> requiredForGeneration(String type) {
+    private static String textureKind(String type) { return type.equals("armor") ? "armor" : "entity"; }
+
+    /** @param effective the values to generate, with the creation defaults filled in */
+    static Set<String> requiredForGeneration(String type, JsonObject effective) {
         return switch (type) {
             case "tool" -> Set.of("texture", "customModelName");
             case "livingentity" -> Set.of("mobModelTexture", "mobModelName", "aixml");
             case "specialentity" -> Set.of("entityTexture", "itemTexture");
+            case "armor" -> {
+                // A piece that is switched off generates no item, so it needs no item texture.
+                Set<String> required = new HashSet<>(Set.of("armorTextureFile"));
+                for (String piece : List.of("Helmet", "Body", "Leggings", "Boots"))
+                    if (new JsonPrimitive(true).equals(effective.get("enable" + piece))) required.add("texture" + piece);
+                yield required;
+            }
             default -> Set.of();
         };
     }
@@ -106,7 +118,8 @@ public final class ElementFieldContract {
                 descriptor.addProperty("defaultStage", "creation_before_generation_validation");
                 descriptor.addProperty("requiredOnCreate", requiredOnCreate(type).contains(name));
                 if (requiredOnCreate(type).contains(name))
-                    descriptor.addProperty("guidance", "Import an entity texture into this workspace before creation.");
+                    descriptor.addProperty("guidance", type.equals("armor") ? armorTextureGuidance(configuration)
+                            : "Import an entity texture into this workspace before creation.");
                 descriptor.addProperty("requiredByGenerator", field.isAnnotationPresent(javax.annotation.Nonnull.class));
                 if (field.isAnnotationPresent(NonNullMappable.class))
                     descriptor.addProperty("generatorDefault", field.getAnnotation(NonNullMappable.class).value());
@@ -120,6 +133,9 @@ public final class ElementFieldContract {
                     descriptor.addProperty("defaultFrom", type.equals("recipe") ? "payload.name" : "displayName");
                 }
                 if (type.equals("livingentity") && name.equals("mobName")) {
+                    descriptor.remove("default"); descriptor.addProperty("defaultFrom", "displayName");
+                }
+                if (type.equals("armor") && Set.of("helmetName", "bodyName", "leggingsName", "bootsName").contains(name)) {
                     descriptor.remove("default"); descriptor.addProperty("defaultFrom", "displayName");
                 }
                 fields.add(descriptor);
@@ -178,6 +194,14 @@ public final class ElementFieldContract {
         return result;
     }
 
+    private static String armorTextureGuidance(net.mcreator.generator.GeneratorConfiguration configuration) {
+        String folder = configuration.getSpecificRoot("armor_textures_dir");
+        return "Before creation, import the worn texture as two PNG files, <name>_layer_1.png (helmet, chestplate, boots) "
+                + "and <name>_layer_2.png (leggings)" + (folder == null ? "" : ", into "
+                + folder.replace("@MODASSETSROOT", "src/main/resources/assets/<modid>"))
+                + ". Then set armorTextureFile to <name>.";
+    }
+
     private static JsonObject descriptor(String name, JsonObject schema) {
         JsonObject result = new JsonObject(); result.addProperty("path", "/" + name);
         result.addProperty("compatibilityPath", "/fields/" + name); result.add("inputSchema", schema);
@@ -199,6 +223,8 @@ public final class ElementFieldContract {
             values.addProperty("mobModelTexture", "imported_entity.png");
         } else if (type.equals("specialentity")) {
             values.addProperty("entityTexture", "imported_boat");
+        } else if (type.equals("armor")) {
+            values.addProperty("armorTextureFile", "imported_armor");
         }
         payload.add("initialValues", values); return payload;
     }

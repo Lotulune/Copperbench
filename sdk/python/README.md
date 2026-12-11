@@ -93,7 +93,7 @@ Linux 的 `launcher` 使用发行包内的 `copperbench.sh`。省略时，从 `C
 
 `Workspace.open` 启动一个持续运行的本地 Java 核心进程，通过私有 stdin/stdout 管道直接调用 Core。它不创建 HTTP 端口，不启动 MCP，不读取 MCP 连接文件，也不要求 MCP token。Java 仍使用 Copperbench 自带的运行时；这不是把整个 Java 引擎嵌入 CPython 内存空间。
 
-创建 `tool`、`livingentity` 或 `specialentity` 前可查询 `get_mod_element_field_contract` 获取默认值和必填字段。工具可使用默认镐配置；生物需要工作区内已导入的 `mobModelTexture`（文件名含 `.png`），船等特殊实体需要 `entityTexture`（资源名；贴图选择器传入的 `.png` 文件名会自动规范化）。缺少贴图返回 `FIELD_REQUIRED`，找不到资源返回 `FIELD_REFERENCE_INVALID`。方块发光使用 `luminance`（例如 `15` 或 `{"fixedValue":15}`），遮光使用 `lightOpacity`；固定值均为 `0..15` 的整数，`lightValue` 不是当前字段名。
+创建 `tool`、`armor`、`livingentity` 或 `specialentity` 前可查询 `get_mod_element_field_contract` 获取默认值和必填字段。工具可使用默认镐配置；生物需要工作区内已导入的 `mobModelTexture`（文件名含 `.png`），船等特殊实体需要 `entityTexture`（资源名；贴图选择器传入的 `.png` 文件名会自动规范化）；盔甲需要 `armorTextureFile`（已导入的 `<名称>_layer_1.png` 与 `<名称>_layer_2.png` 中的 `<名称>`）。缺少贴图返回 `FIELD_REQUIRED`，找不到资源返回 `FIELD_REFERENCE_INVALID`。过程字段（如 `onEntityHitWith`）必须指向已有的过程，取返回值的字段还要求返回类型一致，否则同样返回 `FIELD_REFERENCE_INVALID`。方块发光使用 `luminance`（例如 `15` 或 `{"fixedValue":15}`），遮光使用 `lightOpacity`；固定值均为 `0..15` 的整数，`lightValue` 不是当前字段名。
 
 物品、方块、实体、音效等原版引用以工作区生成器的映射表为准，可用 `get_field_reference_options` 分页查询。部分原版物品在表里用旧键名，例如煤是 `Items.COAL#0`、木炭是 `Items.COAL#1`。写入 `Items.CHARCOAL`、`minecraft:charcoal` 这类能唯一对应到某个键的名字时，Core 会改存为该键，并在提交结果里附一条 `FIELD_REFERENCE_NORMALIZED`（info）诊断。表里找不到、生成时会被替换成兜底值（如空气）的名字返回 `FIELD_REFERENCE_INVALID`，诊断路径指向具体字段。
 

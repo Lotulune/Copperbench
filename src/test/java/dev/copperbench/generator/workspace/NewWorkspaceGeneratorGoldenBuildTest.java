@@ -565,6 +565,8 @@ class NewWorkspaceGeneratorGoldenBuildTest {
 		Random random = new Random(12);
 		AtomicLong ids = new AtomicLong(1_200);
 		UUID workspaceId = UUID.nameUUIDFromBytes(("stage12-" + generatorId).getBytes(StandardCharsets.UTF_8));
+		// The examples call these procedures, and Core rejects references to procedures that do not exist.
+		TestWorkspaceDataProvider.provideAndGenerateSampleElements(new Random(12), workspace);
 		List<String> names = new java.util.ArrayList<>();
 		JsonArray evidenceRows = new JsonArray();
 		try (MCreatorWorkspaceSession session = MCreatorWorkspaceSession.attach(workspace, workspaceId,

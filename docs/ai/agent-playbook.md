@@ -150,6 +150,11 @@ Procedure 可以先以空 `initialValues` 创建：
 是否 `committed` 就假定 Java 可编译。通过 `plan_workspace_changes` 批量创建 `code` 时不会隐式启动构建，
 apply 后应显式调用 `build_workspace`。
 
+任务失败时先看 `get_task` 的 `diagnostics`：`code` 保持稳定，`message.args.cause` 是脱敏后的真实原因
+（模板错误、异常信息、前几条编译错误，或 Gradle 的失败说明）；能定位到元素或生成器模板时，另有 `elementId`
+以及 `message.args` 中的 `elementName`、`elementType`、`template`、`templateLine`。任务日志里对应一行 `Cause: …`。
+没有 `cause` 表示产品没有拿到比 `code` 更具体的原因。
+
 复杂运行时不需要强塞进一个 Java 文件。`code` 的 `initialValues`/更新值支持可选的 `codeFiles` 数组；
 每项包含相对 `path` 与完整 `code`。路径必须是生成的主 Java 源文件所在 package 目录下的相对 `.java`
 路径，不能使用绝对路径或 `..`。Copperbench 会把这些附加文件登记为该 ModElement 的 associated files，

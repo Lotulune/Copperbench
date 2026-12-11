@@ -185,7 +185,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			GradleWorkspaceBackend.GenerationResult result = null;
 			if (backend.generatesSources()) {
 				job.progress(0.25, "task.sources.preparing", "Preparing generator dependencies and sources");
-				generationPreparation.prepare(state, executionRoot, operation, line -> job.log("info", line));
+				generationPreparation.prepare(state, executionRoot, operation, line -> job.gradleOutput(executionRoot, line));
 				if (job.cancellationRequested()) throw new InterruptedException("Source preparation cancelled");
 				job.progress(0.35, "task." + taskKind(operation) + ".generating", "Generating workspace sources");
 				result = backend.generate(executionRoot, state);
@@ -235,10 +235,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 				List<String> arguments = archiveOutput == null ? backend.gradleArguments(operation, executionRoot)
 						: archiveOutput.arguments(backend.gradleArguments(operation, executionRoot));
 				var process = processes.run(executionRoot, arguments, Duration.ofMinutes(15),
-						line -> {
-							job.log("info", line);
-							job.captureJavaCompileDiagnostic(executionRoot, line);
-						});
+						line -> job.gradleOutput(executionRoot, line));
 				if (process.exitCode() != 0)
 					throw new IllegalStateException(backend.displayName() + " build exited " + process.exitCode());
 				// Mod exports validate the selected archive-task receipt below. Its declared
@@ -259,7 +256,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 				var renderingObserved = new java.util.concurrent.atomic.AtomicBoolean();
 				var process = processes.run(executionRoot, backend.gradleArguments(operation, executionRoot), Duration.ZERO,
 						line -> {
-							job.log("info", line);
+							job.gradleOutput(executionRoot, line);
 							if (dev.copperbench.generator.fabric.Fabric1211ProcessRunner.isMinecraftClientRenderingLine(line)
 									&& renderingObserved.compareAndSet(false, true))
 								job.progress(0.7, "task.run_client.rendering", "Client graphics initialized; inspect the game window and close it normally when finished");
@@ -299,7 +296,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 				Files.writeString(eula, "eula=true\n", StandardCharsets.UTF_8);
 				backend.prepareServerRun(executionRoot);
 				var process = processes.run(executionRoot, backend.gradleArguments(operation, executionRoot), Duration.ofMinutes(20),
-						line -> job.log("info", line));
+						line -> job.gradleOutput(executionRoot, line));
 				if (process.exitCode() != 0) {
 					JsonObject args = new JsonObject();
 					args.addProperty("exitCode", process.exitCode());
@@ -322,7 +319,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			} else if (operation == Operation.RUN_DATAGEN) {
 				job.progress(0.55, "task." + taskKind(operation) + ".running", "Running managed task");
 				var process = processes.run(executionRoot, backend.gradleArguments(operation, executionRoot), Duration.ofMinutes(20),
-						line -> job.log("info", line));
+						line -> job.gradleOutput(executionRoot, line));
 				if (process.exitCode() != 0) {
 					JsonObject args = new JsonObject();
 					args.addProperty("exitCode", process.exitCode());
@@ -346,16 +343,24 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			String failureId = UUID.randomUUID().toString();
 			LOG.error("Generator source preparation failed {}", failureId, exception);
 			job.log("error", exception.code() + ": " + exception.getMessage());
+			TaskFailureCause cause = switch (exception.code()) {
+				// These already name the file or input to act on.
+				case "GENERATION_SOURCE_CONFLICT", "GENERATION_INPUT_CHANGED" -> null;
+				default -> job.failureCause(exception);
+			};
 			JsonObject args = new JsonObject(); args.addProperty("reason", exception.getMessage());
             exception.details().entrySet().forEach(entry -> args.add(entry.getKey(), entry.getValue()));
             if (exception.code().equals("GENERATOR_LOCAL_IPC_UNAVAILABLE"))
 				job.fail(exception.code(), failureId, taskKind(operation), "diagnostic.generator_local_ipc_unavailable",
-                        "Loom could not access its local IPC file. Retry from the desktop product or a normal local terminal; dependency mirrors do not repair local IPC.", args);
+                        "Loom could not access its local IPC file. Retry from the desktop product or a normal local terminal; dependency mirrors do not repair local IPC.", args, cause);
             else if (exception.code().equals("GENERATOR_DECOMPILATION_FAILED"))
                 job.fail(exception.code(), failureId, taskKind(operation), "diagnostic.generator_decompilation_failed",
-                        "Minecraft source decompilation failed. Inspect the decompiler and system logs for memory pressure, process termination or another cause; a download failure is not established.", args);
-			else job.fail(exception.code(), failureId, taskKind(operation), "diagnostic.generator_preparation_failed",
-					"Generator preparation failed: {reason}", args);
+                        "Minecraft source decompilation failed. Inspect the decompiler and system logs for memory pressure, process termination or another cause; a download failure is not established.", args, cause);
+			else if (cause == null)
+				job.fail(exception.code(), failureId, taskKind(operation), "diagnostic.generator_preparation_failed",
+						"Generator preparation failed: {reason}", args);
+			else job.failBecause(exception.code(), failureId, taskKind(operation), "diagnostic.generator_preparation_failed_because",
+					"Generator preparation failed: {cause}", args, cause);
 		} catch (VerifiedArtifactExporter.VerificationException exception) {
 			job.log("error", exception.getMessage());
 			JsonObject args = new JsonObject(); args.addProperty("reason", exception.getMessage());
@@ -364,8 +369,11 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 		} catch (GameTestSupport.TestSetupException exception) {
 			if (job.isCancelled() || job.cancellationRequested()) return;
 			job.log("error", exception.getMessage());
-			job.fail(exception.code(), UUID.randomUUID().toString(), taskKind(operation),
+			TaskFailureCause cause = exception.code().equals("GAMETEST_BUILD_FAILED") ? job.processFailureCause() : null;
+			if (cause == null) job.fail(exception.code(), UUID.randomUUID().toString(), taskKind(operation),
 					"diagnostic.gametest_setup_failed", exception.getMessage(), null);
+			else job.failBecause(exception.code(), UUID.randomUUID().toString(), taskKind(operation),
+					"diagnostic.gametest_build_failed_because", "The tested mod could not be built: {cause}", null, cause);
 		} catch (WorkspaceExecutionSnapshot.SnapshotException exception) {
 			if (job.isCancelled() || job.cancellationRequested()) return;
 			job.fail(exception.code(), UUID.randomUUID().toString(), taskKind(operation),
@@ -395,15 +403,21 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			args.addProperty("workspaceRoot", exception.workspaceRoot().toString());
 			args.addProperty("reason", exception.getCause() == null ? exception.getMessage()
 					: exception.getCause().getMessage());
-			job.fail(code, failureId, taskKind(operation), "diagnostic.workspace_task_failed",
+			TaskFailureCause cause = job.failureCause(exception.getCause() == null ? exception : exception.getCause());
+			if (cause == null) job.fail(code, failureId, taskKind(operation), "diagnostic.workspace_task_failed",
 					"The {backend} {task} task could not start its Gradle process.", args);
+			else job.failBecause(code, failureId, taskKind(operation), "diagnostic.workspace_process_start_failed_because",
+					"The {backend} {task} task could not start its Gradle process: {cause}", args, cause);
 		} catch (Exception exception) {
 			if (job.isCancelled() || job.cancellationRequested()) return;
 			String failureId = UUID.randomUUID().toString();
 			LOG.error("Workspace task failure {} (backend={}, operation={}, workspaceId={})", failureId,
 					backend.displayName(), operation, workspaceId, exception);
-			job.fail(backend.diagnosticPrefix() + "_" + taskKind(operation).toUpperCase(Locale.ROOT) + "_FAILED",
-					failureId, taskKind(operation));
+			String code = backend.diagnosticPrefix() + "_" + taskKind(operation).toUpperCase(Locale.ROOT) + "_FAILED";
+			TaskFailureCause cause = job.failureCause(exception);
+			if (cause == null) job.fail(code, failureId, taskKind(operation));
+			else job.failBecause(code, failureId, taskKind(operation), "diagnostic.workspace_task_failed_because",
+					"The {backend} {task} task failed: {cause}", null, cause);
 		} finally {
 			if (inputMonitor != null) try { inputMonitor.close(); }
 			catch (java.io.IOException failure) { LOG.warn("Could not close task input observation {}", job.id(), failure); }
@@ -441,9 +455,8 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			boolean serverAuthorized = payload.has("serverEulaAuthorized") && payload.get("serverEulaAuthorized").getAsBoolean();
 			GameTestSupport.requireServerAuthorization(backend.gameTestEnvironment(), serverAuthorized);
 			job.progress(0.45, "task.run_gametest.building", "Building the frozen workspace for acceptance");
-			var build = processes.run(snapshot, backend.gradleArguments(Operation.BUILD_WORKSPACE, snapshot), Duration.ofMinutes(20), line -> {
-				job.log("info", line); job.captureJavaCompileDiagnostic(snapshot, line);
-			});
+			var build = processes.run(snapshot, backend.gradleArguments(Operation.BUILD_WORKSPACE, snapshot), Duration.ofMinutes(20),
+					line -> job.gradleOutput(snapshot, line));
 			if (build.exitCode() != 0) throw new GameTestSupport.TestSetupException("GAMETEST_BUILD_FAILED", "Tested mod build exited " + build.exitCode());
 			if (!configuration.hostMods().isEmpty())
 				job.progress(0.55, "task.run_gametest.host_mods", "Preparing the mods the acceptance host loads");
@@ -539,7 +552,11 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 		String failureId = UUID.randomUUID().toString();
 		LOG.error("Workspace task failure {} (backend={}, operation={}, workspaceId={}, code={}, args={})", failureId,
 				backend.displayName(), operation, workspaceId, code, args);
-		job.fail(code, failureId, taskKind(operation), messageKey, fallback, args);
+		// An exit code alone says nothing; a missing display or OpenGL already explains itself.
+		TaskFailureCause cause = messageKey.equals("diagnostic.task_process_exited") ? job.processFailureCause() : null;
+		if (cause == null) job.fail(code, failureId, taskKind(operation), messageKey, fallback, args);
+		else job.failBecause(code, failureId, taskKind(operation), "diagnostic.task_process_exited_because",
+				"The {backend} {task} task exited with code {exitCode}: {cause}", args, cause);
 	}
 
 
@@ -987,6 +1004,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 		private final List<JsonObject> diagnosticEntries = new ArrayList<>();
 		private final Map<String, JsonObject> sourcePreviews = new HashMap<>();
 		private final Set<String> javaCompileDiagnosticKeys = new HashSet<>();
+		private final GradleFailureOutput gradleFailure = new GradleFailureOutput();
 		private Future<?> future;
 		private Path executionRoot;
 		private long sourceRevision;
@@ -1131,18 +1149,49 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			fail(code, failureId, taskKind, "diagnostic.bundled_jdk_missing", detail, null);
 		}
 
+		/** Fails with the message that names the most of its cause: the element, the template, or only the error. */
+		private void failBecause(String code, String failureId, String taskKind, String messageKey, String fallback,
+				JsonObject extraArgs, TaskFailureCause cause) {
+			if (cause.elementName() != null && cause.template() != null) {
+				messageKey = "diagnostic.element_template_failed";
+				fallback = "Could not generate {elementType} \"{elementName}\": template {template} failed. {cause}";
+			} else if (cause.elementName() != null) {
+				messageKey = "diagnostic.element_generation_failed";
+				fallback = "Could not generate {elementType} \"{elementName}\": {cause}";
+			} else if (cause.template() != null) {
+				messageKey = "diagnostic.generator_template_failed";
+				fallback = "Generator template {template} failed: {cause}";
+			}
+			fail(code, failureId, taskKind, messageKey, fallback, extraArgs, cause);
+		}
+
+		private TaskFailureCause failureCause(Throwable failure) {
+			return TaskFailureCause.of(failure, gradleFailure.summary(), executionRoot, workspaceRoots.apply(workspaceId));
+		}
+
+		/** The cause as the Gradle process itself reported it, or null when it reported none. */
+		private TaskFailureCause processFailureCause() {
+			return TaskFailureCause.ofText(gradleFailure.summary(), executionRoot, workspaceRoots.apply(workspaceId));
+		}
+
 		private void fail(String code, String failureId, String taskKind, String messageKey, String fallback,
 				JsonObject extraArgs) {
+			fail(code, failureId, taskKind, messageKey, fallback, extraArgs, null);
+		}
+
+		private void fail(String code, String failureId, String taskKind, String messageKey, String fallback,
+				JsonObject extraArgs, TaskFailureCause cause) {
 			synchronized (this) {
 				if (!isRunning()) return;
 				failVerification(code);
 			}
+			if (cause != null) log("error", cause.logLine());
 			log("error", "Task failed. Error ID: " + failureId);
 			WorkspaceTaskGateway.TaskEvent diagnosticsEvent;
 			WorkspaceTaskGateway.TaskEvent completedEvent;
 			synchronized (this) {
 				if (!isRunning()) return;
-				addFailureDiagnostic(code, failureId, taskKind, messageKey, fallback, extraArgs);
+				addFailureDiagnostic(code, failureId, taskKind, messageKey, fallback, extraArgs, cause);
 				completeFailure();
 				List<JsonObject> diagnostics = diagnostics();
 				diagnosticsEvent = new WorkspaceTaskGateway.TaskEvent(workspaceId, id(), "diagnostics_changed", summary,
@@ -1162,24 +1211,30 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 		}
 
 		private void addFailureDiagnostic(String code, String failureId, String taskKind, String messageKey,
-				String fallback, JsonObject extraArgs) {
+				String fallback, JsonObject extraArgs, TaskFailureCause cause) {
 			if (code.equals("GENERATION_SOURCE_CONFLICT") && extraArgs != null
 					&& extraArgs.has("conflicts") && extraArgs.get("conflicts").isJsonArray()
 					&& !extraArgs.getAsJsonArray("conflicts").isEmpty()) {
 				for (JsonElement conflict : extraArgs.getAsJsonArray("conflicts"))
-					addFailureDiagnostic(code, failureId, taskKind, messageKey, fallback, extraArgs,
+					addFailureDiagnostic(code, failureId, taskKind, messageKey, fallback, extraArgs, cause,
 							conflict.isJsonObject() ? conflict.getAsJsonObject() : null);
-			} else addFailureDiagnostic(code, failureId, taskKind, messageKey, fallback, extraArgs, null);
+			} else addFailureDiagnostic(code, failureId, taskKind, messageKey, fallback, extraArgs, cause, null);
 		}
 
 		private void addFailureDiagnostic(String code, String failureId, String taskKind, String messageKey,
-				String fallback, JsonObject extraArgs, JsonObject sourceConflict) {
+				String fallback, JsonObject extraArgs, TaskFailureCause cause, JsonObject sourceConflict) {
 			JsonObject args = new JsonObject();
 			args.addProperty("backend", backend.displayName());
 			args.addProperty("task", taskKind);
 			args.addProperty("failureId", failureId);
 			if (extraArgs != null)
 				extraArgs.entrySet().forEach(entry -> args.add(entry.getKey(), entry.getValue().deepCopy()));
+			UUID elementId = null;
+			if (cause != null) {
+				cause.args().entrySet().forEach(entry -> args.add(entry.getKey(), entry.getValue()));
+				WorkspaceState.Element element = element(cause);
+				if (element != null) elementId = element.id();
+			}
 			String relative = sourceConflictPath(sourceConflict);
 			String path = relative == null ? null : "/" + relative;
 			JsonObject preview = null;
@@ -1203,7 +1258,8 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			diagnostic.add("message", localized(messageKey, fallback, args));
 			if (path == null) diagnostic.add("path", JsonNull.INSTANCE);
 			else diagnostic.addProperty("path", path);
-			diagnostic.add("elementId", JsonNull.INSTANCE);
+			if (elementId == null) diagnostic.add("elementId", JsonNull.INSTANCE);
+			else diagnostic.addProperty("elementId", elementId.toString());
 			diagnostic.addProperty("recoverable", true);
 			JsonObject action = new JsonObject();
 			action.addProperty("id", "open_logs");
@@ -1214,6 +1270,14 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			actionPayload.addProperty("taskId", id().toString());
 			action.add("payload", actionPayload);
 			JsonArray actions = new JsonArray();
+			if (elementId != null) {
+				JsonObject locate = new JsonObject();
+				locate.addProperty("id", "locate_element");
+				locate.add("label", localized("action.open_element", "Open element"));
+				locate.addProperty("kind", "open_field");
+				locate.add("target", JsonNull.INSTANCE);
+				actions.add(locate);
+			}
 			if (preview != null) {
 				sourcePreviews.put(path, preview);
 				JsonObject source = new JsonObject();
@@ -1226,6 +1290,13 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			actions.add(action);
 			diagnostic.add("actions", actions);
 			diagnosticEntries.add(diagnostic);
+		}
+
+		/** The workspace element a failure names; the generator's own element names are unique only per type. */
+		private WorkspaceState.Element element(TaskFailureCause cause) {
+			if (cause.elementName() == null || sourceState == null) return null;
+			return sourceState.elements().stream().filter(element -> element.name().equals(cause.elementName())
+					&& element.type().equals(cause.elementType())).findFirst().orElse(null);
 		}
 
 		private static String sourceConflictPath(JsonObject conflict) {
@@ -1274,6 +1345,13 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 			return target;
 		}
 
+		/** Logs a line of a Gradle run and keeps what explains a failure of that run. */
+		private void gradleOutput(Path executionRoot, String line) {
+			log("info", line);
+			gradleFailure.line(line);
+			captureJavaCompileDiagnostic(executionRoot, line);
+		}
+
 		private void captureJavaCompileDiagnostic(Path executionRoot, String line) {
 			Matcher matcher = JAVA_COMPILE_ERROR.matcher(line == null ? "" : line.trim());
 			if (!matcher.matches())
@@ -1290,6 +1368,7 @@ public final class GradleWorkspaceTaskGateway implements WorkspaceTaskGateway, A
 					|| sourceState.element(elementId).ownership().equals("manual"))) elementId = null;
 			synchronized (this) {
 				if (isRunning() && javaCompileDiagnosticKeys.add(key)) {
+					gradleFailure.compileError(path, lineNumber, compilerMessage);
 					addDiagnostic("JAVA_COMPILE_ERROR", message, path, elementId);
 					JsonObject diagnostic = diagnosticEntries.getLast();
 					for (var raw : diagnostic.getAsJsonArray("actions")) {

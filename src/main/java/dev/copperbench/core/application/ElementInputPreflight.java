@@ -48,7 +48,7 @@ final class ElementInputPreflight {
         JsonObject effective = ElementFieldCodec.gson().toJsonTree(
                 StructuredElementDefaults.forType(type, null, null, "")).getAsJsonObject();
         BlockFieldContract.merged(values).entrySet().forEach(entry -> effective.add(entry.getKey(), entry.getValue()));
-        for (String field : ElementFieldContract.requiredForGeneration(type).stream().sorted().toList()) {
+        for (String field : ElementFieldContract.requiredForGeneration(type, effective).stream().sorted().toList()) {
             if (field.equals("mobModelName") || field.equals("customModelName"))
                 require(issues, effective.get(field), fieldPath(values, field, elementId), "string", elementId,
                         "Choose a built-in or imported model name; omit this field to keep the default model.");
@@ -57,7 +57,8 @@ final class ElementInputPreflight {
                         "Supply entity AI Blockly XML; omit this field to keep the default AI.");
             else
                 texture(issues, values, effective, field,
-                        field.equals("entityTexture") || field.equals("mobModelTexture") ? "entity" : "item", elementId);
+                        field.equals("entityTexture") || field.equals("mobModelTexture") ? "entity"
+                                : field.equals("armorTextureFile") ? "armor" : "item", elementId);
         }
         return withMissingFields(issues);
     }
@@ -69,7 +70,7 @@ final class ElementInputPreflight {
         List.of("field", "expectedType", "actualType", "repairHint", "missingFields").forEach(metadata::add);
         result.add("metadataFields", metadata);
         JsonObject required = new JsonObject();
-        for (String type : List.of("tool", "specialentity", "livingentity")) {
+        for (String type : List.of("tool", "armor", "specialentity", "livingentity")) {
             JsonArray fields = new JsonArray();
             ElementFieldContract.requiredOnCreate(type).stream().sorted().forEach(fields::add);
             required.add(type, fields);

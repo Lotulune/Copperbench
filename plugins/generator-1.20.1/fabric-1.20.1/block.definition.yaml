@@ -697,7 +697,7 @@ tags:
       - "${data.vibrationalEvents?has_content}"
     entryprovider: getVibrationalEvents()
 
-field_exclusions: [transparencyType, displayFluidOverlay, beaconColorModifier, aiPathNodeType, plantsGrowOn, canRedstoneConnect, onDestroyedByPlayer,
+field_exclusions: [displayFluidOverlay, beaconColorModifier, aiPathNodeType, plantsGrowOn, canRedstoneConnect, onDestroyedByPlayer,
                    additionalHarvestCondition, hasEnergyStorage, energyCapacity, energyMaxReceive, energyMaxExtract, energyInitial, isFluidTank, fluidCapacity, fluidRestrictions,
                    tintType]
 
