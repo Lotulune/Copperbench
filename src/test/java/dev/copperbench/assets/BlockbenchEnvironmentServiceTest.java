@@ -4,8 +4,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.InetSocketAddress;
+import java.nio.channels.spi.AbstractInterruptibleChannel;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -16,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import io.modelcontextprotocol.spec.McpClientTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import reactor.core.publisher.Mono;
@@ -193,6 +197,60 @@ class BlockbenchEnvironmentServiceTest {
 		assertFalse(worker.get().isAlive());
 		assertEquals(0, network.get());
 		assertEquals("unverified", result.getAsJsonObject("editor").get("state").getAsString());
+	}
+
+	/**
+	 * Detection blocked in an interruptible channel. The interrupting thread closes the channel itself, so the close hook
+	 * runs inside the service's cancel call and holds it there until detection has returned its late result.
+	 */
+	private static final class DetectionReturningDuringCancellation extends AbstractInterruptibleChannel
+			implements Supplier<BlockbenchInstallationDetector.Installation> {
+		final CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+		volatile Thread worker, canceller;
+
+		@Override public BlockbenchInstallationDetector.Installation get() {
+			worker = Thread.currentThread();
+			begin();
+			entered.countDown();
+			try { release.await(); } catch (InterruptedException ignored) { /* As native detection can. */ }
+			Thread.interrupted();
+			return installed(); // Without end(), which would wait for the close hook below to finish.
+		}
+
+		@Override protected void implCloseChannel() {
+			canceller = Thread.currentThread();
+			release.countDown();
+			// The worker cannot terminate before the cancel call returns, so this always waits its full time. A slower
+			// worker can only hide a regression, never fail a correct service.
+			try { worker.join(Duration.ofMillis(500)); } catch (InterruptedException exception) { Thread.currentThread().interrupt(); }
+		}
+	}
+
+	@ParameterizedTest @ValueSource(strings = {"timeout", "cancelled"})
+	void detectionReturningDuringCancellationIsDiscarded(String state) throws Exception {
+		var detection = new DetectionReturningDuringCancellation();
+		AtomicInteger network = new AtomicInteger();
+		var service = new BlockbenchEnvironmentService(detection, Duration.ofSeconds(3),
+				state.equals("timeout") ? Duration.ofMillis(150) : Duration.ofSeconds(30), (endpoint, auth) -> {
+			network.incrementAndGet(); throw new AssertionError("Late network access");
+		}, null);
+		AtomicReference<JsonObject> inspected = new AtomicReference<>();
+		Thread caller = Thread.ofPlatform().start(() -> inspected.set(service.inspect(probePayload())));
+		assertTrue(detection.entered.await(5, TimeUnit.SECONDS));
+		if (state.equals("cancelled")) caller.interrupt();
+		caller.join(10_000);
+		JsonObject result = inspected.get();
+		assertNotNull(result);
+		assertSame(caller, detection.canceller, "Detection must have returned inside the service's cancel call");
+		assertEquals(state, result.get("inspectionState").getAsString());
+		assertEquals(state, result.getAsJsonObject("mcp").get("state").getAsString());
+		JsonObject editor = result.getAsJsonObject("editor");
+		assertEquals("unverified", editor.get("state").getAsString(), result::toString);
+		assertEquals("BLOCKBENCH_DETECTION_" + state.toUpperCase(java.util.Locale.ROOT), editor.get("diagnosticCode").getAsString());
+		assertFalse(editor.get("available").getAsBoolean());
+		detection.worker.join(2000);
+		assertFalse(detection.worker.isAlive());
+		assertEquals(0, network.get());
 	}
 
 	@Test void busyRequestsDoNotQueueAndInterruptingCallersReleasesTheWorkers() throws Exception {
