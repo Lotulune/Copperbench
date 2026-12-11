@@ -95,18 +95,25 @@ public final class BlockbenchEnvironmentService {
 		Thread.ofVirtual().name("blockbench-discovery").start(discovery);
 		try { return discovery.get(totalBudget.toNanos(), TimeUnit.NANOSECONDS); }
 		catch (TimeoutException exception) {
-			cancelled.set(true);
-			discovery.cancel(true);
-			return interruptedResult(progress.get(), endpoint, probe, "timeout");
+			return interruptedResult(abandon(discovery, progress, cancelled), endpoint, probe, "timeout");
 		} catch (InterruptedException exception) {
-			cancelled.set(true);
-			discovery.cancel(true);
+			JsonObject reached = abandon(discovery, progress, cancelled);
 			Thread.currentThread().interrupt();
-			return interruptedResult(progress.get(), endpoint, probe, "cancelled");
+			return interruptedResult(reached, endpoint, probe, "cancelled");
 		} catch (ExecutionException exception) {
 			logFailure("environment", exception.getCause());
 			return interruptedResult(progress.get(), endpoint, probe, "initialization_error");
 		}
+	}
+
+	/** Cancels the worker and returns the progress it had made until then. */
+	private static JsonObject abandon(FutureTask<JsonObject> discovery, AtomicReference<JsonObject> progress,
+			AtomicBoolean cancelled) {
+		// Read before cancelling: the interrupt can make detection return at once and publish a late result.
+		JsonObject reached = progress.get();
+		cancelled.set(true);
+		discovery.cancel(true);
+		return reached;
 	}
 
 	private static JsonObject baseResult() {
