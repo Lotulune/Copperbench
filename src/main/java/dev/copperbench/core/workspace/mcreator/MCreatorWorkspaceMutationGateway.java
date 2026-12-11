@@ -235,6 +235,7 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 	}
 
 	@Override public JsonArray canonicalizeReferences(String elementType, JsonObject values, JsonObject previousValues) {
+		ProcedureReferences.require(workspace, elementType, values);
 		JsonArray rewrites = new JsonArray();
 		for (var rewrite : ElementReferenceCanonicalizer.canonicalize(workspace, elementType, values, previousValues)) {
 			JsonObject entry = new JsonObject();
@@ -355,6 +356,7 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 	@Override public void validateWorkspacePlan(WorkspaceState before, WorkspaceState after) {
 		Map<String, PlannedSourceOwner> claims = new LinkedHashMap<>();
 		Path workspaceRoot = workspace.getWorkspaceFolder().toPath().toAbsolutePath().normalize();
+		ProcedureReferences.require(after, changedElements(before, after), this::find);
 		for (Element element : after.elements()) {
 			ModElement existing = find(element.id());
 			validateSupportedChanges(before.element(element.id()), element);
@@ -480,6 +482,8 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 			Element affectedElement) throws Exception {
 		ModElement existing = find(affectedElement.id());
 		Element previous = before.element(affectedElement.id());
+		if (operation != Operation.DELETE_MOD_ELEMENT)
+			ProcedureReferences.require(after, List.of(affectedElement), this::find);
 		String storedName = existing == null ? affectedElement.name() : existing.getName();
 		List<Path> pendingPaths = plannedRollbackPaths(before, after);
 		FileSnapshot snapshot = FileSnapshot.capture(workspace, storedName, existing, pendingPaths);
@@ -585,12 +589,23 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 
 			for (Element element : beforeElements.values())
 				if (!afterElements.containsKey(element.id())) delete(find(element.id()), false);
+			List<UUID> awaitingProcedures = new java.util.ArrayList<>();
 			for (Element element : afterElements.values()) {
 				Element previous = beforeElements.get(element.id());
+				if ((previous == null || !sameContent(previous, element))
+						&& ProcedureReferences.names(element.type(), element.values()).stream()
+								.anyMatch(name -> !workspace.containsModElement(name)))
+					awaitingProcedures.add(element.id());
 				if (previous == null) create(element);
 				else if (!sameContent(previous, element)) update(find(element.id()), previous, element);
 				if ("code".equals(element.type()) && after.element(element.id()) != null)
 					after.replaceElement(element);
+			}
+			// The templates leave out a trigger whose procedure does not exist yet, so an element the plan lists
+			// before its procedure is generated again now that the whole plan is in the workspace.
+			for (UUID elementId : awaitingProcedures) {
+				ModElement element = find(elementId);
+				if (!element.isCodeLocked()) generateRegisteredSources(element.getGeneratableElement());
 			}
 			// Deletes remove element-owned files and localization/tag links immediately, but generator-owned
 			// base registries/imports are shared across the workspace. Refresh them once from the final plan
@@ -598,9 +613,8 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 			generateWorkspaceBaseIfReady();
 			if (artifacts != null) for (WorkspacePlanArtifact artifact : artifacts)
 				writePlanArtifact(artifact);
-			MCreatorGenerationPreparation.recordPending(workspace, plannedPaths, after.elements().stream()
-					.filter(element -> before.element(element.id()) == null || !sameContent(before.element(element.id()), element))
-					.map(Element::name).toList());
+			MCreatorGenerationPreparation.recordPending(workspace, plannedPaths,
+					changedElements(before, after).stream().map(Element::name).toList());
 
 			workspace.getFileManager().saveWorkspaceDirectlyAndWait();
 			workspace.getFileManager().advanceProductRevision(before.id(), before.revision(), registries);
@@ -649,6 +663,11 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 			throw new IOException("Template asset verification failed after write: "
 					+ displayPath(workspaceRoot, target));
 	}
+	private static List<Element> changedElements(WorkspaceState before, WorkspaceState after) {
+		return after.elements().stream().filter(element -> before.element(element.id()) == null
+				|| !sameContent(before.element(element.id()), element)).toList();
+	}
+
 	private static boolean sameContent(Element left, Element right) {
 		return left.type().equals(right.type()) && left.name().equals(right.name())
 				&& left.displayName().equals(right.displayName()) && left.state().equals(right.state())
@@ -974,6 +993,8 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 			tool.texture = canonicalTexture(tool.texture);
 			validateTexture(tool.texture == null ? "" : tool.texture.getRawTextureName(), "texture",
 					net.mcreator.ui.workspace.resources.TextureType.ITEM, true, element);
+		} else if (definition instanceof net.mcreator.element.types.Armor armor) {
+			validateArmorTextures(armor, element);
 		} else if (definition instanceof net.mcreator.element.types.LivingEntity entity) {
 			validateTexture(entity.mobModelTexture, "mobModelTexture",
 					net.mcreator.ui.workspace.resources.TextureType.ENTITY, false, element);
@@ -985,6 +1006,39 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 			validateTexture(entity.itemTexture == null ? "" : entity.itemTexture.getRawTextureName(), "itemTexture",
 					net.mcreator.ui.workspace.resources.TextureType.ITEM, true, element);
 		}
+	}
+
+	private void validateArmorTextures(net.mcreator.element.types.Armor armor, Element element) {
+		armor.textureHelmet = canonicalTexture(armor.textureHelmet);
+		armor.textureBody = canonicalTexture(armor.textureBody);
+		armor.textureLeggings = canonicalTexture(armor.textureLeggings);
+		armor.textureBoots = canonicalTexture(armor.textureBoots);
+		if (armor.enableHelmet) validatePieceTexture(armor.textureHelmet, "textureHelmet", element);
+		if (armor.enableBody) validatePieceTexture(armor.textureBody, "textureBody", element);
+		if (armor.enableLeggings) validatePieceTexture(armor.textureLeggings, "textureLeggings", element);
+		if (armor.enableBoots) validatePieceTexture(armor.textureBoots, "textureBoots", element);
+
+		// One name stands for the two layer files the worn armor is drawn from.
+		String path = BlockFieldContract.path(element.values(), "armorTextureFile");
+		String name = armor.armorTextureFile;
+		if (name == null || name.isBlank())
+			throw new ElementFieldException("FIELD_REQUIRED", path, element.id(), "Select an armor texture.");
+		File folder = workspace.getFolderManager().getTexturesFolder(net.mcreator.ui.workspace.resources.TextureType.ARMOR);
+		if (folder == null) return;
+		Path directory = folder.toPath().toAbsolutePath().normalize();
+		for (File layer : workspace.getFolderManager().getArmorTextureFilesForName(name)) {
+			Path file = layer.toPath().toAbsolutePath().normalize();
+			if (!name.matches("[a-z0-9_.-]+") || !file.getParent().equals(directory) || !Files.isRegularFile(file))
+				throw new ElementFieldException("FIELD_REFERENCE_INVALID", path, element.id(),
+						"Import the armor texture as <name>_layer_1.png and <name>_layer_2.png into "
+								+ displayPath(workspace.getWorkspaceFolder().toPath().toAbsolutePath().normalize(), directory)
+								+ ", then select <name> without the layer suffix or extension.");
+		}
+	}
+
+	private void validatePieceTexture(TextureHolder texture, String field, Element element) {
+		validateTexture(texture == null ? "" : texture.getRawTextureName(), field,
+				net.mcreator.ui.workspace.resources.TextureType.ITEM, true, element);
 	}
 
 	private TextureHolder canonicalTexture(TextureHolder texture) {
@@ -1036,13 +1090,6 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 			}
 		}
 		block.name = element.displayName();
-		if (block.luminance != null && block.luminance.getName() != null && !block.luminance.getName().isBlank()) {
-			ModElement procedure = workspace.getModElementByName(block.luminance.getName());
-			if (procedure == null || !procedure.getType().equals(ModElementType.PROCEDURE)
-					|| !"number".equals(procedure.getMetadata("return_type")))
-				throw new ElementFieldException("FIELD_REFERENCE_INVALID", "/luminance/name", element.id(),
-						"Select an existing procedure that returns a number, or supply a fixed light level from 0 to 15.");
-		}
 		if (block.guiBoundTo != null && !block.guiBoundTo.isBlank()) {
 			ModElement gui = workspace.getModElementByName(block.guiBoundTo);
 			if (gui == null || !gui.getTypeString().equals("gui"))
@@ -1118,12 +1165,9 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 	}
 
 	private net.mcreator.element.parts.procedure.Procedure procedureReference(JsonObject values, String key) {
-		String name = string(values, key, "");
-		if (name.isBlank()) return null;
-		ModElement target = workspace.getModElementByName(name);
-		if (target == null || !target.getType().equals(ModElementType.PROCEDURE))
-			throw new IllegalStateException("Procedure reference " + key + " does not target a Procedure element: " + name);
-		return new net.mcreator.element.parts.procedure.Procedure(name);
+		// ProcedureReferences has checked the name against the whole plan, which may create the procedure later.
+		if (string(values, key, "").isBlank()) return null;
+		return GENERIC_FIELD_GSON.fromJson(values.get(key), net.mcreator.element.parts.procedure.Procedure.class);
 	}
 
 	private Recipe newRecipe(ModElement modElement, Element element) {

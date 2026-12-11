@@ -34,7 +34,7 @@ final class FieldContractProjection {
         contracts.add("code", CodeFieldContract.capabilities());
         contracts.add("procedure", ProcedureFieldContract.capabilities());
         // The compatibility table only advertises complete creation contracts.
-        for (String type : List.of("item", "recipe", "tool", "livingentity", "specialentity")) {
+        for (String type : List.of("item", "recipe", "tool", "armor", "livingentity", "specialentity")) {
             JsonObject contract = ElementFieldContract.discover(type, generatorId);
             if (contract.get("complete").getAsBoolean()) contracts.add(type, contract);
         }
@@ -42,7 +42,7 @@ final class FieldContractProjection {
     }
 
     /**
-     * The creation contract a type other than the generic ones (item, recipe, tool, entities) has of its own, exactly
+     * The creation contract a type other than the generic ones (item, recipe, tool, armor, entities) has of its own, exactly
      * as {@link #environment} publishes it for this generator, or null when it publishes none or marks it unsupported.
      */
     static JsonObject dedicated(String type, String generatorId) {

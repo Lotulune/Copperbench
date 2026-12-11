@@ -3,6 +3,9 @@ package dev.copperbench.core.application;
 import com.google.gson.JsonObject;
 import net.mcreator.element.GeneratableElement;
 import net.mcreator.element.parts.*;
+import net.mcreator.element.parts.procedure.LogicProcedure;
+import net.mcreator.element.parts.procedure.StringListProcedure;
+import net.mcreator.element.types.Armor;
 import net.mcreator.element.types.Item;
 import net.mcreator.element.types.Block;
 import net.mcreator.element.types.Recipe;
@@ -13,6 +16,7 @@ import net.mcreator.element.types.interfaces.LimitedOptions;
 import net.mcreator.workspace.Workspace;
 import net.mcreator.workspace.elements.ModElement;
 import java.lang.reflect.Modifier;
+import java.util.List;
 
 /** Pure construction defaults shared by discovery and the persisted definition adapter. */
 public final class StructuredElementDefaults {
@@ -87,6 +91,7 @@ public final class StructuredElementDefaults {
             case "item" -> item(element, workspace, name);
             case "recipe" -> recipe(element, workspace, name);
             case "tool" -> tool(element, workspace, name);
+            case "armor" -> armor(element, workspace, name);
             case "livingentity" -> livingEntity(element, workspace, name);
             case "specialentity" -> specialEntity(element, workspace, name);
             default -> throw new IllegalArgumentException("No structured creation defaults for " + type);
@@ -105,6 +110,59 @@ public final class StructuredElementDefaults {
         tool.usageCount = 100;
         fillStrings(tool);
         return tool;
+    }
+
+    /**
+     * What the desktop armor editor starts with: a full set in the combat tab with its durability, protection and
+     * model part defaults. That editor also makes the user pick the textures. The four item textures fall back to
+     * vanilla iron armor, as the tool texture does; the worn texture has no such fallback and stays empty.
+     */
+    private static Armor armor(ModElement element, Workspace workspace, String name) {
+        Armor armor = new Armor(element);
+        armor.enableHelmet = armor.enableBody = armor.enableLeggings = armor.enableBoots = true;
+        armor.textureHelmet = new TextureHolder(workspace, "minecraft:iron_helmet");
+        armor.textureBody = new TextureHolder(workspace, "minecraft:iron_chestplate");
+        armor.textureLeggings = new TextureHolder(workspace, "minecraft:iron_leggings");
+        armor.textureBoots = new TextureHolder(workspace, "minecraft:iron_boots");
+        if (!name.isBlank()) {
+            armor.helmetName = name + " Helmet";
+            armor.bodyName = name + " Chestplate";
+            armor.leggingsName = name + " Leggings";
+            armor.bootsName = name + " Boots";
+        }
+        armor.creativeTabs.add(new TabEntry(workspace, "COMBAT"));
+        armor.maxDamage = 15;
+        armor.damageValueHelmet = 2;
+        armor.damageValueBody = 6;
+        armor.damageValueLeggings = 5;
+        armor.damageValueBoots = 2;
+        armor.enchantability = 9;
+        armor.equipSound = new Sound(workspace, "");
+        // The editor reads these without a null check when it opens the element.
+        armor.helmetSpecialInformation = new StringListProcedure(null, List.of());
+        armor.bodySpecialInformation = new StringListProcedure(null, List.of());
+        armor.leggingsSpecialInformation = new StringListProcedure(null, List.of());
+        armor.bootsSpecialInformation = new StringListProcedure(null, List.of());
+        armor.helmetGlowCondition = new LogicProcedure(null, false);
+        armor.bodyGlowCondition = new LogicProcedure(null, false);
+        armor.leggingsGlowCondition = new LogicProcedure(null, false);
+        armor.bootsGlowCondition = new LogicProcedure(null, false);
+        armor.helmetPiglinNeutral = new LogicProcedure(null, false);
+        armor.bodyPiglinNeutral = new LogicProcedure(null, false);
+        armor.leggingsPiglinNeutral = new LogicProcedure(null, false);
+        armor.bootsPiglinNeutral = new LogicProcedure(null, false);
+        armor.helmetModelPart = "Helmet";
+        armor.bodyModelPart = "Body";
+        armor.armsModelPartL = "Arms L";
+        armor.armsModelPartR = "Arms R";
+        armor.leggingsModelPartL = "Leggings L";
+        armor.leggingsModelPartR = "Leggings R";
+        armor.bootsModelPartL = "Boots L";
+        armor.bootsModelPartR = "Boots R";
+        armor.helmetModelTexture = armor.bodyModelTexture = armor.leggingsModelTexture = armor.bootsModelTexture
+                = "From armor";
+        fillStrings(armor);
+        return armor;
     }
 
     private static LivingEntity livingEntity(ModElement element, Workspace workspace, String name) {

@@ -30,7 +30,8 @@ class IncompleteElementPreflightPersistenceTest {
 	@BeforeAll static void initialize() throws Exception { McreatorTestRuntime.ensureInitialized(); }
 
 	@ParameterizedTest
-	@CsvSource({"specialentity,false", "specialentity,true", "tool,false", "tool,true", "livingentity,false", "livingentity,true"})
+	@CsvSource({"specialentity,false", "specialentity,true", "tool,false", "tool,true", "livingentity,false", "livingentity,true",
+			"armor,false", "armor,true"})
 	void incompleteCreateIsRejectedBeforeGenerationWithoutChangingFilesOrRevision(String type, boolean plan) throws Exception {
 		try (Workspace workspace = newWorkspace("fabric-1.21.1");
 				var session = MCreatorWorkspaceSession.attach(workspace,

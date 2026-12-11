@@ -94,7 +94,7 @@ public final class CustomFieldInputContract {
     public static JsonObject capabilities() {
         JsonObject result = new JsonObject();
         result.addProperty("contractVersion", 1);
-        result.addProperty("scope", "Built-in serialized input shapes, types, property ranges and duplicate state names; procedure existence, return types, GUI rendering and gameplay need separate verification.");
+        result.addProperty("scope", "Built-in serialized input shapes, types, property ranges and duplicate state names. Writing an element also rejects a procedure reference that names no procedure, or a return-value reference whose procedure returns another type (FIELD_REFERENCE_INVALID). GUI rendering and gameplay need separate verification.");
         result.addProperty("procedure", "null, string name or {name: string}");
         result.addProperty("returnValue", "A correctly typed fixed scalar/list, or {name: string|null, fixedValue: typed value}; a fixed value is required without a nonblank procedure name.");
         result.addProperty("guiComponent", "{type: registered type string, data: component fields}; unknown types cannot fall back to placeholders.");

@@ -27,7 +27,8 @@ import java.util.List;
 	/**
 	 * Rewrites reference spellings in element values to the names the active generator maps, in place.
 	 * Returns one {@code {path, from, to}} object per rewrite. Throws {@link ElementFieldException} for a
-	 * reference that differs from {@code previousValues} and that the generator would replace with a fallback.
+	 * reference that differs from {@code previousValues} and that the generator would replace with a fallback, and
+	 * for any procedure reference that names no procedure, or one returning another type than the field reads.
 	 */
 	default com.google.gson.JsonArray canonicalizeReferences(String elementType, com.google.gson.JsonObject values,
 			com.google.gson.JsonObject previousValues) {

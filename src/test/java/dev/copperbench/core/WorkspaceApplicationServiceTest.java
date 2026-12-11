@@ -713,6 +713,7 @@ class WorkspaceApplicationServiceTest {
 			Fixture fixture = fixture();
 			JsonObject initialValues = new JsonObject();
 			if (type.equals("specialentity")) initialValues.addProperty("entityTexture", "creator_boat");
+			if (type.equals("armor")) initialValues.addProperty("armorTextureFile", "creator_armor");
 			if (type.equals("plant")) {
 				initialValues.addProperty("texture", "minecraft:poppy");
 				initialValues.addProperty("suspiciousStewEffect", "SPEED");

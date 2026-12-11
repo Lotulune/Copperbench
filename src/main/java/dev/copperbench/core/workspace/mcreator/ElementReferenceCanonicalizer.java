@@ -86,7 +86,10 @@ final class ElementReferenceCanonicalizer {
 		return List.copyOf(rewrites);
 	}
 
-	/** References in a stored definition that the generator would replace with its fallback value. */
+	/**
+	 * References in a stored definition that the generator would replace with its fallback value, and procedure
+	 * references it would leave out.
+	 */
 	static List<Problem> problems(Workspace workspace, GeneratableElement definition) {
 		if (definition == null) return List.of();
 		JsonElement json = ElementFieldCodec.gson().toJsonTree(definition);
@@ -100,6 +103,7 @@ final class ElementReferenceCanonicalizer {
 				problems.add(new Problem(reference.path(),
 						GeneratorReferenceMappings.problem(resolution, reference.source(), generator)));
 		}
+		problems.addAll(ProcedureReferences.problems(workspace, definition));
 		return List.copyOf(problems);
 	}
 
