@@ -461,6 +461,35 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 		}
 	}
 
+	/** A tint without its own branch falls into the last one, water fog. Fabric 1.21.1 plants tint no item. */
+	@Test void fabric1201And1211PlantsHandleTheFixedFoliageTints() throws Exception {
+		String plant1201 = Files.readString(FABRIC_TRACKS.get(0).resolve("templates/plant/plant.java.ftl"));
+		String plant1211 = Files.readString(FABRIC_TRACKS.get(1).resolve("templates/plant/plant.java.ftl"));
+		int item = plant1201.indexOf("data.isItemTinted");
+		for (String tint : List.of("Default foliage", "Birch foliage", "Spruce foliage"))
+			for (String colors : List.of(plant1201.substring(0, item), plant1201.substring(item), plant1211))
+				assertTrue(colors.contains("data.tintType == \"" + tint + "\""), tint);
+	}
+
+	/** The server asks the armor for its sound whenever it is put on, and cannot play null. */
+	@Test void fabric1201ArmorWithoutAnEquipSoundReturnsTheSilentSound() throws Exception {
+		String armor = Files.readString(FABRIC_TRACKS.get(0).resolve("templates/armor.java.ftl"));
+		String equipSound = armor.substring(armor.indexOf("getEquipSound()"), armor.indexOf("getRepairIngredient()"));
+		assertTrue(equipSound.contains("return SoundEvents.EMPTY;"), equipSound);
+		assertFalse(equipSound.contains("return null"), equipSound);
+	}
+
+	/** The model Fabric API hands to an armor renderer is the wearer's own, which covers the whole body. */
+	@Test void fabric1211ArmorWithoutACustomModelRendersTheVanillaArmorModel() throws Exception {
+		String armor = Files.readString(FABRIC_TRACKS.get(1).resolve("templates/armor/armor_client.java.ftl"));
+		for (String part : List.of("helmet", "body", "leggings", "boots"))
+			assertTrue(armor.matches("(?s).*<#if " + part + "CustomModel>\\R(?:(?!</#if>\\R\\t{4}}).)*"
+					+ "<#else>\\R\\t+armorModel = vanillaArmorModel\\(slot\\);\\R.*"), part);
+		assertFalse(armor.contains("model = contextModel"));
+		assertTrue(armor.contains("slot == EquipmentSlot.LEGS ? ModelLayers.PLAYER_INNER_ARMOR : ModelLayers.PLAYER_OUTER_ARMOR"));
+		assertTrue(armor.contains("model.setAllVisible(false);"));
+	}
+
 	@Test void maintenance1201OverridesModernDatapackPathsAndFormat() throws Exception {
 		for (Path generator : List.of(
 				Path.of("plugins/generator-1.20.1/fabric-1.20.1"),

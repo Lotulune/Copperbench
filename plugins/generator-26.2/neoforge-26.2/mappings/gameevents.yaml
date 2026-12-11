@@ -1,0 +1,4 @@
+# Minecraft 26.2 added this event; the other mappings come from the 26.1 data pack
+BOUNCE:
+  - GameEvent.BOUNCE
+  - bounce

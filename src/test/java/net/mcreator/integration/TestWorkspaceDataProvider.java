@@ -2212,6 +2212,7 @@ public class TestWorkspaceDataProvider {
 		livingEntity.vibrationalEvents = new ArrayList<>();
 		if (!emptyLists) {
 			livingEntity.vibrationalEvents.addAll(DataListLoader.loadDataList("gameevents").stream()
+					.filter(e -> e.isSupportedInWorkspace(modElement.getWorkspace()))
 					.map(e -> new GameEventEntry(modElement.getWorkspace(), e.getName())).toList());
 			livingEntity.vibrationalEvents.add(new GameEventEntry(modElement.getWorkspace(), "#allay_can_listen"));
 		}
@@ -2418,6 +2419,7 @@ public class TestWorkspaceDataProvider {
 		block.vibrationalEvents = new ArrayList<>();
 		if (!emptyLists) {
 			block.vibrationalEvents.addAll(DataListLoader.loadDataList("gameevents").stream()
+					.filter(e -> e.isSupportedInWorkspace(modElement.getWorkspace()))
 					.map(e -> new GameEventEntry(modElement.getWorkspace(), e.getName())).toList());
 			block.vibrationalEvents.add(new GameEventEntry(modElement.getWorkspace(), "#allay_can_listen"));
 		}
