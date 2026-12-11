@@ -146,7 +146,7 @@ jobs:
       - name: Set up JDK 25 with JCEF
         uses: actions/setup-java@v6
         with:
-          java-version: "25.0.2"
+          java-version: "25.0.5.1"
           distribution: jetbrains
           java-package: jdk+jcef
         env:
@@ -197,7 +197,7 @@ jobs:
       - name: Set up JDK 25 with JCEF
         uses: actions/setup-java@v6
         with:
-          java-version: "25.0.2"
+          java-version: "25.0.5.1"
           distribution: jetbrains
           java-package: jdk+jcef
         env:
@@ -244,6 +244,8 @@ jobs:
       max-parallel: 2
       matrix:
         generator:
+          - fabric-26.3
+          - neoforge-26.3
           - fabric-26.2
           - neoforge-26.2
           - fabric-26.1.2
@@ -268,7 +270,7 @@ jobs:
       - name: Set up JDK 25 with JCEF
         uses: actions/setup-java@v6
         with:
-          java-version: "25.0.2"
+          java-version: "25.0.5.1"
           distribution: jetbrains
           java-package: jdk+jcef
         env:
@@ -309,7 +311,7 @@ jobs:
           retention-days: 30
 
   p263-native:
-    name: 26.3 native delivery (${{ matrix.generator }})
+    name: 26.3 delivery (${{ matrix.generator }})
     runs-on: windows-latest
     timeout-minutes: 90
     strategy:
@@ -323,7 +325,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-java@v6
         with:
-          java-version: '25.0.2'
+          java-version: '25.0.5.1'
           distribution: jetbrains
           java-package: jdk+jcef
         env:
@@ -334,7 +336,7 @@ jobs:
       - run: npm ci --prefix ui-shell
       - run: npm ci --prefix ui-core
       - uses: gradle/actions/setup-gradle@v6
-      - name: Run exact generator backend, Native repair, export and offline verification
+      - name: Run the adopted generator's backend, Native repair, export and offline verification
         shell: pwsh
         run: >-
           python scripts/ci/p263_native.py --generator '${{ matrix.generator }}'
@@ -417,7 +419,7 @@ jobs:
       - name: Set up JDK 25 with JCEF
         uses: actions/setup-java@v6
         with:
-          java-version: "25.0.2"
+          java-version: "25.0.5.1"
           distribution: jetbrains
           java-package: jdk+jcef
         env:

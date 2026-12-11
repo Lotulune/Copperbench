@@ -1,2 +1,3 @@
 <#include "mcelements.ftl">
-(${input$entity} instanceof ServerPlayer _playerHasRecipe${cbi} && _playerHasRecipe${cbi}.getRecipeBook().contains(ResourceKey.create(Registries.RECIPE, ${toIdentifier(input$recipe)})))
+<@addTemplate file="utils/entity/entity_has_recipe.java.ftl"/>
+(hasEntityRecipe(${input$entity}, ${toResourceLocation(input$recipe)}))

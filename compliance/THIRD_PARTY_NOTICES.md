@@ -3,14 +3,14 @@
 ## MCreator
 
 - 来源：<https://github.com/MCreator/MCreator>
-- 固定 tag：`2026.2.33518`
-- 固定提交：`361429609b772039a3eb9ab81662c25b225f1d0d`
+- 固定 tag：`2026.3.49611`（0.2.0 起；此前为 `2026.2.33518`）
+- 固定提交：`b3bc648485848dca471679fd5d59fc1cabf9ce30`
 - 基础许可：`GPL-3.0-only`。标准正文位于根目录 `LICENSE.txt`；上游 Section 7 额外许可、模板例外、商标与 mappings 通知位于 `LICENSE-ADDITIONAL-TERMS.md`。
 - 归属：Copyright 2020 Pylo and contributors。
 
 本产品是 MCreator 的独立衍生分支，不受 Pylo、MCreator、Mojang 或 Microsoft 官方认可。发行包不得包含 Pylo/MCreator 商标名称或 Logo，但应在“关于/许可证”中说明派生来源。
 
-MCreator 固定源码包含 `license/` 下 32 份第三方许可/通知文件。首次源码导入和每次上游同步必须原样保留该目录，并由打包测试确认它进入发行物的许可证入口。
+MCreator 固定源码包含 `license/` 下 34 份第三方许可/通知文件（2026.3.49611 比 2026.2.33518 多了 Jackson 和 JSON Schema Generator 两份）。首次源码导入和每次上游同步必须原样保留该目录，并由打包测试确认它进入发行物的许可证入口。
 
 ## MCreator Fabric Generator
 
@@ -19,6 +19,14 @@ MCreator 固定源码包含 `license/` 下 32 份第三方许可/通知文件。
 - 固定提交：`abfe19329126b679a26baafe5cade5a75d455528`
 - 作者/归属：Goldorion、NerdyPuzzle、Spectrall 及贡献者。
 - 仓库许可证据：固定 tag 的 `LICENSE` 与 `src/main/resources/LICENSE` 均为同一 GPL-3.0 文本，SHA-256 为 `84771a42604a9b025460094c46fd64768e319b557b7dffdaf80a0137a9f2f243`。
+
+### Fabric 26.3（2026-12-08 导入）
+
+- 固定 tag：`26.3-2026.3-2.10.3`（2026-11-29 发布，非预发布）
+- 固定提交：`f9667b6e44c4126d1f3c278f41facef15a100710`
+- 内置为 `plugins/generator-fabric-26.3`，内容取自该提交的 `src/main/resources`，共 714 个文件。只有 `plugin.json` 按上游 `build.gradle` 的 `processResources` 规则展开占位符，其余文件与 Git 对象逐字节一致。逐文件哈希与内容树哈希保存在 `evidence/maintenance/2026-12-08/fabric-26.3-import/source-verification.json`。
+- 许可证据：仓库根目录 `LICENSE` 与 `src/main/resources/LICENSE` 的正文相同，与 26.1.2 导入的 GPL-3.0 文本也相同，只有换行方式不同（根目录为 CRLF，资源目录为 LF）。在 Windows（`core.autocrlf=true`）检出后，两者的 SHA-256 均为 `84771a42604a9b025460094c46fd64768e319b557b7dffdaf80a0137a9f2f243`。
+- 文件级声明：97 个模板带 GPL-3.0 许可证头，署名为 Pylo 与 Goldorion 及开源贡献者，导入时原样保留。`fabric-26.3/workspacebase/gradlew` 与 `gradlew.bat` 是 Gradle 的 Apache-2.0 包装脚本，许可见 `license/` 中的 Gradle 条目。没有发现 LGPL 或其他许可的文件级声明。
 
 MCreator 插件页面曾显示 LGPLv3，与固定仓库文件不一致。产品只依据被导入提交中的实际许可证文件，保留冲突记录，不把插件页元数据当作再许可依据。
 

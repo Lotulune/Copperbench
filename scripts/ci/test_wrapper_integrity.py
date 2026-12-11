@@ -50,7 +50,7 @@ class WrapperIntegrityTest(unittest.TestCase):
             config.write_text(text.replace(expected, '0'*64))
             with self.assertRaisesRegex(ValueError, 'incorrect distribution checksum'):
                 integrity.inventory(root)
-            config.write_text(text.replace('gradle-9.6.0-bin.zip', 'gradle-0.0-bin.zip'))
+            config.write_text(text.replace('gradle-9.8.2-bin.zip', 'gradle-0.0-bin.zip'))
             with self.assertRaisesRegex(ValueError, 'Unreviewed distribution'):
                 integrity.inventory(root)
             config.write_text(text)

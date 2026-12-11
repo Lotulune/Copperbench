@@ -166,11 +166,19 @@ logs received in that wait and the actual known task state. Transport errors
 preserve raw `details`; resume from the last successful checkpoint. A failed or
 cancelled task is terminal, not success. Restored running observations after
 host loss are `unconfirmed_after_session_loss`, not proof the original process
-failed. Historical records retain up to 10,000 entries and an 8 MiB journal
-tail, so retained history may be incomplete.
+failed. Each record names the Core process that owns it (PID and process start
+time). Once that process has ended, the next history read also stores this
+state, with a `TASK_OWNER_PROCESS_ENDED` warning diagnostic, so the file stops
+saying `running`. While the owner is alive, or for records written before owner
+tracking, only the view changes. Copperbench never stops a process left behind,
+such as a client the lost host started. Historical records retain up to 10,000
+entries and an 8 MiB journal tail, so retained history may be incomplete.
 
 超时只停止等待，保留本次日志与已知状态；传输错误保持原始 details。
-宿主丢失后的观察仍有未确认范围，历史日志有容量上限。
+宿主丢失后的观察仍有未确认范围，历史日志有容量上限。记录保存所属 Core 进程的 PID
+与启动时间；该进程结束后，下次读取历史会把这一未确认状态写回记录，并附
+`TASK_OWNER_PROCESS_ENDED` 警告诊断。所属进程仍在或旧记录没有进程信息时只改变查询结果；
+Copperbench 不会结束遗留进程（例如丢失的宿主启动的客户端）。
 
 ## Receipts and counts / 回执与计数
 

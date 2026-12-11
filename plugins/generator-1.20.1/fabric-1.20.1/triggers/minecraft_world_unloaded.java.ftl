@@ -1,6 +1,6 @@
 <#include "procedures.java.ftl">
 public ${name}Procedure() {
-	ServerLevelEvents.UNLOAD.register((server, world) -> {
+	ServerWorldEvents.UNLOAD.register((server, world) -> {
 		<#assign dependenciesCode>
 			<@procedureDependenciesCode dependencies, {
 			"world": "world"

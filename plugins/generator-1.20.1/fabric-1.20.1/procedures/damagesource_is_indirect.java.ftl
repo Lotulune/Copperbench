@@ -1,1 +1,1 @@
-(!${input$damagesource}.isDirect())
+(${input$damagesource}.isIndirect())

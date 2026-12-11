@@ -46,7 +46,8 @@ class ReleaseManifestTest {
 		assertTrue(automatedChecks.contains("windows11_hyperv_guest_install_upgrade_uninstall"));
 		assertFalse(automatedChecks.contains("vmware_readiness_probe"));
 		JsonArray golden = actual.getAsJsonObject("claims").getAsJsonArray("goldenCompileClaimed");
-		assertEquals(Set.of("fabric-26.2", "neoforge-26.2", "fabric-26.1.2", "neoforge-26.1.2",
+		// Retired 26.1.2 keeps its registration but no longer carries a golden compile claim; supported 26.3 does.
+		assertEquals(Set.of("fabric-26.3", "neoforge-26.3", "fabric-26.2", "neoforge-26.2",
 				"fabric-1.21.1", "neoforge-1.21.1", "fabric-1.20.1", "neoforge-1.20.1"),
 				golden.asList().stream().map(value -> value.getAsString()).collect(Collectors.toSet()));
 		assertEquals(8, golden.size());

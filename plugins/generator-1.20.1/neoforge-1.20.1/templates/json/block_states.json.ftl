@@ -3,7 +3,7 @@
 <#if data.rotationMode?? && (data.rotationMode == 1 || data.rotationMode == 3)>
 <#if data.enablePitch>
 {
-  'variants': {
+  "variants": {
     <@variant 'face=floor,facing=north'/>,
     <@variant 'face=floor,facing=east' '"y": 90'/>,
     <@variant 'face=floor,facing=south' '"y": 180'/>,
@@ -20,7 +20,7 @@
 }
 <#else>
 {
-  'variants': {
+  "variants": {
     <@variant 'facing=north'/>,
     <@variant 'facing=east' '"y": 90'/>,
     <@variant 'facing=south' '"y": 180'/>,
@@ -30,7 +30,7 @@
 </#if>
 <#elseif data.rotationMode?? && (data.rotationMode == 2 || data.rotationMode == 4)>
 {
-  'variants': {
+  "variants": {
     <@variant 'facing=north'/>,
     <@variant 'facing=east' '"y": 90'/>,
     <@variant 'facing=south' '"y": 180'/>,
@@ -41,7 +41,7 @@
 }
 <#elseif data.rotationMode?? && data.rotationMode == 5>
 {
-  'variants': {
+  "variants": {
     <@variant 'axis=x' '"x": 90, "y": 90'/>,
     <@variant 'axis=y'/>,
     <@variant 'axis=z' '"x": 90'/>
@@ -49,7 +49,7 @@
 }
 <#else>
 {
-  'variants': {
+  "variants": {
     <@variant/>
   }
 }

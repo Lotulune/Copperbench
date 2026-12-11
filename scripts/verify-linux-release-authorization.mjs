@@ -78,8 +78,16 @@ export function validateHeader(auth, tag) {
       && tag === 'v0.1.21-linux-stable'
       && auth.candidateSourceCommit === '18fa33ee559e92eb956b5a5d6cb2e7a033af2aa0'
       && auth.candidateWorkflowRunId === '46710986971';
-    requireValue(approved013 || approved014 || approved015 || approved016 || approved017 || approved019 || approved0113 || approved0115 || approved0116 || approved0117 || approved0118 || approved0119 || approved0120 || approved0121,
-      'Maintenance authorization is limited to the approved 0.1.3, 0.1.4, 0.1.5, 0.1.6, 0.1.7, 0.1.9, 0.1.13, 0.1.15, 0.1.16, 0.1.17, 0.1.18, 0.1.19, 0.1.20 and 0.1.21 candidates');
+    const approved0122 = auth.acceptancePolicy === 'maintenance-ci-0.1.22'
+      && tag === 'v0.1.22-linux-stable'
+      && auth.candidateSourceCommit === 'b2da4d8ab8fd96e44632e15f59decb4f6116f4b2'
+      && auth.candidateWorkflowRunId === '47677357278';
+    const approved020 = auth.acceptancePolicy === 'maintenance-ci-0.2.0'
+      && tag === 'v0.2.0-linux-stable'
+      && auth.candidateSourceCommit === 'bec2c34364a29ff116ade3e3cca83d2a5e602806'
+      && auth.candidateWorkflowRunId === '48595804194';
+    requireValue(approved013 || approved014 || approved015 || approved016 || approved017 || approved019 || approved0113 || approved0115 || approved0116 || approved0117 || approved0118 || approved0119 || approved0120 || approved0121 || approved0122 || approved020,
+      'Maintenance authorization is limited to the approved 0.1.3, 0.1.4, 0.1.5, 0.1.6, 0.1.7, 0.1.9, 0.1.13, 0.1.15, 0.1.16, 0.1.17, 0.1.18, 0.1.19, 0.1.20, 0.1.21, 0.1.22 and 0.2.0 candidates');
     requireValue(auth.formalSupportClaim === false && auth.fullInstalledAcceptance === 'not-repeated'
       && auth.maintenanceApproval?.approved === true && auth.maintenanceApproval?.releaseTag === tag,
       'Maintenance publication requires explicit approval and an honest installed-acceptance classification');
@@ -155,7 +163,7 @@ function validateMaintenanceCi(auth, root, tag) {
     'Verify deb candidate layout', 'Freeze Linux candidate metadata',
     'Attest Linux candidate provenance', 'Upload Linux candidate artifacts'
   ];
-  if (['maintenance-ci-0.1.5', 'maintenance-ci-0.1.6', 'maintenance-ci-0.1.7', 'maintenance-ci-0.1.9', 'maintenance-ci-0.1.13', 'maintenance-ci-0.1.15', 'maintenance-ci-0.1.16', 'maintenance-ci-0.1.17', 'maintenance-ci-0.1.18', 'maintenance-ci-0.1.19', 'maintenance-ci-0.1.20', 'maintenance-ci-0.1.21'].includes(auth.acceptancePolicy))
+  if (['maintenance-ci-0.1.5', 'maintenance-ci-0.1.6', 'maintenance-ci-0.1.7', 'maintenance-ci-0.1.9', 'maintenance-ci-0.1.13', 'maintenance-ci-0.1.15', 'maintenance-ci-0.1.16', 'maintenance-ci-0.1.17', 'maintenance-ci-0.1.18', 'maintenance-ci-0.1.19', 'maintenance-ci-0.1.20', 'maintenance-ci-0.1.21', 'maintenance-ci-0.1.22', 'maintenance-ci-0.2.0'].includes(auth.acceptancePolicy))
     requiredSteps.push('Verify graphical installer package and render its bilingual wizard');
   for (const name of requiredSteps) requireValue(job.steps?.some(step => step.name === name
     && step.status === 'completed' && step.conclusion === 'success'), `Maintenance candidate CI step did not pass: ${name}`);

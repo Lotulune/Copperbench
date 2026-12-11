@@ -21,20 +21,21 @@
 <#-- @formatter:off -->
 package ${package}.network;
 
-public record MenuStateUpdateMessage(int elementType, String name, Object elementState) implements CustomPacketPayload {
+import ${package}.${JavaModName};
 
-	public static final Type<MenuStateUpdateMessage> TYPE = new Type<>(new ResourceLocation(${JavaModName}.MODID, "menustate_update"));
+<#-- Minecraft 1.20.1 has no custom payload records, so the message uses the Fabric API packet type -->
+public record MenuStateUpdateMessage(int elementType, String name, Object elementState) implements FabricPacket {
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, MenuStateUpdateMessage> STREAM_CODEC = StreamCodec.of(MenuStateUpdateMessage::write, MenuStateUpdateMessage::read);
+	public static final PacketType<MenuStateUpdateMessage> TYPE = PacketType.create(new ResourceLocation(${JavaModName}.MODID, "menustate_update"), MenuStateUpdateMessage::read);
 
-	public static void write(FriendlyByteBuf buffer, MenuStateUpdateMessage message) {
-		buffer.writeInt(message.elementType);
-		buffer.writeUtf(message.name);
-		if (message.elementType == 0) {
-			buffer.writeUtf((String) message.elementState);
-		} else if (message.elementType == 1) {
-			buffer.writeBoolean((boolean) message.elementState);
-		} else if (message.elementType == 2 && message.elementState instanceof Number n) {
+	@Override public void write(FriendlyByteBuf buffer) {
+		buffer.writeInt(elementType);
+		buffer.writeUtf(name);
+		if (elementType == 0) {
+			buffer.writeUtf((String) elementState);
+		} else if (elementType == 1) {
+			buffer.writeBoolean((boolean) elementState);
+		} else if (elementType == 2 && elementState instanceof Number n) {
 			buffer.writeDouble(n.doubleValue());
 		}
 	}
@@ -53,38 +54,31 @@ public record MenuStateUpdateMessage(int elementType, String name, Object elemen
 		return new MenuStateUpdateMessage(elementType, name, elementState);
 	}
 
-	@Override public Type<MenuStateUpdateMessage> type() {
+	@Override public PacketType<?> getType() {
 		return TYPE;
 	}
 
-	public static void handleMenuState(final MenuStateUpdateMessage message, final ServerPlayNetworking.Context context) {
+	public static void handleMenuState(MenuStateUpdateMessage message, ServerPlayer player, PacketSender responseSender) {
 		<#-- Security measure to prevent accepting too big strings -->
 		if (message.name.length() > 256 || message.elementState instanceof String string && string.length() > 8192)
 			return;
 
-		context.server().execute(() -> {
-			if (context.player().containerMenu instanceof ${JavaModName}Menus.MenuAccessor menu) {
-				menu.getMenuState().put(message.elementType + ":" + message.name, message.elementState);
-				if (Minecraft.getInstance().screen instanceof ${JavaModName}Screens.FabricScreenAccessor accessor) {
-					accessor.updateMenuState(message.elementType, message.name, message.elementState);
-				}
-			}
-		});
+		<#-- Fabric API runs this handler on the server thread, which has no client classes on a dedicated server -->
+		if (player.containerMenu instanceof ${JavaModName}Menus.MenuAccessor menu)
+			menu.getMenuState().put(message.elementType + ":" + message.name, message.elementState);
 	}
 
-	public static void handleClientMenuState(final MenuStateUpdateMessage message, final ClientPlayNetworking.Context context) {
+	@Environment(EnvType.CLIENT)
+	public static void handleClientMenuState(MenuStateUpdateMessage message, LocalPlayer player, PacketSender responseSender) {
 		<#-- Security measure to prevent accepting too big strings -->
 		if (message.name.length() > 256 || message.elementState instanceof String string && string.length() > 8192)
 			return;
 
-		context.client().execute(() -> {
-			if (context.player().containerMenu instanceof ${JavaModName}Menus.MenuAccessor menu) {
-				menu.getMenuState().put(message.elementType + ":" + message.name, message.elementState);
-				if (Minecraft.getInstance().screen instanceof ${JavaModName}Screens.FabricScreenAccessor accessor) {
-					accessor.updateMenuState(message.elementType, message.name, message.elementState);
-				}
-			}
-		});
+		if (player.containerMenu instanceof ${JavaModName}Menus.MenuAccessor menu) {
+			menu.getMenuState().put(message.elementType + ":" + message.name, message.elementState);
+			if (Minecraft.getInstance().screen instanceof ${JavaModName}Screens.FabricScreenAccessor accessor)
+				accessor.updateMenuState(message.elementType, message.name, message.elementState);
+		}
 	}
 }
 <#-- @formatter:on -->

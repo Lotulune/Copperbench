@@ -1,3 +1,15 @@
+# Base types this element provides (MCreator 2026.3 moved them from Java into the definition).
+base_types:
+  - block
+  - type: item
+    condition: hasBlockItem
+  - type: configuredfeature
+    condition: generateFeature
+  - type: feature
+    condition: generateFeature
+  - type: blockentity
+    condition: hasTileEntity
+
 templates:
   - template: plant/plant.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/block/@NAMEBlock.java"
@@ -19,7 +31,7 @@ templates:
   - template: json/block_loot_table.json.ftl
     writer: json
     condition: generateLootTable()
-    name: "@MODDATAROOT/loot_table/blocks/@registryname.json"
+    name: "@MODDATAROOT/loot_tables/blocks/@registryname.json"
 
   # Plant item template
   - template: json/plant_item.json.ftl

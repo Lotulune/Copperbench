@@ -18,6 +18,7 @@
 
 package net.mcreator.ui.dialogs.workspace;
 
+import dev.copperbench.tracks.VersionTrackCatalog;
 import net.mcreator.blockly.data.BlocklyLoader;
 import net.mcreator.blockly.data.ExternalTriggerLoader;
 import net.mcreator.element.ModElementType;
@@ -38,6 +39,7 @@ import javax.annotation.Nullable;
 import javax.swing.*;
 import java.awt.*;
 import java.text.DecimalFormat;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,7 +99,8 @@ public class GeneratorSelector {
 			"aitasks",
 			"features",
 			"cmdargs",
-			"triggers"
+			"triggers",
+			"enchantmenteffects"
 		));
 		put(GeneratorFlavor.ADDON, List.of(
 			"be_biomes",
@@ -107,6 +110,7 @@ public class GeneratorSelector {
 			"mapcolors",
 			"stepsounds",
 			"tabs",
+			"be_equipmentslots",
 			"scripts",
 			"aitasks",
 			"jstriggers"
@@ -124,6 +128,22 @@ public class GeneratorSelector {
 	 */
 	public static GeneratorConfiguration getGeneratorSelector(Window parent, @Nullable GeneratorConfiguration current,
 			@Nullable GeneratorFlavor currentFlavor, boolean newWorkspace) {
+		return getGeneratorSelector(parent, current, currentFlavor, newWorkspace, null);
+	}
+
+	/**
+	 * <p>Open a dialog window to select a {@link Generator} from the loaded generators. Retired and preview
+	 * generators are listed only when they are the workspace's own generator.</p>
+	 *
+	 * @param parent             <p>The  window to attach the dialog</p>
+	 * @param current            <p>The current generator settings used</p>
+	 * @param currentFlavor      <p>This is the current type of generator to use for the generator list.</p>
+	 * @param newWorkspace       <p>Whether the selection is for a new workspace</p>
+	 * @param workspaceGenerator <p>The generator an existing workspace uses, kept listed; {@code null} for none</p>
+	 * @return <p>The {@link GeneratorConfiguration} to use</p>
+	 */
+	public static GeneratorConfiguration getGeneratorSelector(Window parent, @Nullable GeneratorConfiguration current,
+			@Nullable GeneratorFlavor currentFlavor, boolean newWorkspace, @Nullable String workspaceGenerator) {
 		JPanel mainPanel = new JPanel(new BorderLayout(15, 15));
 
 		JComboBox<GeneratorConfiguration> generator = new JComboBox<>();
@@ -134,15 +154,11 @@ public class GeneratorSelector {
 		CardLayout cardLayout = new CardLayout();
 		JPanel statsPan = new JPanel(cardLayout);
 
-		for (GeneratorConfiguration generatorConfiguration : Generator.GENERATOR_CACHE.values()) {
+		for (GeneratorConfiguration generatorConfiguration : choices(Generator.GENERATOR_CACHE.values(), currentFlavor,
+				newWorkspace, workspaceGenerator)) {
 			GeneratorStats stats = generatorConfiguration.getGeneratorStats();
 
-			if (currentFlavor == null || currentFlavor.equals(generatorConfiguration.getGeneratorFlavor())) {
-				generator.addItem(generatorConfiguration);
-			} else if (compatible1.contains(currentFlavor) && compatible1.contains(
-					generatorConfiguration.getGeneratorFlavor()) && !newWorkspace) {
-				generator.addItem(generatorConfiguration);
-			}
+			generator.addItem(generatorConfiguration);
 
 			JPanel genStats = new JPanel();
 			genStats.setLayout(new BoxLayout(genStats, BoxLayout.PAGE_AXIS));
@@ -233,13 +249,13 @@ public class GeneratorSelector {
 
 			JPanel supportedProcedures = new JPanel(new GridLayout(-1, 4, 7, 3));
 
-			stats.getGeneratorBlocklyBlocks().forEach((key, value) -> {
+			stats.getGeneratorBlocklyBlocks().forEach((key, _) -> {
 				String name = L10N.t(covpfx + key.registryName());
 				if (name != null)
 					addStatsBar(name, key.registryName(), supportedProcedures, stats);
 			});
 
-			stats.getGeneratorBlocklyTriggers().forEach((key, value) -> {
+			stats.getGeneratorBlocklyTriggers().forEach((key, _) -> {
 				ExternalTriggerLoader loader = BlocklyLoader.INSTANCE.getExternalTriggerLoader(key);
 
 				if (generatorConfiguration.getGeneratorFlavor().getBaseLanguage() != GeneratorFlavor.BaseLanguage.JAVA
@@ -266,14 +282,14 @@ public class GeneratorSelector {
 			mainPanel.add("Center", pane);
 		}
 
-		generator.addActionListener(e -> {
+		generator.addActionListener(_ -> {
 			if (generator.getSelectedItem() instanceof GeneratorConfiguration generatorConfiguration)
 				cardLayout.show(statsPan, generatorConfiguration.getGeneratorName());
 		});
 
 		generator.setSelectedItem(current);
 
-		mainPanel.addHierarchyListener(e -> {
+		mainPanel.addHierarchyListener(_ -> {
 			if (SwingUtilities.getWindowAncestor(mainPanel) instanceof Dialog dialog) {
 				if (dialog.getHeight() > dialog.getGraphicsConfiguration().getBounds().height - 32) {
 					dialog.setSize(dialog.getWidth(), dialog.getGraphicsConfiguration().getBounds().height - 32);
@@ -291,16 +307,40 @@ public class GeneratorSelector {
 		return null;
 	}
 
+	/**
+	 * The generators the selector lists, in the given order: those of {@code currentFlavor} (all flavors when it is
+	 * {@code null}), plus the other mod loader flavors when an existing workspace switches generator. Retired and
+	 * preview generators are left out unless they are {@code workspaceGenerator}.
+	 */
+	static List<GeneratorConfiguration> choices(Collection<GeneratorConfiguration> generators,
+			@Nullable GeneratorFlavor currentFlavor, boolean newWorkspace, @Nullable String workspaceGenerator) {
+		return generators.stream().filter(configuration -> listed(configuration.getGeneratorName(), workspaceGenerator))
+				.filter(configuration -> currentFlavor == null || currentFlavor.equals(
+						configuration.getGeneratorFlavor()) || !newWorkspace && compatible1.contains(currentFlavor)
+						&& compatible1.contains(configuration.getGeneratorFlavor())).toList();
+	}
+
+	/**
+	 * Whether generator pickers may offer a generator: retired and preview generators only as the generator an
+	 * existing workspace already uses ({@code workspaceGenerator}).
+	 *
+	 * @param generatorName      the generator to check
+	 * @param workspaceGenerator the generator an existing workspace uses, or {@code null} for a new workspace
+	 * @return whether the generator may be listed
+	 */
+	public static boolean listed(String generatorName, @Nullable String workspaceGenerator) {
+		VersionTrackCatalog tracks = VersionTrackCatalog.official();
+		return generatorName.equals(workspaceGenerator) || !tracks.requiresPreview(generatorName) && !tracks.retired(
+				generatorName);
+	}
+
 	private static void addStatusLabel(String readableName, GeneratorStats.CoverageStatus supported,
 			JPanel baseCoverageInfo) {
 		JLabel label = new JLabel(readableName);
-		if (supported == GeneratorStats.CoverageStatus.FULL) {
-			label.setIcon(UIRES.get("18px.ok"));
-		} else if (supported == GeneratorStats.CoverageStatus.PARTIAL) {
-			label.setIcon(UIRES.get("18px.warning"));
-		}
-		if (supported == GeneratorStats.CoverageStatus.NONE) {
-			label.setIcon(UIRES.get("18px.remove"));
+		switch (supported) {
+		case FULL -> label.setIcon(UIRES.get("18px.ok"));
+		case PARTIAL -> label.setIcon(UIRES.get("18px.warning"));
+		case null, default -> label.setIcon(UIRES.get("18px.remove"));
 		}
 		baseCoverageInfo.add(label);
 	}

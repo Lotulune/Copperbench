@@ -26,7 +26,7 @@ package ${package}.world.features.treedecorators;
 
 public class ${name}FruitDecorator extends CocoaDecorator {
 
-	public static MapCodec<${name}FruitDecorator> CODEC = MapCodec.unit(${name}FruitDecorator::new);
+	public static final Codec<${name}FruitDecorator> CODEC = Codec.unit(${name}FruitDecorator::new);
 
 	public static TreeDecoratorType<?> DECORATOR_TYPE = new TreeDecoratorType<>(CODEC);
 
@@ -38,9 +38,25 @@ public class ${name}FruitDecorator extends CocoaDecorator {
 		return DECORATOR_TYPE;
 	}
 
-	@Override ${mcc.getMethod("net.minecraft.world.level.levelgen.feature.treedecorators.CocoaDecorator", "place", "TreeDecorator.Context")
-		.replace("this.probability", "0.2F")
-		.replace("Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.AGE,random.nextInt(3))).setValue(CocoaBlock.FACING,direction)", "oriented(" + mappedBlockToBlockStateCode(data.treeFruits) + ", opposite))")}
+	<#-- CocoaDecorator.place written out: patching the decompiled source depends on the decompiler's local
+	     variable names, and a patch that no longer matches would silently keep cocoa beans. -->
+	@Override public void place(TreeDecorator.Context context) {
+		RandomSource random = context.random();
+		if (random.nextFloat() >= 0.2F || context.logs().isEmpty())
+			return;
+		List<BlockPos> logs = context.logs();
+		int bottom = logs.get(0).getY();
+		logs.stream().filter(log -> log.getY() - bottom <= 2).forEach(log -> {
+			for (Direction direction : Direction.Plane.HORIZONTAL) {
+				if (random.nextFloat() <= 0.25F) {
+					Direction opposite = direction.getOpposite();
+					BlockPos pos = log.offset(opposite.getStepX(), 0, opposite.getStepZ());
+					if (context.isAir(pos))
+						context.setBlock(pos, oriented(${mappedBlockToBlockStateCode(data.treeFruits)}, opposite));
+				}
+			}
+		});
+	}
 
 	@SuppressWarnings("deprecation") private static BlockState oriented(BlockState blockstate, Direction direction) {
 		return switch (direction) {

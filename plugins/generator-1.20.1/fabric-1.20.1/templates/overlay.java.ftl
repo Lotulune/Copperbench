@@ -64,8 +64,7 @@ public class ${name}Overlay {
 
 		if (<@procedureOBJToConditionCode data.displayCondition/>) {
 			<#if data.baseTexture?has_content>
-				RenderSystem.setShaderTexture(0, new ResourceLocation("${modid}:textures/screens/${data.baseTexture}"));
-				GuiComponent.blit(guiGraphics, 0, 0, 0, 0, posX, posY, posX, posY);
+				guiGraphics.blit(new ResourceLocation("${modid}:textures/screens/${data.baseTexture}"), 0, 0, 0, 0, w, h, w, h);
 			</#if>
 
 			<#list data.getComponentsOfType("Image") as component>

@@ -367,17 +367,3 @@ DUSTED:
 CRACKED:
   - BlockStateProperties.CRACKED
   - cracked
-CRAFTING:
-  - BlockStateProperties.CRAFTING
-  - crafting
-TRIAL_SPAWNER_STATE:
-  - BlockStateProperties.TRIAL_SPAWNER_STATE
-  - trial_spawner_state
-  - TrialSpawnerState
-VAULT_STATE:
-  - BlockStateProperties.VAULT_STATE
-  - vault_state
-  - VaultState
-OMINOUS:
-  - BlockStateProperties.OMINOUS
-  - ominous

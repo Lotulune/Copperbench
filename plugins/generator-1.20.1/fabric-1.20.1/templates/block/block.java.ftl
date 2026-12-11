@@ -32,14 +32,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.api.Environment;
 
 <#compress>
-public class ${name}Block extends
-	<#if data.hasGravity>
-		FallingBlock
-	<#elseif data.blockBase?has_content>
-		${data.blockBase?replace("Stairs", "Stair")?replace("Pane", "IronBars")}Block
-	<#else>
-		Block
-	</#if>
+public class ${getClassName()}Block extends ${getBlockClass()}
 
 	<#assign interfaces = []>
 	<#if data.isWaterloggable>
@@ -73,6 +66,9 @@ public class ${name}Block extends
 
 	<#macro blockProperties>
 		BlockBehaviour.Properties.of()
+			<#if var_extends_class! == "WallSignBlock" || var_extends_class! == "WallHangingSignBlock">
+				.dropsLike(${JavaModName}Blocks.${REGISTRYNAME})
+			</#if>
 			<#if generator.map(data.colorOnMap, "mapcolors") != "DEFAULT">
 				.mapColor(MapColor.${generator.map(data.colorOnMap, "mapcolors")})
 			</#if>
@@ -153,7 +149,8 @@ public class ${name}Block extends
 			<#if data.hasTransparency>
 				.isRedstoneConductor((bs, br, bp) -> false)
 			</#if>
-			<#if (data.boundingBoxes?? && !data.blockBase?? && !data.isFullCube() && data.offsetType != "NONE")
+			<#-- Minecraft refuses an offset block with a collision shape unless its shape is dynamic -->
+			<#if (!data.isNotColidable && data.offsetType != "NONE")
 					|| (data.blockBase?has_content && data.blockBase == "Stairs")>
 				.dynamicShape()
 			</#if>
@@ -197,31 +194,29 @@ public class ${name}Block extends
 			</#if>;
 	</#if>
 
-	public ${name}Block() {
+	public ${getClassName()}Block() {
 		<#if data.blockBase?has_content && data.blockBase == "Stairs">
 			super(Blocks.AIR.defaultBlockState(), PROPERTIES);
 		<#elseif data.blockBase?has_content && data.blockBase == "PressurePlate">
-			<#if data.material.getUnmappedValue() == "WOOD">
+			<#if data.blockSetType == "OAK">
 				super(Sensitivity.EVERYTHING, PROPERTIES, BlockSetType.OAK);
 			<#else>
-				super(Sensitivity.MOBS, PROPERTIES, BlockSetType.IRON);
+				super(Sensitivity.MOBS, PROPERTIES, BlockSetType.${data.blockSetType});
 			</#if>
 		<#elseif data.blockBase?has_content && data.blockBase == "Button">
-			<#if data.material.getUnmappedValue() == "WOOD">
+			<#if data.blockSetType == "OAK">
 				super(PROPERTIES, BlockSetType.OAK, 30, true);
 			<#else>
-				super(PROPERTIES, BlockSetType.STONE, 20, false);
+				super(PROPERTIES, BlockSetType.${data.blockSetType}, 20, false);
 			</#if>
 		<#elseif data.blockBase?has_content && (data.blockBase == "TrapDoor" || data.blockBase == "Door")>
-			<#if data.material.getUnmappedValue() == "IRON">
-				super(PROPERTIES, BlockSetType.IRON);
-			<#elseif data.material.getUnmappedValue() == "WOOD">
-				super(PROPERTIES, BlockSetType.OAK);
-			<#else>
-				super(PROPERTIES, BlockSetType.STONE);
-			</#if>
+			super(PROPERTIES, BlockSetType.${data.blockSetType});
 		<#elseif data.blockBase?has_content && data.blockBase == "FenceGate">
 			super(PROPERTIES, WoodType.OAK);
+		<#elseif data.blockBase?has_content && data.blockBase == "FlowerPot">
+			super(${mappedBlockToBlock(data.pottedPlant)}, PROPERTIES);
+		<#elseif data.isSign()>
+			super(PROPERTIES, ${JavaModName}WoodTypes.${REGISTRYNAME}_WOOD_TYPE);
 		<#else>
 			super(PROPERTIES);
 		</#if>
@@ -635,9 +630,9 @@ public class ${name}Block extends
 					<#elseif data.tintType == "Water">
 						BiomeColors.getAverageWaterColor(world, pos) : -1
 					<#elseif data.tintType == "Sky">
-						Minecraft.getInstance().level.getBiome(pos).getSkyColor() : 8562943
+						Minecraft.getInstance().level.getBiome(pos).value().getSkyColor() : 8562943
 					<#elseif data.tintType == "Fog">
-						Minecraft.getInstance().level.getBiome(pos).getFogColor() : 12638463
+						Minecraft.getInstance().level.getBiome(pos).value().getFogColor() : 12638463
 					<#else>
 						Minecraft.getInstance().level.getBiome(pos).value().getWaterFogColor() : 329011
 					</#if>, ${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()});
@@ -665,3 +660,22 @@ public class ${name}Block extends
 }
 </#compress>
 <#-- @formatter:on -->
+
+<#function getClassName>
+	<#if var_extends_class! == "WallSignBlock" || var_extends_class! == "WallHangingSignBlock"><#return data.getWallName()>
+	<#else><#return name>
+	</#if>
+</#function>
+
+<#-- Minecraft 1.20.1 names: StairBlock, IronBarsBlock, StandingSignBlock, CeilingHangingSignBlock -->
+<#function getBlockClass>
+	<#if var_extends_class??><#return var_extends_class>
+	<#elseif data.hasGravity><#return "FallingBlock">
+	<#elseif !data.blockBase?has_content><#return "Block">
+	<#elseif data.blockBase == "Stairs"><#return "StairBlock">
+	<#elseif data.blockBase == "Pane"><#return "IronBarsBlock">
+	<#elseif data.blockBase == "Sign"><#return "StandingSignBlock">
+	<#elseif data.blockBase == "HangingSign"><#return "CeilingHangingSignBlock">
+	<#else><#return data.blockBase + "Block">
+	</#if>
+</#function>

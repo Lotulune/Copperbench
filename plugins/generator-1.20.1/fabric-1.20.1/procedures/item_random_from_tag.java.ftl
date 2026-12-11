@@ -1,3 +1,3 @@
 <#include "mcelements.ftl">
-(BuiltInRegistries.ITEM.getRandomElementOf(TagKey.create(Registries.ITEM, ${toIdentifier(input$tag)}), RandomSource.create())
+(BuiltInRegistries.ITEM.getOrCreateTag(TagKey.create(Registries.ITEM, ${toResourceLocation(input$tag)})).getRandomElement(RandomSource.create())
 		.orElseGet(() -> BuiltInRegistries.ITEM.wrapAsHolder(Items.AIR)).value())

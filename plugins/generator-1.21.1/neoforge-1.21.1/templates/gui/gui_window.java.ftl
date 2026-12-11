@@ -80,8 +80,8 @@ public class ${name}Screen extends AbstractContainerScreen<${name}Menu> implemen
 	private ExtendedSlider ${component.getName()};
 	</#list>
 
-	public ${name}Screen(${name}Menu container, Inventory inventory, Component text) {
-		super(container, inventory, text);
+	public ${name}Screen(${name}Menu container, Inventory inventory, Component title) {
+		super(container, inventory, title);
 		this.world = container.world;
 		this.x = container.x;
 		this.y = container.y;
@@ -359,18 +359,18 @@ public class ${name}Screen extends AbstractContainerScreen<${name}Menu> implemen
 		</#list>
 	}
 
-	<#if data.getComponentsOfType("Button")?filter(component -> hasProcedure(component.displayCondition))?size != 0
-		|| data.getComponentsOfType("ImageButton")?filter(component -> hasProcedure(component.displayCondition))?size != 0>
+	<#if buttons?filter(component -> hasProcedure(component.displayCondition))?size != 0
+		|| imageButtons?filter(component -> hasProcedure(component.displayCondition))?size != 0>
 	@Override protected void containerTick() {
 		super.containerTick();
 
-		<#list data.getComponentsOfType("Button") as component>
+		<#list buttons as component>
 			<#if hasProcedure(component.displayCondition)>
 				this.${component.getName()}.visible = <@procedureOBJToConditionCode component.displayCondition/>;
 			</#if>
 		</#list>
 
-		<#list data.getComponentsOfType("ImageButton") as component>
+		<#list imageButtons as component>
 			<#if hasProcedure(component.displayCondition)>
 				this.${component.getName()}.visible = <@procedureOBJToConditionCode component.displayCondition/>;
 			</#if>

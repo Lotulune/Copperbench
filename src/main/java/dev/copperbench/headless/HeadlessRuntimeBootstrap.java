@@ -23,6 +23,7 @@ import net.mcreator.preferences.PreferencesManager;
 import net.mcreator.ui.init.BlocklyJavaScriptsLoader;
 import net.mcreator.ui.init.BlocklyToolboxesLoader;
 import net.mcreator.ui.init.EntityAnimationsLoader;
+import net.mcreator.ui.init.ImageMakerTexturesCache;
 import net.mcreator.ui.init.L10N;
 import net.mcreator.ui.init.UIRES;
 import net.mcreator.ui.laf.themes.ThemeManager;
@@ -50,8 +51,10 @@ final class HeadlessRuntimeBootstrap {
 	static synchronized void ensureInitialized() {
 		boolean ready = PluginLoader.INSTANCE != null && ModElementType.BLOCK != null
 				&& !Generator.GENERATOR_CACHE.isEmpty();
-		if (ready)
+		if (ready) {
+			ensureImageMakerTemplates();
 			return;
+		}
 
 		if (PluginLoader.INSTANCE == null)
 			PluginLoader.initInstance();
@@ -66,6 +69,7 @@ final class HeadlessRuntimeBootstrap {
 		BlocklyToolboxesLoader.init();
 		BlocklyLoader.init();
 		EntityAnimationsLoader.init();
+		ensureImageMakerTemplates();
 		if (ModElementType.BLOCK == null)
 			ModElementTypeLoader.loadModElements();
 
@@ -78,6 +82,15 @@ final class HeadlessRuntimeBootstrap {
 		}
 
 		prepareGradleHome();
+	}
+
+	/**
+	 * Living entities with a spawn egg draw a generated egg texture from these templates when the generator targets
+	 * Minecraft 1.21.5 or later; the desktop loads them at startup, and without them saving such an element failed.
+	 */
+	static void ensureImageMakerTemplates() {
+		if (ImageMakerTexturesCache.CACHE.isEmpty())
+			ImageMakerTexturesCache.init();
 	}
 
 	/** Applies the mirror setting and packaged distributions to the Gradle user home that workspace tasks use. */

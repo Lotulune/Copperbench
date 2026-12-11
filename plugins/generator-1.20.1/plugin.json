@@ -1,7 +1,7 @@
 {
   "id": "generator-1.20.1",
   "weight": 10,
-  "supportedversions": [2026002, 202600299999],
+  "supportedversions": [2026002, 2026003, 202600299999, 202600399999],
   "info": {
     "name": "Minecraft 1.20.1 Java 版生成器（Fabric 与 NeoForge）",
     "version": "0.1.0",

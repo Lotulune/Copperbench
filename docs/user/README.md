@@ -5,9 +5,9 @@
 
 默认简洁界面请从[简洁创作首作路线](simple-creation.md)开始（[English](simple-creation.en.md)），包括 CLI 安装检测、动画教程、失败恢复和对话整理。
 当前源码新增的专业工作台对话、模型与权限选择、文件差异和独立验证见[专业版 Agent](professional-agent.md)。
-0.1.21 新增数据包工作区，并能打开已有的 Fabric 与 NeoForge Gradle 工程；资产页可以删除文件、按用途筛选纹理并注册声音；内置对话默认让 Agent 直接编写代码再验证。新用户可跟随简洁模式的对话首作路线；手动编辑教程使用顶部的专业工作台。聊天使用主机上已安装并配置的 CLI。旧安装包保留原功能与验收范围。
+0.2.0 把上游基线升级到 MCreator 2026.3.49611，Minecraft 26.3 成为 Fabric 和 NeoForge 正式支持的轨道；早期 26.3 预览工作区第一次打开时自动迁移（锁文件移到备份目录并写出报告，不删除）；26.1.2 不再用于新建工作区；新建的 NeoForge 1.21.1 工作区改用 21.1.265；另外采纳上游安全修复，并修正通过 SDK、MCP 新建带刷怪蛋的生物和食物使用时长、所属进程已结束的任务记录，以及 NeoForge 1.20.1 的数据目录。新用户可跟随简洁模式的对话首作路线；手动编辑教程使用顶部的专业工作台。聊天使用主机上已安装并配置的 CLI。旧安装包保留原功能与验收范围。
 
-第一次使用请从[第一件作品：步道方块](./first-creation.md)开始。源码能力、26.3 预览和支持边界见[当前状态](../status.md)。
+第一次使用请从[第一件作品：步道方块](./first-creation.md)开始。源码能力和支持边界见[当前状态](../status.md)。用早期版本的 26.3 预览轨创建的工作区，打开前请先读 [26.3 预览工作区迁移](./preview-26.3-migration.md)。
 
 关键路线：[安装](getting-started.md) → [首作](first-creation.md) → [构建失败与导出](build-and-export.md)；完整英文路线从 [Quick start](getting-started.en.md) 开始。有首启引导时选择「开始创作」；没有该入口或已跳过时，可从「新建工作区」手动创建 Fabric 1.21.1 工程。
 
@@ -31,16 +31,17 @@
 
 | 轨道 | 状态 |
 | --- | --- |
-| 最新 26.2 | Fabric / NeoForge 正式支持（编译 + runClient）。Fabric 走未混淆 Loom |
-| 前一 26.1 | Fabric / NeoForge 正式支持（编译 + runClient）。钉选 Minecraft `26.1.2` |
+| 最新 26.3 | Fabric / NeoForge 正式支持（新建工作区构建 + GameTest 验收 + runClient）。NeoForge 使用 MCreator 2026.3 的生成器，Fabric 使用 Goldorion Fabric 26.3 生成器 |
+| 支持 26.2 | Fabric / NeoForge 正式支持（编译 + runClient）。Fabric 走未混淆 Loom |
+| 已退役 26.1 | 不再用于新建工作区。已有 `26.1.2` 工作区仍可打开和构建，但不再验证；请在 26.2 或 26.3 新建工作区后迁移内容 |
 | 维护 1.21.1 | 正式支持，有黄金构建 / runClient |
 | 维护 1.20.1 | Fabric / NeoForge 正式支持（编译 + runClient）。NeoForge 钉选 `1.20.1-47.1.106` |
 
-「新建工作区」列出已安装的生成器插件。Fabric 与 NeoForge 均有 26.2、26.1.2、1.21.1、1.20.1，并提供独立 `resourcepack-1.21.1` 资源包生成器。选择生成器、填写模组名 / ID / 包名 / 文件夹，校验通过并确认后创建，随后在新窗口打开；选择资源包时不需要 Java 包名。当前源码还在同一流程中提供[独立数据包](#数据包)生成器，该入口尚未随安装包发布。MCP 与 headless 也可列出生成器并提交创建命令，但必须显式提供用户批准事实。旧版 Swing 对话框仍保留可回退。
+「新建工作区」列出已安装的生成器插件。Fabric 与 NeoForge 均有 26.3、26.2、1.21.1、1.20.1，并提供独立的 `resourcepack-26.3.x` 与 `resourcepack-1.21.1` 资源包生成器。选择生成器、填写模组名 / ID / 包名 / 文件夹，校验通过并确认后创建，随后在新窗口打开；选择资源包时不需要 Java 包名。0.1.21 起，同一流程中还提供[独立数据包](#数据包)生成器。MCP 与 headless 也可列出生成器并提交创建命令，但必须显式提供用户批准事实。旧版 Swing 对话框仍保留可回退。
 
 八条生成器轨道有黄金生成与编译证据；这些证据不代表所有元素、字段组合及玩法均已验证。0.1.2 Linux 安装包的客户端复演覆盖 Fabric / NeoForge 1.21.1，具体环境和场景见[安装验收](../testing/maintenance-012-linux-installed-2026-09-28.md)。物理屏幕阅读器认证、最终干净 Windows RC 复演、外部测试者认证，以及 Linux 冷缓存／默认网络认证不在当前发布宣称内。外部 Agent 与陌生用户研究已按用户要求终止；内部回归不替代陌生用户可用性验证。
 
-资源包工作区可导出 ZIP；`prepare_resource_pack_client` 只准备测试客户端文件，不自动启动 Minecraft。维护事项见[剩余完善清单](../remaining-work.md)。各平台版本的变更与验证范围从[当前下载](../releases/current.md)进入；0.1.21 的记录见 [Windows 说明](../releases/v0.1.21.md)和 [Linux 说明](../releases/v0.1.21-linux.md)。
+资源包工作区可导出 ZIP；`prepare_resource_pack_client` 只准备测试客户端文件，不自动启动 Minecraft。维护事项见[剩余完善清单](../remaining-work.md)。各平台版本的变更与验证范围从[当前下载](../releases/current.md)进入；0.2.0 的记录见 [Windows 说明](../releases/v0.2.0.md)和 [Linux 说明](../releases/v0.2.0-linux.md)。
 
 ## 模组元素
 
@@ -85,7 +86,7 @@
 
 数据包是不依赖 Fabric 或 NeoForge 的独立工作区，产物是可直接放进存档 `datapacks` 目录的 ZIP。模组里的配方、战利品表、进度、函数和标签仍在模组工作区中用对应的模组元素制作，不需要另建数据包。
 
-0.1.21 起，「新建工作区」的「独立数据包」一行提供 `datapack-26.1.x`、`datapack-1.21.1` 和 `datapack-1.20.1`，也可以从已有的数据包 ZIP 开始。MCP 与 headless 的 `list_new_workspace_generators` 以 `loader: "data_pack"` 列出它们，打开后的工作区类型为 `data_pack`。校验、构建和导出会先检查游戏无法加载的内容。各版本提供的元素类型、导入规则、内容检查和游戏内测试见[数据包工作区](data-packs.md)（[English](data-packs.en.md)）。
+0.1.21 起，「新建工作区」的「独立数据包」一行提供 `datapack-26.1.x`、`datapack-1.21.1` 和 `datapack-1.20.1`，0.2.0 起增加 `datapack-26.3.x`，也可以从已有的数据包 ZIP 开始。MCP 与 headless 的 `list_new_workspace_generators` 以 `loader: "data_pack"` 列出它们，打开后的工作区类型为 `data_pack`。校验、构建和导出会先检查游戏无法加载的内容。各版本提供的元素类型、导入规则、内容检查和游戏内测试见[数据包工作区](data-packs.md)（[English](data-packs.en.md)）。
 
 ## 加载器迁移
 

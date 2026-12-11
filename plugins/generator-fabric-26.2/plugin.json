@@ -1,7 +1,7 @@
 {
   "id": "generator-fabric-26.2",
   "weight": 12,
-  "supportedversions": [2026002, 202600299999],
+  "supportedversions": [2026002, 2026003, 202600299999, 202600399999],
   "info": {
     "name": "Minecraft Fabric 26.2 生成器",
     "version": "0.1.0",

@@ -71,14 +71,13 @@ def reject(label, code, call):
     record["negativeGates"].append({"label": label, "code": code})
 
 
+# 26.3 is a supported track: target commands and acceptance use the ordinary contracts, without a preview choice.
 def command(ws, operation, **payload):
-    return ws.preview("command", generator_id=target, command=operation, payload=payload)["core"]
+    return ws.command(operation, **payload)
 
 
 def acceptance(ws, operation, **payload):
-    if operation == "run": payload["taskAuthorizationId"] = config["taskAuthorizationId"]
-    request = {"operation": operation, "supportedVersions": ["1"], "payload": payload, "expectedRevision": ws.revision}
-    return ws.preview("acceptance", generator_id=target, payload=request)["acceptance"]["core"]
+    return ws.acceptance(operation, **payload)
 
 
 try:
@@ -107,8 +106,6 @@ try:
         result = ws.version_copy_upgrade(**args); save("preview", result); plan = result["plan"]
         assert plan["executionAvailable"], [e for e in plan["entries"] if e["disposition"] != "convertible"]
         request = dict(args, plan_id=plan["planId"], expected_revision=ws.revision, task_authorization_id=config["taskAuthorizationId"])
-        reject("missing-preview-selection", "PREVIEW_OPT_IN_REQUIRED", lambda: ws.version_copy_upgrade("execute", **request))
-        ws.preview("opt_in", generator_id=target, workspace_folder_path=plan["targetDirectory"])
         reject("missing-build-authority", "TASK_AUTHORIZATION_OPERATION_DENIED", lambda: ws.version_copy_upgrade("execute", **{**request, "task_authorization_id": config["createOnlyAuthorizationId"]}))
         reject("wrong-target-authority", "TASK_AUTHORIZATION_SCOPE_MISMATCH", lambda: ws.version_copy_upgrade("execute", **{**request, "task_authorization_id": config["wrongScopeAuthorizationId"]}))
         reject("wrong-revision", "WORKSPACE_REVISION_CONFLICT", lambda: ws.version_copy_upgrade("execute", **{**request, "expected_revision": ws.revision - 1}))
@@ -148,7 +145,6 @@ try:
     manifest = json.loads((target_root / "required-cases.json").read_text(encoding="utf-8"))
     with open_workspace(target_file) as ws:
         assert ws.workspace_id == receipt["targetWorkspaceId"] and ws.revision == 0
-        ws.preview("opt_in", generator_id=target)
         editor = ws.query("get_mod_element_editor", elementId=element_id); save("target-editor", editor)
         assert element_id in json.dumps(editor)
         terminal(ws, "target-built", command(ws, "build_workspace"))
@@ -175,7 +171,6 @@ try:
         assert sha(evidence / "verified-mod.jar") == verification["artifactSha256"]
     closed(ws)
     with open_workspace(target_file) as ws:
-        ws.preview("opt_in", generator_id=target)
         assert ws.workspace_id == receipt["targetWorkspaceId"]
         restored = ws.get_task(accepted["id"])["data"]["task"]; assert restored["restoredFromHistory"]
         terminal(ws, "reopened-export", acceptance(ws, "export", verifiedTaskId=accepted["id"], allowHistorical=False))

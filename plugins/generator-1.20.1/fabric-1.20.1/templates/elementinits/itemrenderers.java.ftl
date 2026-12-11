@@ -29,10 +29,16 @@ package ${package}.init;
 @Environment(EnvType.CLIENT) public class ${JavaModName}ItemRenderers {
 
 	public static void clientLoad() {
-		<#list items as item>
-			<#if item.hasCustomJAVAModel()>
-				SpecialModelRenderers.ID_MAPPER.put(new ResourceLocation("${modid}:${item.getModElement().getRegistryName()}"), ${item.getModElement().getName()}ItemRenderer.Unbaked.MAP_CODEC);
-			</#if>
+		<#list items?filter(e -> e.hasCustomJAVAModel() || e.getModels()?filter(a -> a.hasCustomJAVAModel())?has_content) as item>
+			BuiltinItemRendererRegistry.INSTANCE.register(${JavaModName}Items.${item.getModElement().getRegistryNameUpper()}, new BuiltinItemRendererRegistry.DynamicItemRenderer() {
+				private ${item.getModElement().getName()}ItemRenderer renderer;
+
+				@Override public void render(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+					if (renderer == null)
+						renderer = new ${item.getModElement().getName()}ItemRenderer(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
+					renderer.renderByItem(stack, displayContext, poseStack, bufferSource, packedLight, packedOverlay);
+				}
+			});
 		</#list>
 	}
 }

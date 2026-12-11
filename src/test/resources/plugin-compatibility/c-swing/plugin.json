@@ -1,7 +1,7 @@
 {
   "id": "fixture-c-swing",
   "weight": 0,
-  "supportedversions": [2026002],
+  "supportedversions": [2026002, 2026003],
   "javaplugin": "fixtures.SwingPlugin",
   "info": {
     "name": "Fixture C Swing",

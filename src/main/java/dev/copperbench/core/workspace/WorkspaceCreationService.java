@@ -49,9 +49,12 @@ import java.util.regex.Pattern;
 public final class WorkspaceCreationService {
 
 	public static final String RESOURCE_PACK_GENERATOR_ID = "resourcepack-1.21.1";
+	/** Standalone resource-pack generators offered for creation, newest Minecraft version first. */
+	public static final List<String> RESOURCE_PACK_GENERATOR_IDS = List.of("resourcepack-26.3.x",
+			RESOURCE_PACK_GENERATOR_ID);
 	/** Standalone data-pack generators offered for creation, newest Minecraft version first. */
-	public static final List<String> DATA_PACK_GENERATOR_IDS = List.of("datapack-26.1.x", "datapack-1.21.1",
-			"datapack-1.20.1");
+	public static final List<String> DATA_PACK_GENERATOR_IDS = List.of("datapack-26.3.x", "datapack-26.1.x",
+			"datapack-1.21.1", "datapack-1.20.1");
 	private static final Object GRADLE_SETUP_LOCK = new Object();
 
 	/** Result of a creation attempt; diagnostics are stable codes, never Java exception text. */
@@ -311,7 +314,9 @@ public final class WorkspaceCreationService {
 			diagnostics.add("WORKSPACE_FOLDER_NOT_EMPTY");
 
 		VersionTrackCatalog.CapabilityDecision decision = catalog.decision(generatorId);
-		if (!isPackGenerator(generatorId) && !decision.generatable()
+		if (catalog.retired(generatorId))
+			diagnostics.add("GENERATOR_RETIRED");
+		else if (!isPackGenerator(generatorId) && !decision.generatable()
 				&& !(selectedPreview && catalog.requiresPreview(generatorId) && catalog.findRegistration(generatorId)
 				.map(entry -> !(entry.profile() instanceof VersionTrackCatalog.PendingProfile)).orElse(false)))
 			diagnostics.add("UNSUPPORTED_GENERATOR");
@@ -380,22 +385,29 @@ public final class WorkspaceCreationService {
 	}
 
 	private void addResourcePackGenerator(Map<String, JsonObject> byId) {
-		GeneratorConfiguration configuration = generatorConfiguration(RESOURCE_PACK_GENERATOR_ID);
-		JsonObject item = new JsonObject();
-		item.addProperty("generatorId", RESOURCE_PACK_GENERATOR_ID);
-		item.addProperty("loader", "resource_pack");
-		item.addProperty("minecraftVersion", "1.21.1");
-		item.addProperty("trackId", "resource_pack");
-		item.addProperty("displayName", "Resource Pack 1.21.1");
-		item.addProperty("dynamic", false);
-		item.addProperty("available", configuration != null);
-		item.addProperty("workspaceGeneratorName",
-				configuration == null ? RESOURCE_PACK_GENERATOR_ID : configuration.getGeneratorName());
-		byId.put(RESOURCE_PACK_GENERATOR_ID, item);
+		for (String generatorId : RESOURCE_PACK_GENERATOR_IDS) {
+			GeneratorConfiguration configuration = generatorConfiguration(generatorId);
+			String minecraftVersion = generatorId.substring(generatorId.indexOf('-') + 1);
+			JsonObject item = new JsonObject();
+			item.addProperty("generatorId", generatorId);
+			item.addProperty("loader", "resource_pack");
+			item.addProperty("minecraftVersion", minecraftVersion);
+			item.addProperty("trackId", "resource_pack");
+			item.addProperty("displayName", "Resource Pack " + minecraftVersion);
+			item.addProperty("dynamic", false);
+			item.addProperty("available", configuration != null);
+			item.addProperty("workspaceGeneratorName",
+					configuration == null ? generatorId : configuration.getGeneratorName());
+			byId.put(generatorId, item);
+		}
 	}
 
-	private static boolean isResourcePackGenerator(String generatorId) {
-		return RESOURCE_PACK_GENERATOR_ID.equals(generatorId);
+	/**
+	 * @param generatorId exact generator ID
+	 * @return whether the ID is one of the bundled standalone resource-pack generators
+	 */
+	public static boolean isResourcePackGenerator(String generatorId) {
+		return RESOURCE_PACK_GENERATOR_IDS.contains(generatorId);
 	}
 
 	/** Data packs are listed beside the version tracks: they have no loader, Java package or track status. */

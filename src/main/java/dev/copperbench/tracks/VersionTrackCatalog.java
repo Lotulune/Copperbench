@@ -34,6 +34,8 @@ public final class VersionTrackCatalog {
 	public static final String PREVIOUS_MINECRAFT = "26.2";
 	public static final String FIXED_1211 = "1.21.1";
 	public static final String FIXED_1201 = "1.20.1";
+	/** Reason code of an exact generator that existing workspaces keep but new workspaces may not use. */
+	public static final String RETIRED_REASON = "TRACK_RETIRED";
 
 	public enum TrackId {
 		LATEST_STABLE, PREVIOUS_STABLE, MINECRAFT_1_21_1, MINECRAFT_1_20_1
@@ -130,12 +132,13 @@ public final class VersionTrackCatalog {
 		LoaderStatus neoForgeLatest = new LoaderStatus(LoaderId.NEOFORGE, "neoforge-26.2", "26.2", 25,
 				SupportStatus.SUPPORTED, "generator-26.2", "TRACK_SUPPORTED",
 				"前一稳定轨 Minecraft 26.2。新建工作区模板基于 NeoForge 26.1.2 适配，使用 NeoForge 26.2.0.63；内置功能范围已有编译和客户端启动（runClient）验证记录。");
+		// 26.1.2 is retired: no new workspaces; existing ones still open and build on a best-effort basis.
 		LoaderStatus fabricPrevious = new LoaderStatus(LoaderId.FABRIC, "fabric-26.1.2", "26.1.2", 25,
-				SupportStatus.SUPPORTED, "generator-fabric-26.1.2", "TRACK_SUPPORTED",
-				"历史精确版本 Minecraft 26.1.2。使用无混淆 Loom 和 Fabric API 0.155.2+26.1.2；内置功能范围已有编译和客户端启动（runClient）验证记录。");
+				SupportStatus.UNAVAILABLE, "generator-fabric-26.1.2", RETIRED_REASON,
+				"已退役的旧版 Minecraft 26.1.2（Fabric），不再用于新建工作区。已有工作区仍可打开和构建，但不再验证；请在 26.2 或 26.3 新建工作区后迁移内容。");
 		LoaderStatus neoForgePrevious = new LoaderStatus(LoaderId.NEOFORGE, "neoforge-26.1.2", "26.1.2", 25,
-				SupportStatus.SUPPORTED, "generator-26.1.x", "TRACK_SUPPORTED",
-				"历史精确版本 Minecraft 26.1.2。使用 NeoForge 26.1.2.95；内置功能范围已有编译和客户端启动（runClient）验证记录。");
+				SupportStatus.UNAVAILABLE, "generator-26.1.x", RETIRED_REASON,
+				"已退役的旧版 Minecraft 26.1.2（NeoForge），不再用于新建工作区。已有工作区仍可打开和构建，但不再验证；请在 26.2 或 26.3 新建工作区后迁移内容。");
 		LoaderStatus fabric1211 = new LoaderStatus(LoaderId.FABRIC, "fabric-1.21.1", FIXED_1211, 21,
 				SupportStatus.SUPPORTED, "generator-1.21.1", "TRACK_SUPPORTED",
 				"维护轨 Minecraft 1.21.1。新建工作区模板基于 Goldorion Fabric 26.1.2 适配，使用 ResourceLocation 和 Java 21；内置功能范围已有基准构建（Golden Build）和客户端启动（runClient）验证记录。");
@@ -148,11 +151,16 @@ public final class VersionTrackCatalog {
 		LoaderStatus neoForge1201 = new LoaderStatus(LoaderId.NEOFORGE, "neoforge-1.20.1", FIXED_1201, 17,
 				SupportStatus.SUPPORTED, "generator-1.20.1", "TRACK_SUPPORTED",
 				"维护轨 Minecraft 1.20.1。此轨道的新建工作区模板使用 Forge 1.20.1-47.1.106 和 userdev 7.0.165；内置功能范围已有编译和客户端启动（runClient）验证记录。");
-		LoaderStatus fabricPreview = preview(LoaderId.FABRIC, "fabric-26.3", "generator-fabric-26.3");
-		LoaderStatus neoForgePreview = preview(LoaderId.NEOFORGE, "neoforge-26.3", "generator-neoforge-26.3");
+		// 26.3 uses the adopted upstream generators (Goldorion Fabric 26.3, MCreator generator-26.3.x).
+		LoaderStatus fabric263 = new LoaderStatus(LoaderId.FABRIC, "fabric-26.3", LATEST_MINECRAFT, 25,
+				SupportStatus.SUPPORTED, "generator-fabric-26.3", "TRACK_SUPPORTED",
+				"最新稳定轨 Minecraft 26.3。新建工作区模板来自内置的 Goldorion Fabric 生成器 26.3-2026.3-2.10.3，使用 Fabric API 0.162.0+26.3；GameTest 验收主机固定使用 Fabric Loader 0.19.5 和 Loom 1.17.21。");
+		LoaderStatus neoForge263 = new LoaderStatus(LoaderId.NEOFORGE, "neoforge-26.3", LATEST_MINECRAFT, 25,
+				SupportStatus.SUPPORTED, "generator-26.3.x", "TRACK_SUPPORTED",
+				"最新稳定轨 Minecraft 26.3。新建工作区模板来自 MCreator 2026.3 的 NeoForge 26.3 生成器，使用 NeoForge 26.3.0.99；GameTest 验收主机使用同一 NeoForge 版本。");
 		List<Registration> registrations = List.of(
-				new Registration(fabricPreview, Fabric1211Generator.Profile.FABRIC_263),
-				new Registration(neoForgePreview, NeoForge1211Generator.Profile.NEOFORGE_263),
+				new Registration(fabric263, Fabric1211Generator.Profile.FABRIC_263),
+				new Registration(neoForge263, NeoForge1211Generator.Profile.NEOFORGE_263),
 				new Registration(fabric1211, Fabric1211Generator.Profile.FABRIC_1211),
 				new Registration(fabricPrevious, Fabric1211Generator.Profile.FABRIC_261),
 				new Registration(fabricLatest, Fabric1211Generator.Profile.FABRIC_262),
@@ -163,7 +171,7 @@ public final class VersionTrackCatalog {
 				new Registration(neoForge1201, NeoForge1211Generator.Profile.NEOFORGE_1201));
 		return new VersionTrackCatalog(registrations, List.of(
 				new Track(TrackId.LATEST_STABLE, LATEST_MINECRAFT, "最新稳定轨（Minecraft 26.3）", true,
-						List.of(fabricPreview, neoForgePreview)),
+						List.of(fabric263, neoForge263)),
 				new Track(TrackId.PREVIOUS_STABLE, PREVIOUS_MINECRAFT, "前一稳定轨（Minecraft 26.2）", true,
 						List.of(fabricLatest, neoForgeLatest)),
 				new Track(TrackId.MINECRAFT_1_21_1, FIXED_1211, "维护轨（Minecraft 1.21.1）", false,
@@ -176,14 +184,19 @@ public final class VersionTrackCatalog {
 		return tracks;
 	}
 
-	private static LoaderStatus preview(LoaderId loader, String id, String plugin) {
-		return new LoaderStatus(loader, id, "26.3", 25, SupportStatus.PREVIEW, plugin,
-				"PREVIEW_NEGOTIATION_REQUIRED", "26.3 已登记；通过预览扩展查询精确操作、类型与字段范围。环境探针不代表产品原生或客户端验收。");
-	}
-
 	/** @return whether this target requires the separately negotiated preview contract */
 	public boolean requiresPreview(String generatorId) {
 		return findGenerator(generatorId).map(value -> value.status() == SupportStatus.PREVIEW).orElse(false);
+	}
+
+	/**
+	 * Reports a retired exact generator. Existing workspaces keep its registration and execution profile,
+	 * but creation, loader migration and generator pickers must not offer it.
+	 * @param generatorId the exact generator ID; null and unknown IDs are not retired
+	 * @return whether the generator is registered with {@link #RETIRED_REASON}
+	 */
+	public boolean retired(String generatorId) {
+		return findGenerator(generatorId).map(value -> RETIRED_REASON.equals(value.reasonCode())).orElse(false);
 	}
 
 	/**

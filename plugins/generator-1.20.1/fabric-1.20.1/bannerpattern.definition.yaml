@@ -1,7 +1,7 @@
-templates:
-  - template: bannerpattern/banner_pattern.json.ftl # Imported from NF generator
-    writer: json
-    name: "@MODDATAROOT/banner_pattern/@registryname.json"
+# Minecraft 1.20.1 has no data-driven banner patterns, so they are registered in code
+global_templates:
+  - template: elementinits/bannerpatterns.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/init/@JavaModNameBannerPatterns.java"
 
 tags:
   - tag: BANNER_PATTERNS:minecraft:no_item_required

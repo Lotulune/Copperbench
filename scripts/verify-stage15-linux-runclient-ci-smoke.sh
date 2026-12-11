@@ -9,6 +9,27 @@ fi
 portable_root="$(cd -- "$1" && pwd)"
 smoke_root="$(mkdir -p -- "$2" && cd -- "$2" && pwd)"
 generator_id="$3"
+# The NeoForge client log names the loader version that the packaged neoforge-1.21.1 generator builds with
+# (buildfileversion in its generator.yaml), so the readiness marker follows the product under test.
+neoforge_loader_marker() {
+  local version
+  version="$(python3 - "$1/plugins/generator-1.21.1.zip" <<'PY'
+import re
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as plugin:
+    definition = plugin.read("neoforge-1.21.1/generator.yaml").decode("utf-8")
+match = re.search(r"^buildfileversion:\s*(\S+)\s*$", definition, re.M)
+if not match:
+    sys.exit("neoforge-1.21.1/generator.yaml has no buildfileversion")
+print(match.group(1))
+PY
+)" || return 1
+  [[ -n "$version" ]] || return 1
+  printf 'NeoForge %s (neoforge)' "$version"
+}
+
 case "$generator_id" in
   fabric-1.21.1)
     loader_name="Fabric"
@@ -17,7 +38,10 @@ case "$generator_id" in
     ;;
   neoforge-1.21.1)
     loader_name="NeoForge"
-    loader_marker="NeoForge 21.1.232 (neoforge)"
+    loader_marker="$(neoforge_loader_marker "$portable_root")" || {
+      echo "Cannot read the NeoForge version of the packaged neoforge-1.21.1 generator" >&2
+      exit 2
+    }
     mod_id="stage15_neoforge_runclient"
     ;;
   *)

@@ -43,8 +43,12 @@ public final class GradleDistributionPool {
 	private static final Logger LOG = LogManager.getLogger(GradleDistributionPool.class);
 	private static final Pattern VERSION = Pattern.compile("gradle-([0-9]+(?:\\.[0-9]+){1,3})-bin\\.zip");
 
-	/** Current generators use 9.7.0, 26.3 uses 9.6.0, and 1.20.1 stays on 8.8. */
-	public static final List<String> PACKAGED_VERSIONS = List.of("9.7.0", "9.6.1", "9.6.0", "8.8");
+	/**
+	 * Versions the Windows and Linux packages bundle under {@code gradle-dists}: NeoForge 26.3 uses 9.8.2, Fabric 26.3
+	 * uses 9.7.1, 26.2 and 1.21.1 use 9.7.0, the 26.3 GameTest host uses 9.6.0, 1.20.1 stays on 8.8, and 9.6.1 is
+	 * kept for earlier workspaces.
+	 */
+	public static final List<String> PACKAGED_VERSIONS = List.of("9.8.2", "9.7.1", "9.7.0", "9.6.1", "9.6.0", "8.8");
 
 	private GradleDistributionPool() {
 	}

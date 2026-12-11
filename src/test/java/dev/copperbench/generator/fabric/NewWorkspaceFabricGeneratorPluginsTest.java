@@ -86,7 +86,8 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 		assertFalse(Files.readString(item).contains("Identifier.parse"));
 		Path attributes = Path.of("plugins/generator-1.21.1/fabric-1.21.1/mappings/attributes.yaml");
 		assertTrue(Files.isRegularFile(attributes));
-		assertTrue(Files.readString(attributes).contains("_mcreator_map_template"));
+		// No scalar override: the datapack-1.21.1 list template maps custom attributes to JSON ids, as on neoforge-1.21.1.
+		assertFalse(Files.readString(attributes).contains("_mcreator_map_template"));
 	}
 
 	@Test void neoforge262PluginPinsNeoForge262() throws Exception {
@@ -208,6 +209,111 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 		assertTrue(block.contains("<#if data.blockBase?has_content && data.blockBase == \"Wall\">"));
 	}
 
+	/** fabric-26.2 inherits these templates from fabric-26.1.2. */
+	private static final List<Path> FABRIC_TRACKS = List.of(Path.of("plugins/generator-1.20.1/fabric-1.20.1"),
+			Path.of("plugins/generator-1.21.1/fabric-1.21.1"), Path.of("plugins/generator-fabric-26.1.2/fabric-26.1.2"));
+
+	/** Every trigger is created in common init, so a client-only Fabric API event stops a dedicated server from starting. */
+	@Test void fabricClientOnlyTriggerEventsStayBehindAnEnvironmentCheckOnEveryTrack() throws Exception {
+		for (Path track : FABRIC_TRACKS) {
+			try (var triggers = Files.list(track.resolve("triggers"))) {
+				for (Path trigger : triggers.toList()) {
+					String source = Files.readString(trigger);
+					if (source.contains("ClientEntityEvents") || source.contains("ClientLifecycleEvents") || source.contains("ClientTickEvents"))
+						assertTrue(source.contains("getEnvironmentType() == EnvType.CLIENT"), trigger.toString());
+				}
+			}
+		}
+	}
+
+	/**
+	 * Patching CFR-decompiled vanilla source fails loudly only in tests. In the product a pattern that no longer matches
+	 * is skipped, so a decompiler change would silently break the generated mod (seen on 26.1.2, whose PortalShape
+	 * constructor became private).
+	 */
+	@Test void fabricTemplatesDoNotPatchDecompiledVanillaSourceOnAnyTrack() throws Exception {
+		for (Path track : FABRIC_TRACKS) {
+			for (String template : List.of("dimension/blockportal", "dimension/portalshape", "dimension/teleporter",
+					"biome/tree_fruits_decorator")) {
+				String source = Files.readString(track.resolve("templates/" + template + ".java.ftl"));
+				assertFalse(source.contains("mcc.getMethod") || source.contains("mcc.getClassBody") || source.contains("mcc.getCodeFor"),
+						template + " in " + track);
+			}
+		}
+		// The 26.1.2 enchanting mixin once copied EnchantmentMenu.slotsChanged by decompiled line numbers
+		assertFalse(Files.readString(FABRIC_TRACKS.get(2).resolve("templates/mixin/enchantmentmenu_mixin.java.ftl")).contains("mcc."));
+	}
+
+	/** Runtime-only traps of the 1.21.1 port that also apply to Minecraft 1.20.1 and Fabric API 0.92. */
+	@Test void fabric1201TemplatesKeepTheDedicatedServerStartingAndPortalsTravelling() throws Exception {
+		Path root = FABRIC_TRACKS.get(0);
+		// 1.20.1 also checks bookshelves inside a lambda of EnchantmentMenu.slotsChanged
+		assertFalse(Files.exists(root.resolve("templates/mixin/enchantmentmenu_mixin.java.ftl")));
+		assertTrue(Files.readString(root.resolve("templates/mixin/enchantmenttableblock_mixin.java.ftl"))
+				.contains("method = \"isValidBookShelf("));
+		// A vanilla 1.20.1 portal block always leads to the Nether, so the generated block teleports by itself
+		assertTrue(Files.readString(root.resolve("templates/dimension/blockportal.java.ftl")).contains("FabricDimensions.teleport("));
+		// The imported NeoForge item models use the separate_transforms loader for GUI textures, which Fabric cannot load
+		for (String model : List.of("item", "tool", "rangeditem", "item_cmodel", "item_cmodel_obj", "item_model_blocking"))
+			assertFalse(Files.readString(root.resolve("templates/json/" + model + ".json.ftl")).contains("neoforge:separate_transforms"), model);
+		assertTrue(Files.readString(root.resolve("item.definition.yaml")).contains("guiTexture]"));
+		assertTrue(Files.readString(root.resolve("tool.definition.yaml")).contains("field_exclusions: [guiTexture]"));
+		// The configured tree names the custom decorator types, so an unregistered decorator stops the world from loading
+		String biome = Files.readString(root.resolve("biome.definition.yaml"));
+		for (String decorator : List.of("tree_fruits_decorator", "tree_leave_decorator", "tree_trunk_decorator", "elementinits/biomedecorators"))
+			assertTrue(biome.contains("template: " + (decorator.contains("/") ? decorator : "biome/" + decorator) + ".java.ftl"), decorator);
+		// FabricBrewingRecipeRegistry rejects a custom potion that is not registered yet
+		String mod = Files.readString(root.resolve("templates/modbase/mod.java.ftl"));
+		assertTrue(mod.indexOf("BrewingRecipes.load();") > mod.indexOf("Potions.load();"));
+		assertTrue(Files.readString(root.resolve("recipe.definition.yaml")).contains("template: elementinits/brewingrecipes.java.ftl"));
+		// The menu state packet is registered in common init, so its server handler must not touch client classes
+		String menuState = Files.readString(root.resolve("templates/gui/gui_msg_menustate.java.ftl"));
+		String serverHandler = menuState.substring(menuState.indexOf("handleMenuState("), menuState.indexOf("@Environment(EnvType.CLIENT)"));
+		assertFalse(serverHandler.contains("Minecraft.getInstance()") || serverHandler.contains("LocalPlayer"));
+		// LootParams.Builder.create rejects parameters outside the chosen set when the procedure runs
+		assertFalse(Files.readString(root.resolve("procedures/world_loot_table_foreach.java.ftl")).contains("LootContextParamSets.EMPTY"));
+		// Fabric API rejects natural spawns in the MISC group, and a #biome tag is not a valid ResourceLocation path
+		String livingEntity = Files.readString(root.resolve("templates/livingentity/livingentity.java.ftl"));
+		assertTrue(livingEntity.contains("data.mobSpawningType.getUnmappedValue() != \"misc\""));
+		assertTrue(livingEntity.contains("BiomeSelectors.tag("));
+		// The biomes init casts NoiseGeneratorSettings to the interface its mixin adds; Fabric Loader 0.15 bundles
+		// MixinExtras 0.3, which has no @WrapMethod
+		assertTrue(biome.contains("template: biome/mixin_noisegeneratorsettings.java.ftl"));
+		String noiseMixin = Files.readString(root.resolve("templates/biome/mixin_noisegeneratorsettings.java.ftl"));
+		assertTrue(noiseMixin.contains("@ModifyReturnValue(") && !noiseMixin.contains("@WrapMethod("));
+		// A flower block reads its suspicious stew effect in its constructor
+		assertTrue(mod.indexOf("MobEffects.load();") < mod.indexOf("Blocks.load();"));
+		// Minecraft refuses an offset block with a collision shape unless its shape is dynamic
+		assertTrue(Files.readString(root.resolve("templates/block/block.java.ftl")).contains("data.offsetType != \"NONE\")"));
+		// 1.20.1 has no data-driven paintings or banner patterns, so the vanilla tags naming them would fail to load
+		assertFalse(Files.readString(root.resolve("painting.definition.yaml")).contains("painting_variant/"));
+		assertFalse(Files.readString(root.resolve("bannerpattern.definition.yaml")).contains("/banner_pattern/"));
+		assertTrue(mod.contains("Paintings.load();") && mod.contains("BannerPatterns.load();"));
+		// 1.20.1 reads the bounds of a uniform int provider from a value object
+		assertTrue(Files.readString(root.resolveSibling("datapack-1.20.1").resolve("templates/dimension/dimension_type.json.ftl"))
+				.contains("\"value\": {"));
+		// The block loot table comes from neoforge-1.20.1: a 1.21 item predicate fails to parse or matches every tool
+		String blockLoot = Files.readString(root.resolveSibling("neoforge-1.20.1").resolve("templates/json/block_loot_table.json.ftl"));
+		assertTrue(blockLoot.contains("\"items\": [ \"minecraft:shears\" ]"));
+		assertFalse(blockLoot.contains("\"minecraft:enchantments\""));
+		// Tags and recipes name sign wall variants and armor pieces as they are registered
+		assertTrue(Files.readString(root.resolve("utils/mcitems_json.ftl")).contains("<#return \"${modid}:\" + handleExtension(mappedBlock, customelement)>"));
+		// blocksitems has no mapping for custom elements, so a custom block in a tree or ore would be named CUSTOM:...
+		String mcitems = Files.readString(root.resolve("utils/mcitems.ftl"));
+		String blockStateJson = mcitems.substring(mcitems.indexOf("<#function mappedMCItemToBlockStateJSON"));
+		assertTrue(blockStateJson.substring(0, blockStateJson.indexOf("</#function>")).contains("startsWith(\"CUSTOM:\")"));
+	}
+
+	@Test void fabric2612TemplatesKeepTheDedicatedServerStarting() throws Exception {
+		Path root = FABRIC_TRACKS.get(2);
+		// Fabric API rejects natural spawns in the MISC group
+		assertTrue(Files.readString(root.resolve("templates/livingentity/livingentity.java.ftl"))
+				.contains("<#if data.mobSpawningType.getUnmappedValue() != \"misc\">"));
+		// sub_blocks only exists inside the chunk loop, so the chunked load() must list every block
+		String blocks = Files.readString(root.resolve("templates/elementinits/blocks.java.ftl"));
+		assertFalse(blocks.substring(blocks.lastIndexOf("<#if has_chunks>")).contains("sub_blocks"));
+	}
+
 	@Test void fabric1211ServerPlayerMixinTargetsTheBooleanDropSignature() throws Exception {
 		Path template = Path.of("plugins/generator-1.21.1/fabric-1.21.1/templates/mixin/serverplayer_mixin.java.ftl");
 		String source = Files.readString(template);
@@ -248,12 +354,18 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 			assertTrue(Files.readString(generator.resolve("loottable.definition.yaml")).contains("/loot_tables/"));
 			assertTrue(Files.readString(generator.resolve("achievement.definition.yaml")).contains("/advancements/"));
 			assertTrue(Files.readString(generator.resolve("function.definition.yaml")).contains("/functions/"));
+			try (var definitions = Files.list(generator)) {
+				for (Path definition : definitions.filter(path -> path.getFileName().toString().endsWith(".definition.yaml")).toList()) {
+					assertFalse(Files.readString(definition).matches(
+							"(?s).*@MODDATAROOT/(loot_table|recipe|advancement|function|structure|predicate|item_modifier)/.*"),
+							definition + " writes to a 1.21 data folder that Minecraft 1.20.1 does not read");
+				}
+			}
 		}
 	}
 
 	@Test void itemModelBooleanPredicatesCompareAgainstTheRequestedValue() throws Exception {
 		for (Path template : List.of(
-				Path.of("plugins/generator-1.20.1/fabric-1.20.1/templates/item/overrides_model.java.ftl"),
 				Path.of("plugins/generator-fabric-26.1.2/fabric-26.1.2/templates/item/overrides_model.java.ftl"),
 				fabric262Template("templates/item/overrides_model.java.ftl"),
 				Path.of("plugins/generator-26.1.x/neoforge-26.1.2/templates/item/overrides_model.java.ftl"),

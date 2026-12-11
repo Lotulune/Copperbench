@@ -1,3 +1,13 @@
+# Base types this element provides (MCreator 2026.3 moved them from Java into the definition).
+base_types:
+  - block
+  - type: item
+    condition: hasBlockItem
+  - type: configuredfeature
+    condition: generateFeature
+  - type: blockentity
+    condition: hasInventory
+
 templates:
   - template: block/block.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/block/@NAMEBlock.java"
@@ -27,7 +37,7 @@ templates:
   - template: json/block_loot_table.json.ftl
     writer: json
     condition: generateLootTable()
-    name: "@MODDATAROOT/loot_table/blocks/@registryname.json"
+    name: "@MODDATAROOT/loot_tables/blocks/@registryname.json"
 
   # Block item templates
   - template: json/block_item.json.ftl
@@ -685,3 +695,6 @@ tags:
     entryprovider: getVibrationalEvents()
 
 field_exclusions: [ leavesParticleType, leavesParticleChance ]
+
+# Copperbench: these block templates predate MCreator 2026.3 multipart block states (ADR-0019 decision 3)
+multipart_block_states: false

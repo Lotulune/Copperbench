@@ -47,7 +47,7 @@ class StructuredCreatorPersistenceTest {
                 var definition = workspace.getModElementByName("discovery_" + type).getGeneratableElement();
                 if (definition instanceof SpecialEntity special)
                     assertEquals(generator.equals("fabric-1.21.1"),
-                            special.getBaseTypesProvided().contains(net.mcreator.element.BaseType.ENTITY));
+                            special.getModElement().getBaseTypesProvided().contains(net.mcreator.element.BaseType.ENTITY));
                 assertTrue(workspace.getGenerator().generateElement(definition), type);
             }
             var payload = JsonParser.parseString("""
@@ -119,7 +119,7 @@ class StructuredCreatorPersistenceTest {
                     Operation.CREATE_MOD_ELEMENT, payload)).result();
             assertEquals("committed", created.status(), created.diagnostics().toString());
             var boat = (SpecialEntity) workspace.getModElementByName("discovery_specialentity").getGeneratableElement();
-            assertTrue(boat.getBaseTypesProvided().contains(net.mcreator.element.BaseType.ENTITY));
+            assertTrue(boat.getModElement().getBaseTypesProvided().contains(net.mcreator.element.BaseType.ENTITY));
             assertTrue(workspace.getGenerator().generateBase());
             Path javaRoot = workspace.getGenerator().getSourceRoot().toPath();
             List<Path> sources;

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "cbdp_probe:function_runs",
+  "environment": "minecraft:default",
+  "structure": "fabric-gametest-api-v1:empty",
+  "max_ticks": 100,
+  "required": true
+}

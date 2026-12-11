@@ -4,9 +4,9 @@
 
 This page describes Copperbench's bilingual offline graphical installer. Choose your platform's version and check its package-specific verification in [current downloads](../releases/current.md).
 
-0.1.21 安装包的发布与验证见 [Windows 记录](../testing/maintenance-release-0.1.21.md)和 [Linux 记录](../testing/linux-publication-0.1.21.md)。
+0.2.0 安装包的发布与验证见 [Windows 记录](../testing/maintenance-release-0.2.0.md)和 [Linux 记录](../testing/linux-publication-0.2.0.md)。
 
-For the 0.1.21 installers, see the [Windows publication](../testing/maintenance-release-0.1.21.md) and [Linux publication](../testing/linux-publication-0.1.21.md) records.
+For the 0.2.0 installers, see the [Windows publication](../testing/maintenance-release-0.2.0.md) and [Linux publication](../testing/linux-publication-0.2.0.md) records.
 
 ## 简体中文
 

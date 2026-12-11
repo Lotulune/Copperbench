@@ -8,28 +8,28 @@ Open the Release linked from the Linux row in [current downloads](../releases/cu
 
 Use the same release's `linux-candidate-sha256.txt`, candidate metadata, provenance and `LINUX-RELEASE-AUTHORIZATION.json`. Verify against your downloaded version's manifest; the hashes below apply only to their named versions.
 
-The [Linux 0.1.21 release](https://github.com/Lotulune/Copperbench/releases/tag/v0.1.21-linux-stable) published these hashes, which apply only to that version:
+The [Linux 0.2.0 release](https://github.com/Lotulune/Copperbench/releases/tag/v0.2.0-linux-stable) published these hashes, which apply only to that version:
 
-- `copperbench_0.1.21_amd64.deb`: `4c161abf61f127b2efc4d05d88ee18b3449075d541fa6138b8aa5b9d09d2939e`.
-- `Copperbench.0.1.21.Linux.x86_64.tar.gz`: `78a89c711323539bbc463058fac463fb72db5aad8ddf8ab8ed0f6104e31394b2`.
-- `Copperbench.0.1.21.Linux.x86_64.Setup.tar.gz`: `b373f2e8ace756de7d69dd54c959c789baeaaf76c732caa9c21e40f667f4d608`.
+- `copperbench_0.2.0_amd64.deb`: `3e9708a8cd397030d3973ec717daec7ba9e6f432a81de864f4facccbb1049f40`.
+- `Copperbench.0.2.0.Linux.x86_64.tar.gz`: `9943e7a2671d496d90d633ceb4b1749cd45eb447b52f3eff3f4907d14b7737fd`.
+- `Copperbench.0.2.0.Linux.x86_64.Setup.tar.gz`: `3b4294fa94c39dd18ba7f26d77d6e5de48089329016d900149e7e0e92a8be655`.
 
 For the graphical wizard, extract `Setup.tar.gz` and run `Install Copperbench`. Follow the [English wizard instructions](graphical-installation.md#english).
 
-The commands below use 0.1.21; for another version, use that Release's filenames and extracted directory. From the download directory, install the Debian package, then start Copperbench from the applications menu or with `copperbench`:
+The commands below use 0.2.0; for another version, use that Release's filenames and extracted directory. From the download directory, install the Debian package, then start Copperbench from the applications menu or with `copperbench`:
 
 ```sh
-sudo apt install ./copperbench_0.1.21_amd64.deb
+sudo apt install ./copperbench_0.2.0_amd64.deb
 ```
 
-For the 0.1.21 portable package:
+For the 0.2.0 portable package:
 
 ```sh
-tar -xzf Copperbench.0.1.21.Linux.x86_64.tar.gz
-./Copperbench0121/copperbench.sh
+tar -xzf Copperbench.0.2.0.Linux.x86_64.tar.gz
+./Copperbench020/copperbench.sh
 ```
 
-GitHub normalizes spaces in candidate filenames to dots. The original manifest uses `Copperbench 0.1.21 Linux x86_64.tar.gz`; the normalized published filename has the same bytes and SHA-256. A checker using original candidate names needs that original filename.
+GitHub normalizes spaces in candidate filenames to dots. The original manifest uses `Copperbench 0.2.0 Linux x86_64.tar.gz`; the normalized published filename has the same bytes and SHA-256. A checker using original candidate names needs that original filename.
 
 ## Settings, scope and removal
 
@@ -39,11 +39,11 @@ GNOME automatic login can require unlocking the keyring through the normal syste
 
 Uninstall the Debian package with `sudo apt remove copperbench`; preferences and user workspaces remain. Continue with [Trail Block](first-creation.en.md). If your installed version has no first-launch tour, follow the tutorial's manual Fabric 1.21.1 workspace route.
 
-## 0.1.21 publication and verification
+## 0.2.0 publication and verification
 
-Version 0.1.21 adds data pack workspaces and opens existing Fabric and NeoForge Gradle projects, lets the asset browser delete files, filter textures by use and register sounds, and makes native code the built-in chat's default route. Thirteen candidate gates, the independent consumer, provenance and complete downloaded-draft comparison passed. See the [publication record](../testing/linux-publication-0.1.21.md) for public-package and installation/upgrade/removal checks. Full GNOME/Wayland desktop and player-controlled gameplay certification remain outside this release's new claims; `formalSupportClaim=false`.
+Version 0.2.0 moves the upstream base to MCreator 2026.3.49611 and makes Minecraft 26.3 a supported track for Fabric and NeoForge. Workspaces created with the earlier 26.3 preview migrate on first open; their lock files are moved and reported, not deleted. Minecraft 26.1.2 is no longer offered for new workspaces, and new NeoForge 1.21.1 workspaces use NeoForge 21.1.265. It also includes upstream security fixes and fixes for mobs with spawn eggs and food created through the SDK and MCP, task records whose owner process ended, and the NeoForge 1.20.1 data folders. Thirteen candidate gates, the independent consumer, provenance and complete downloaded-draft comparison passed. See the [publication record](../testing/linux-publication-0.2.0.md) for public-package and installation/upgrade/removal checks. Full GNOME/Wayland desktop and player-controlled gameplay certification remain outside this release's new claims; `formalSupportClaim=false`.
 
-Changes for that version are in the [Linux 0.1.21 notes](../releases/v0.1.21-linux.md); current platform versions remain in [current downloads](../releases/current.md).
+Changes for that version are in the [Linux 0.2.0 notes](../releases/v0.2.0-linux.md); current platform versions remain in [current downloads](../releases/current.md).
 
 ## Historical 0.1.7 package verification
 
