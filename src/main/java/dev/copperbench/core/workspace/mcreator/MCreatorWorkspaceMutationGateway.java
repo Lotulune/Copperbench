@@ -235,6 +235,10 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 	}
 
 	@Override public JsonArray canonicalizeReferences(String elementType, JsonObject values, JsonObject previousValues) {
+		// A value of the wrong type has nothing to look up, so its own error comes first.
+		var typeIssue = dev.copperbench.core.application.SpecializedFieldContract.validate(elementType, values);
+		if (typeIssue != null)
+			throw new ElementFieldException(typeIssue.code(), typeIssue.path(), null, typeIssue.message());
 		ProcedureReferences.require(workspace, elementType, values);
 		JsonArray rewrites = new JsonArray();
 		for (var rewrite : ElementReferenceCanonicalizer.canonicalize(workspace, elementType, values, previousValues)) {
@@ -356,7 +360,6 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 	@Override public void validateWorkspacePlan(WorkspaceState before, WorkspaceState after) {
 		Map<String, PlannedSourceOwner> claims = new LinkedHashMap<>();
 		Path workspaceRoot = workspace.getWorkspaceFolder().toPath().toAbsolutePath().normalize();
-		ProcedureReferences.require(after, changedElements(before, after), this::find);
 		for (Element element : after.elements()) {
 			ModElement existing = find(element.id());
 			validateSupportedChanges(before.element(element.id()), element);
@@ -405,6 +408,7 @@ public final class MCreatorWorkspaceMutationGateway implements WorkspaceMutation
 				claimPlannedPath(claims, workspaceRoot, element, file.path());
 			}
 		}
+		ProcedureReferences.require(after, changedElements(before, after), this::find);
 	}
 
 	@Override public boolean workspacePlanArtifactsAlreadyApplied(List<WorkspacePlanArtifact> artifacts) throws Exception {

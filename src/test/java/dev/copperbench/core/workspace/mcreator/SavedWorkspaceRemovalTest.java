@@ -84,7 +84,11 @@ class SavedWorkspaceRemovalTest {
 		try (Workspace workspace = workspace("removed_property");
 		     var session = attach(workspace, store)) {
 			document = workspace.getFileManager().getWorkspaceFile().toPath();
-			var created = execute(session, 0, Operation.CREATE_MOD_ELEMENT, json("""
+			long revision = 0;
+			for (String name : List.of("state_property", "mode_property", "click_procedure"))
+				execute(session, revision++, Operation.CREATE_MOD_ELEMENT, json("""
+						{"elementType":"procedure","name":"%s","initialValues":{}}""".formatted(name)));
+			var created = execute(session, revision++, Operation.CREATE_MOD_ELEMENT, json("""
 					{"elementType":"item","name":"amber_gem","initialValues":{"fields":{
 					"customProperties":{"state":"state_property","mode":"mode_property"},
 					"onRightClickedInAir":"click_procedure"}}}"""));
@@ -96,7 +100,7 @@ class SavedWorkspaceRemovalTest {
 			update.add("changes", json("""
 					{"changes":[{"path":"/fields/customProperties","value":{"state":"state_property"}},
 					{"path":"/fields/onRightClickedInAir","value":null}]}""").getAsJsonArray("changes"));
-			execute(session, 1, Operation.UPDATE_MOD_ELEMENT, update);
+			execute(session, revision, Operation.UPDATE_MOD_ELEMENT, update);
 
 			JsonObject definition = savedDefinition(document, "amber_gem");
 			JsonObject properties = definition.getAsJsonObject("customProperties");
