@@ -62,7 +62,8 @@ public abstract class ${name}Item extends ArmorItem {
 
 			@Environment(EnvType.CLIENT)
 			@Override public String getName() {
-				return "${data.armorTextureFile}";
+				<#-- Minecraft 1.20.1 looks a bare name up in the minecraft namespace; Fabric API resolves a namespaced one -->
+				return "${modid}:${data.armorTextureFile}";
 			}
 
 			@Override public float getToughness() {
