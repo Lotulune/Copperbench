@@ -47,6 +47,18 @@ class NightlyEvidenceTest(unittest.TestCase):
         self.assertEqual(23, len(states))
         self.assertEqual({'passed'}, set(states.values()))
 
+    def test_generator_sweep_scope_accounts_for_the_sweeps_only(self):
+        jobs = self.populate(failed='generator-sweep-fabric-26.3')
+        sweeps = [job for job in jobs if job['name'].startswith('Generator compile sweep')]
+        result = nightly.summarize(sweeps, self.root, self.identity, 'generator-sweep')
+        self.assertEqual('generator-sweep', result['scope'])
+        self.assertEqual(list(nightly.SCOPES['generator-sweep']), [row['gate'] for row in result['gates']])
+        self.assertEqual(['generator-sweep-fabric-26.3'],
+                         [row['gate'] for row in result['gates'] if row['status'] != 'passed'])
+        complete = nightly.summarize(sweeps, self.root, self.identity)
+        self.assertEqual('all', complete['scope'])
+        self.assertEqual('failed', next(row for row in complete['gates'] if row['gate'] == 'ui')['status'])
+
     def test_success_requires_complete_current_artifacts(self):
         jobs = self.populate()
         self.assertEqual('passed', nightly.summarize(jobs, self.root, self.identity)['status'])

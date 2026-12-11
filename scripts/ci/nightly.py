@@ -13,6 +13,8 @@ import sys
 import time
 from datetime import datetime, timezone
 
+from generator_sweep import supported_generators
+
 ROOT = Path(__file__).resolve().parents[2]
 GENERATORS = ('fabric-26.2', 'neoforge-26.2', 'fabric-26.1.2', 'neoforge-26.1.2',
               'fabric-1.21.1', 'neoforge-1.21.1', 'fabric-1.20.1', 'neoforge-1.20.1')
@@ -27,8 +29,10 @@ GATES = {
     **{f'generator-{name}': (f'Stage 9 generator golden ({name})', ('golden',)) for name in GENERATORS},
     **{f'generator-{name}': (f'26.3 delivery ({name})', ('backend', 'native', 'collect', 'offline')) for name in NATIVE_GENERATORS},
     # Every element type, procedure block and trigger compiled for each supported generator (GeneratorsTest).
-    **{f'generator-sweep-{name}': (f'Generator compile sweep ({name})', ('sweep',)) for name in GENERATORS},
+    **{f'generator-sweep-{name}': (f'Generator compile sweep ({name})', ('sweep',)) for name in supported_generators()},
 }
+# A manual run can select only the sweeps, for example to check a branch that fixes generator templates.
+SCOPES = {'all': tuple(GATES), 'generator-sweep': tuple(gate for gate in GATES if gate.startswith('generator-sweep-'))}
 CONCLUSIONS = {'success': 'passed', 'failure': 'failed', 'cancelled': 'cancelled',
                'skipped': 'skipped', 'timed_out': 'failed', 'action_required': 'failed',
                'startup_failure': 'failed', 'stale': 'failed', 'neutral': 'failed'}
@@ -158,9 +162,10 @@ def evidence_for(directory: Path, gate: str, expected_identity: dict):
     return not problems, '; '.join(problems) if problems else 'All required receipts and raw-log hashes are present.'
 
 
-def summarize(jobs: list[dict], directory: Path, expected_identity: dict):
+def summarize(jobs: list[dict], directory: Path, expected_identity: dict, scope='all'):
     results = []
-    for gate, (name, _) in GATES.items():
+    for gate in SCOPES[scope]:
+        name = GATES[gate][0]
         matches = [job for job in jobs if isinstance(job, dict) and job.get('name') == name]
         job = matches[0] if len(matches) == 1 else {}
         conclusion = job.get('conclusion')
@@ -175,7 +180,7 @@ def summarize(jobs: list[dict], directory: Path, expected_identity: dict):
         results.append({'gate': gate, 'job': name, 'status': status,
                         'jobConclusion': conclusion, 'evidenceComplete': evidence_ok,
                         'reason': reason, 'failedSteps': failed_steps, 'jobUrl': job.get('html_url')})
-    return {'schemaVersion': 1, **expected_identity,
+    return {'schemaVersion': 1, **expected_identity, 'scope': scope,
             'status': 'passed' if all(row['status'] == 'passed' for row in results) else 'failed',
             'gates': results}
 
@@ -196,6 +201,7 @@ def main():
     summary.add_argument('--jobs', type=Path, required=True)
     summary.add_argument('--artifacts', type=Path, required=True)
     summary.add_argument('--output', type=Path, required=True)
+    summary.add_argument('--scope', choices=SCOPES, default='all')
     args = parser.parse_args()
     if args.action == 'run':
         return run_check(args.output, args.id, args.command,
@@ -211,13 +217,14 @@ def main():
     except (OSError, ValueError) as error:
         jobs = []
         jobs_error = f'Hosted job conclusions unavailable: {error}'
-    result = summarize(jobs, args.artifacts, identity())
+    result = summarize(jobs, args.artifacts, identity(), args.scope)
     if jobs_error:
         result['jobsError'] = jobs_error
         for row in result['gates']:
             row['reason'] = jobs_error + '; ' + row['reason']
     save(args.output, result)
-    lines = ['| Gate | Result | Evidence / reason |', '| --- | --- | --- |']
+    lines = [] if args.scope == 'all' else [f'Only the {args.scope} gates ran; this is not a complete nightly result.', '']
+    lines += ['| Gate | Result | Evidence / reason |', '| --- | --- | --- |']
     lines.extend(f"| {row['job']} | {row['status']} | {row['reason'].replace('|', '/')} |" for row in result['gates'])
     markdown = '\n'.join(lines)+'\n'
     if os.environ.get('GITHUB_STEP_SUMMARY'):

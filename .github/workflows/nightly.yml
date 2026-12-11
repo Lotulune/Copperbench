@@ -10,6 +10,11 @@ on:
         type: choice
         default: none
         options: [none, sdk-windows]
+      scope:
+        description: "Gates to run; generator-sweep compiles every element type of each supported generator"
+        type: choice
+        default: all
+        options: [all, generator-sweep]
 
       compare_native_scale:
         description: "Run three alternating native scale trials per source on one Windows runner"
@@ -30,6 +35,7 @@ concurrency:
 jobs:
   sdk:
     name: SDK regression (${{ matrix.os }})
+    if: inputs.scope != 'generator-sweep'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -85,6 +91,7 @@ jobs:
 
   ui:
     name: UI regression
+    if: inputs.scope != 'generator-sweep'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -136,6 +143,7 @@ jobs:
 
   core:
     name: Core, Javadoc and scale regression
+    if: inputs.scope != 'generator-sweep'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -187,6 +195,7 @@ jobs:
 
   mcp:
     name: MCP regression
+    if: inputs.scope != 'generator-sweep'
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
@@ -237,6 +246,7 @@ jobs:
 
   stage9-generator-golden:
     name: Stage 9 generator golden (${{ matrix.generator }})
+    if: inputs.scope != 'generator-sweep'
     runs-on: windows-latest
     timeout-minutes: 90
     strategy:
@@ -310,26 +320,33 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  generator-sweep-matrix:
+    name: Select supported generators
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      generators: ${{ steps.matrix.outputs.generators }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - id: matrix
+        run: python scripts/ci/generator_sweep.py matrix
+
   # GeneratorsTest generates every element type, procedure block and trigger with random sample
   # data, then builds the workspace. PR CI and the golden builds above compile only a fixed subset.
   # GitHub Actions skips its dedicated-server phase, so this gate covers compilation only.
   generator-sweep:
     name: Generator compile sweep (${{ matrix.generator }})
+    needs: generator-sweep-matrix
     runs-on: windows-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        generator:
-          - fabric-26.2
-          - neoforge-26.2
-          - fabric-26.1.2
-          - neoforge-26.1.2
-          - fabric-1.21.1
-          - neoforge-1.21.1
-          - fabric-1.20.1
-          - neoforge-1.20.1
+        generator: ${{ fromJSON(needs.generator-sweep-matrix.outputs.generators) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -346,7 +363,7 @@ jobs:
       - name: Set up JDK 25 with JCEF
         uses: actions/setup-java@v6
         with:
-          java-version: "25.0.2"
+          java-version: "25.0.5.1"
           distribution: jetbrains
           java-package: jdk+jcef
         env:
@@ -364,6 +381,8 @@ jobs:
           cache-dependency-path: ui-shell/package-lock.json
       - run: npm ci --prefix ui-shell
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
       - name: Prepare a separate Gradle home that lifts the javac error limit
         shell: pwsh
         run: |
@@ -414,6 +433,7 @@ jobs:
 
   p263-native:
     name: 26.3 delivery (${{ matrix.generator }})
+    if: inputs.scope != 'generator-sweep'
     runs-on: windows-latest
     timeout-minutes: 90
     strategy:
@@ -462,6 +482,7 @@ jobs:
 
   wrapper:
     name: Wrapper integrity and cache gates
+    if: inputs.scope != 'generator-sweep'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -582,7 +603,7 @@ jobs:
         run: >-
           python scripts/ci/nightly.py summarize
           --jobs build/nightly-summary/jobs.json --artifacts build/nightly-artifacts
-          --output build/nightly-summary/result.json
+          --output build/nightly-summary/result.json --scope ${{ inputs.scope || 'all' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:

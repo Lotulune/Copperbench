@@ -1,8 +1,9 @@
-"""Summarize one nightly generator compile sweep (GeneratorsTest, external profile) for triage.
+"""Select and summarize the nightly generator compile sweeps (GeneratorsTest, external profile).
 
-The sweep's pass/fail status comes from its nightly.py receipt. This helper only reads the raw sweep log
-and writes the phase results, a deduplicated javac error list and, after a failure, a copy of the kept
-workspace's sources and element definitions without Gradle caches or build outputs.
+`matrix` lists the generators VersionTrackCatalog marks SUPPORTED. `report` reads one raw sweep log and writes
+the phase results, a deduplicated javac error list and, after a failure, a copy of the kept workspace's sources
+and element definitions without Gradle caches or build outputs. The sweep's pass/fail status comes from its
+nightly.py receipt; `report` fails by itself only when a passed receipt never built the generated workspace.
 """
 from __future__ import annotations
 
@@ -13,6 +14,9 @@ from pathlib import Path
 import re
 import shutil
 
+CATALOG = Path(__file__).resolve().parents[2] / 'src/main/java/dev/copperbench/tracks/VersionTrackCatalog.java'
+LOADER_STATUS = re.compile(r'new LoaderStatus\(\s*LoaderId\.\w+,\s*"([^"]+)",[^;]*?\bSupportStatus\.(\w+),')
+BUILD_PHASE = 'Testing workspace build with mod elements'
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
 PHASE = re.compile(r'^GeneratorsTest > .*> (?P<phase>[^>]+?) (?P<status>PASSED|FAILED|SKIPPED)\s*$')
 KEPT = re.compile(r'\] Kept workspace (?P<path>\S.*?)\s*$')
@@ -25,6 +29,26 @@ MAX_CONTINUATION_LINES = 8
 SUMMARY_ERRORS = 20
 WORKSPACE_EXCLUDED_DIRECTORIES = {'.gradle', '.idea', '.vscode', 'build', 'out', 'bin', 'run', 'runs', 'logs'}
 MAX_COPIED_FILE_BYTES = 8 * 1024 * 1024
+
+
+def supported_generators(catalog: Path = CATALOG):
+    """Return the exact generators the product catalog marks SUPPORTED, in catalog order."""
+    source = catalog.read_text(encoding='utf-8')
+    rows = LOADER_STATUS.findall(source)
+    if len(rows) != source.count('new LoaderStatus('):
+        raise ValueError(f'{catalog.name}: cannot read every LoaderStatus; update LOADER_STATUS in {Path(__file__).name}')
+    generators = tuple(generator for generator, status in rows if status == 'SUPPORTED')
+    if not generators or len(set(generators)) != len(generators):
+        raise ValueError(f'{catalog.name}: no supported generator or a duplicate one: {generators}')
+    return generators
+
+
+def matrix():
+    value = json.dumps(supported_generators())
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as stream:
+            stream.write(f'generators={value}\n')
+    print(value)
 
 
 def parse_phases(lines):
@@ -89,14 +113,16 @@ def receipt_failed(results: Path):
         return True
 
 
-def markdown(generator, phases, errors, workspace, workspace_note, sweep_failed):
+def markdown(generator, phases, errors, workspace, workspace_note, sweep_failed, unproven):
     status = 'failed' if sweep_failed else 'passed'
     lines = [f'### Generator compile sweep: {generator} ({status})', '']
     if phases:
         lines += ['| Phase | Result |', '| --- | --- |']
         lines += [f"| {row['phase'].replace('|', '/')} | {row['status']} |" for row in phases]
-    else:
+    elif not unproven:
         lines.append('No phase results were reported; the Copperbench build or test start failed. See sweep.log.')
+    if unproven:
+        lines += ['', 'Gradle passed, but no generated workspace was built. Does GeneratorsTest know this generator id?']
     lines += ['', f'javac errors: {len(errors)} distinct in {len({error["file"] for error in errors})} files.']
     if errors:
         lines += ['', '```']
@@ -116,7 +142,10 @@ def report(generator: str, results: Path, workspace_copy: Path | None):
     phases = parse_phases(lines)
     errors = parse_javac_errors(lines)
     workspace = kept_workspace(lines)
-    sweep_failed = receipt_failed(results) or any(row['status'] == 'failed' for row in phases)
+    # GeneratorsTest skips a generator id it does not know, and Gradle then passes without testing anything.
+    built = any(row['phase'].endswith(BUILD_PHASE) and row['status'] == 'passed' for row in phases)
+    unproven = not receipt_failed(results) and not built
+    sweep_failed = receipt_failed(results) or unproven or any(row['status'] == 'failed' for row in phases)
     workspace_note = ''
     results.mkdir(parents=True, exist_ok=True)
     if sweep_failed and workspace_copy is not None:
@@ -129,12 +158,13 @@ def report(generator: str, results: Path, workspace_copy: Path | None):
         stream.write(f'{len(errors)} distinct javac errors reported by the {generator} sweep\n\n')
         for error in errors:
             stream.write('\n'.join(error['excerpt']) + '\n\n')
-    summary = {'schemaVersion': 1, 'generator': generator, 'sweepFailed': sweep_failed, 'phases': phases,
-               'javacErrors': len(errors), 'javacErrorFiles': len({error['file'] for error in errors}),
+    summary = {'schemaVersion': 1, 'generator': generator, 'sweepFailed': sweep_failed,
+               'passedWithoutBuild': unproven, 'phases': phases, 'javacErrors': len(errors),
+               'javacErrorFiles': len({error['file'] for error in errors}),
                'keptWorkspace': workspace}
     (results / 'sweep-summary.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False) + '\n',
                                                 encoding='utf-8')
-    text = markdown(generator, phases, errors, workspace, workspace_note, sweep_failed)
+    text = markdown(generator, phases, errors, workspace, workspace_note, sweep_failed, unproven)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as stream:
             stream.write(text + '\n')
@@ -145,6 +175,7 @@ def report(generator: str, results: Path, workspace_copy: Path | None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest='action', required=True)
+    actions.add_parser('matrix', help='Print the supported generators as JSON and set the generators job output')
     summarize = actions.add_parser('report', help='Write phase results and javac errors next to the sweep receipt')
     summarize.add_argument('--generator', required=True)
     summarize.add_argument('--results', type=Path, required=True,
@@ -152,8 +183,10 @@ def main():
     summarize.add_argument('--workspace-copy', type=Path,
                            help='Copy the kept workspace here when the sweep failed')
     args = parser.parse_args()
-    report(args.generator, args.results, args.workspace_copy)
-    return 0
+    if args.action == 'matrix':
+        matrix()
+        return 0
+    return 1 if report(args.generator, args.results, args.workspace_copy)['passedWithoutBuild'] else 0
 
 
 if __name__ == '__main__':

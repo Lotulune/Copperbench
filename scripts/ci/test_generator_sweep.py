@@ -1,4 +1,4 @@
-"""Report parsing for the nightly generator compile sweep, using the log shapes Gradle and log4j print."""
+"""Generator selection and report parsing for the nightly compile sweep, using the log shapes Gradle and log4j print."""
 import contextlib
 import io
 import json
@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import generator_sweep
+import nightly
 
 ROOT = 'C:\\Temp\\mcreator_test_workspace42'
 PREFIX = 'GeneratorsTest > testGenerators() > Test generator: fabric-1.21.1 [external] > fabric-1.21.1 - '
@@ -36,6 +37,52 @@ LOG = [
     PREFIX + 'Stop Gradle and close workspace PASSED',
     '> Task :test FAILED',
 ]
+
+
+BUILT = [PREFIX + 'Workspace setup PASSED', PREFIX + 'Testing workspace build with mod elements PASSED']
+
+
+class GeneratorSweepMatrixTest(unittest.TestCase):
+    def catalog(self, *rows):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / 'VersionTrackCatalog.java'
+        path.write_text('\n'.join(rows), encoding='utf-8')
+        return path
+
+    def test_only_supported_generators_are_selected(self):
+        catalog = self.catalog(
+            'LoaderStatus a = new LoaderStatus(LoaderId.FABRIC, "fabric-26.3", LATEST_MINECRAFT, 25,',
+            '    SupportStatus.SUPPORTED, "generator-fabric-26.3", "TRACK_SUPPORTED", "notes");',
+            'LoaderStatus b = new LoaderStatus(LoaderId.NEOFORGE, "neoforge-26.1.2", "26.1.2", 25,',
+            '    SupportStatus.UNAVAILABLE, "generator-26.1.x", RETIRED_REASON, "notes");',
+            'LoaderStatus c = new LoaderStatus(LoaderId.NEOFORGE, "neoforge-27.1", "27.1", 25,',
+            '    SupportStatus.PREVIEW, null, "TRACK_PREVIEW", "notes");')
+        self.assertEqual(('fabric-26.3',), generator_sweep.supported_generators(catalog))
+
+    def test_an_unreadable_catalog_entry_is_an_error_instead_of_a_smaller_matrix(self):
+        supported = 'new LoaderStatus(LoaderId.FABRIC, "fabric-26.3", "26.3", 25, SupportStatus.SUPPORTED, null, "", "");'
+        for rows in [(supported, 'new LoaderStatus(loader, id, version, 25, status, null, "", "");'),
+                     (supported, supported), ()]:
+            with self.assertRaises(ValueError):
+                generator_sweep.supported_generators(self.catalog(*rows))
+
+    def test_every_product_generator_is_bundled_and_becomes_a_nightly_gate(self):
+        generators = generator_sweep.supported_generators()
+        plugins = generator_sweep.CATALOG.parents[6] / 'plugins'
+        for generator in generators:
+            self.assertEqual(1, len(list(plugins.glob(f'*/{generator}/generator.yaml'))), generator)
+        self.assertEqual([f'generator-sweep-{generator}' for generator in generators],
+                         list(nightly.SCOPES['generator-sweep']))
+
+    def test_matrix_sets_the_job_output_the_workflow_reads(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'output'
+            with patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}), contextlib.redirect_stdout(io.StringIO()):
+                generator_sweep.matrix()
+            name, value = output.read_text(encoding='utf-8').strip().split('=', 1)
+            self.assertEqual('generators', name)
+            self.assertEqual(list(generator_sweep.supported_generators()), json.loads(value))
 
 
 class GeneratorSweepReportTest(unittest.TestCase):
@@ -96,18 +143,34 @@ class GeneratorSweepReportTest(unittest.TestCase):
             temp = Path(temp)
             results = temp / 'results'
             results.mkdir()
-            (results / 'sweep.log').write_text(PREFIX + 'Workspace setup PASSED\n', encoding='utf-8')
+            (results / 'sweep.log').write_text('\n'.join(BUILT), encoding='utf-8')
             (results / 'sweep.json').write_text(json.dumps({'status': 'passed', 'exitCode': 0}), encoding='utf-8')
             with patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': ''}), contextlib.redirect_stdout(io.StringIO()):
                 summary = generator_sweep.report('fabric-1.21.1', results, temp / 'copy')
             self.assertFalse(summary['sweepFailed'])
+            self.assertFalse(summary['passedWithoutBuild'])
             self.assertFalse((temp / 'copy').exists())
+
+    def test_passed_receipt_without_a_workspace_build_is_a_failure(self):
+        # An id GeneratorsTest does not know yields no dynamic test, and Gradle still reports success.
+        with tempfile.TemporaryDirectory() as temp:
+            results = Path(temp)
+            (results / 'sweep.log').write_text(BUILT[0] + '\nBUILD SUCCESSFUL in 1m\n', encoding='utf-8')
+            (results / 'sweep.json').write_text(json.dumps({'status': 'passed', 'exitCode': 0}), encoding='utf-8')
+            arguments = ['generator_sweep.py', 'report', '--generator', 'fabric-99', '--results', temp]
+            output = io.StringIO()
+            with patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': ''}), patch('sys.argv', arguments), \
+                    contextlib.redirect_stdout(output):
+                self.assertEqual(1, generator_sweep.main())
+            self.assertIn('no generated workspace was built', output.getvalue())
+            self.assertIn('fabric-99 (failed)', output.getvalue())
 
     def test_missing_receipt_is_reported_as_failure(self):
         with tempfile.TemporaryDirectory() as temp:
             with patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': ''}), contextlib.redirect_stdout(io.StringIO()):
                 summary = generator_sweep.report('neoforge-1.20.1', Path(temp), None)
             self.assertTrue(summary['sweepFailed'])
+            self.assertFalse(summary['passedWithoutBuild'])
             self.assertEqual([], summary['phases'])
 
 
