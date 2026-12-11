@@ -1279,6 +1279,17 @@ class WorkspacePersistenceCompatibilityTest {
 		try (MCreatorWorkspaceSession session = MCreatorWorkspaceSession.attach(workspace, workspaceId,
 				new InMemoryWorkspaceTaskGateway(Clock.systemUTC(), ids), Clock.systemUTC(), ids)) {
 			Files.createDirectories(workspace.getGenerator().getSourceRoot().toPath());
+			// A valid element generates here, so the rejection below comes from the invalid one.
+			JsonObject valid = new JsonObject();
+			valid.addProperty("clientMutationId", ids.get().toString());
+			valid.addProperty("elementType", "item");
+			valid.addProperty("name", "valid_item");
+			valid.add("initialValues", new JsonObject());
+			var entry = session.headlessEntry(PermissionProfile.WORKSPACE);
+			var committed = entry.execute(
+					Command.of(ids.get(), workspaceId, 0, Operation.CREATE_MOD_ELEMENT, valid));
+			assertEquals("committed", committed.result().status(), committed.result().diagnostics().toString());
+
 			JsonObject payload = new JsonObject();
 			payload.addProperty("clientMutationId", ids.get().toString());
 			// Passes the field checks, but its template needs a point of interest that has no default.
@@ -1286,8 +1297,8 @@ class WorkspacePersistenceCompatibilityTest {
 			payload.addProperty("name", "invalid_profession");
 			payload.add("initialValues", new JsonObject());
 
-			var outcome = session.headlessEntry(PermissionProfile.WORKSPACE).execute(
-					Command.of(ids.get(), workspaceId, 0, Operation.CREATE_MOD_ELEMENT, payload));
+			var outcome = entry.execute(
+					Command.of(ids.get(), workspaceId, 1, Operation.CREATE_MOD_ELEMENT, payload));
 
 			assertEquals("rejected", outcome.result().status());
 			assertEquals("WORKSPACE_PERSISTENCE_FAILED", outcome.result().diagnostics().getFirst().code());
