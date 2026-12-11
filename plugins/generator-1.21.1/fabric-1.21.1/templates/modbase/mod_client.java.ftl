@@ -28,7 +28,7 @@ package ${package};
 
 		<@javacompress>
 		<#if w.hasJavaModels() || types["specialentities"]?has_content>${JavaModName}Models.clientLoad();</#if>
-		<#if w.getGElementsOfType('block')?filter(e -> e.tintType != "No tint")?size != 0 || w.getGElementsOfType('plant')?filter(e -> e.tintType != "No tint")?size != 0>${JavaModName}Blocks.clientLoad();</#if>
+		<#if types["base_blocks"]?has_content>${JavaModName}Blocks.clientLoad();</#if>
 		<#if types["armors"]?has_content>${JavaModName}ArmorModels.clientLoad();</#if>
 		<#list w.getGElementsOfType("block")?filter(e -> e.renderType() == 4) as block>${block.getModElement().getName()}Renderer.clientLoad();</#list>
 		<#if w.getGElementsOfType("item")?filter(e -> e.getModels()?filter(a -> a.hasCustomJAVAModel())?has_content || e.hasCustomJAVAModel())?size != 0>${JavaModName}ItemRenderers.clientLoad();</#if>

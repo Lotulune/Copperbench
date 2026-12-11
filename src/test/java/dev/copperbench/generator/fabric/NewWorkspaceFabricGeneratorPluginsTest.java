@@ -314,6 +314,65 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 		assertFalse(blocks.substring(blocks.lastIndexOf("<#if has_chunks>")).contains("sub_blocks"));
 	}
 
+	/**
+	 * Minecraft before 26.1 draws every block and fluid without a registered layer as solid, so transparent pixels turn
+	 * black. Fabric 1.21.1 lost its registrations when its templates came from a 26.x generator (2026-12-09 trial).
+	 */
+	@Test void fabric1201And1211RegisterTheRenderLayersOfTransparentBlocksAndFluids() throws Exception {
+		Path fabric1201 = FABRIC_TRACKS.get(0);
+		Path fabric1211 = FABRIC_TRACKS.get(1);
+		for (Path track : List.of(fabric1201, fabric1211)) {
+			String client = Files.readString(track.resolve("templates/modbase/mod_client.java.ftl"));
+			assertTrue(client.contains(">${JavaModName}Blocks.clientLoad();</#if>"), track.toString());
+			assertTrue(Files.readString(track.resolve("templates/elementinits/blocks.java.ftl"))
+					.contains("_PORTAL, RenderType.translucent());"), track.toString());
+			assertTrue(Files.readString(track.resolve("templates/elementinits/fluids.java.ftl"))
+					.contains("BlockRenderLayerMap.INSTANCE.putFluids(RenderType.translucent(), "), track.toString());
+			// The templates use the transparency type, so the block editor has to offer it
+			assertFalse(Files.readString(track.resolve("block.definition.yaml")).contains("transparencyType"), track.toString());
+		}
+
+		String blocks = Files.readString(fabric1211.resolve("templates/elementinits/blocks.java.ftl"));
+		assertTrue(blocks.contains("BlockRenderLayerMap.INSTANCE.putBlock(${block.getModElement().getRegistryNameUpper()}, "
+				+ "RenderType.${renderLayer(block)}());"));
+		for (var layer : Map.of("cutout", "cutout", "cutout_mipped", "cutoutMipped", "translucent", "translucent").entrySet())
+			assertTrue(blocks.contains("block.getRenderType() == \"" + layer.getKey() + "\"><#return \"" + layer.getValue() + "\">"),
+					layer.getKey());
+		// Any workspace with blocks, not only one with tinted blocks, has to reach the registrations
+		assertTrue(Files.readString(fabric1211.resolve("templates/modbase/mod_client.java.ftl"))
+				.contains("<#if types[\"base_blocks\"]?has_content>${JavaModName}Blocks.clientLoad();</#if>"));
+
+		assertTrue(Files.readString(fabric1201.resolve("templates/elementinits/blocks.java.ftl")).contains("Block.clientInit();"));
+		assertTrue(Files.readString(fabric1201.resolve("templates/plant/plant.java.ftl")).contains("RenderType.cutoutMipped());"));
+		String block = Files.readString(fabric1201.resolve("templates/block/block.java.ftl"));
+		for (String layer : List.of("cutout", "cutoutMipped", "translucent"))
+			assertTrue(block.contains("RenderType." + layer + "());"), layer);
+	}
+
+	/** From 26.1 on Minecraft picks the layer from the sprite's transparency, and Fabric API has no BlockRenderLayerMap. */
+	@Test void laterFabricTracksLeaveRenderLayersToMinecraft() throws Exception {
+		for (Path track : List.of(FABRIC_TRACKS.get(2), Path.of("plugins/generator-fabric-26.2/fabric-26.2"),
+				Path.of("plugins/generator-fabric-26.3/fabric-26.3"))) {
+			try (var files = Files.walk(track)) {
+				for (Path file : files.filter(f -> f.toString().endsWith(".ftl")).toList())
+					assertFalse(Files.readString(file).contains("BlockRenderLayerMap"), file.toString());
+			}
+		}
+	}
+
+	/** NeoForge before 26.1 reads the layer from the block model instead. */
+	@Test void neoforge1201And1211BlockModelsDeclareTheirRenderType() throws Exception {
+		for (Path track : List.of(Path.of("plugins/generator-1.20.1/neoforge-1.20.1"),
+				Path.of("plugins/generator-1.21.1/neoforge-1.21.1"))) {
+			for (String model : List.of("block", "block_all_fixed", "block_cmodel", "block_cmodel_obj", "block_grass_model",
+					"block_model_tb", "block_model_tbs", "plant_double_bottom", "dimension_portal_ew", "dimension_portal_ns"))
+				assertTrue(Files.readString(track.resolve("templates/json/" + model + ".json.ftl")).contains("\"render_type\":"),
+						model + " in " + track);
+			assertTrue(Files.readString(track.resolve("templates/elementinits/fluids.java.ftl"))
+					.contains("ItemBlockRenderTypes.setRenderLayer("), track.toString());
+		}
+	}
+
 	@Test void fabric1211ServerPlayerMixinTargetsTheBooleanDropSignature() throws Exception {
 		Path template = Path.of("plugins/generator-1.21.1/fabric-1.21.1/templates/mixin/serverplayer_mixin.java.ftl");
 		String source = Files.readString(template);

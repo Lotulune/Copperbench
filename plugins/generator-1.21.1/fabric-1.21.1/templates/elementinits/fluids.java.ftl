@@ -44,6 +44,7 @@ public class ${JavaModName}Fluids {
 	@Environment(EnvType.CLIENT) public static void clientLoad() {
 		<#list fluids as fluid>
 		${fluid.getModElement().getName()}Fluid.clientLoad();
+		BlockRenderLayerMap.INSTANCE.putFluids(RenderType.translucent(), ${fluid.getModElement().getRegistryNameUpper()}, FLOWING_${fluid.getModElement().getRegistryNameUpper()});
 		</#list>
 	}
 

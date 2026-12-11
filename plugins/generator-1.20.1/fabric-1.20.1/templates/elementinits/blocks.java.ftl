@@ -50,10 +50,12 @@ public class ${JavaModName}Blocks {
 		</#list>
 	}
 
-	public static void clientLoad() {
+	@Environment(EnvType.CLIENT) public static void clientLoad() {
 		<#list blocks as block>
 			<#if block.getModElement().getTypeString() == "block" || block.getModElement().getTypeString() == "plant">
 					${block.getModElement().getName()}Block.clientInit();
+			<#elseif block.getModElement().getTypeString() == "dimension" && block.enablePortal>
+					BlockRenderLayerMap.INSTANCE.putBlock(${block.getModElement().getRegistryNameUpper()}_PORTAL, RenderType.translucent());
 			</#if>
 		</#list>
 	}
