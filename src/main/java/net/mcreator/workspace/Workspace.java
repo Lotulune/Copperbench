@@ -581,6 +581,8 @@ public class Workspace implements Closeable, IGeneratorProvider {
 			// Copperbench: a workspace of the retired 26.3 preview keeps its definitions; its preview-only Gradle
 			// files move aside and the adopted template is applied (see Preview263Retirement).
 			dev.copperbench.migration.Preview263Retirement.retireIfPending(retval);
+			// Copperbench: armor textures a generator's earlier version kept in another folder move to its current one.
+			dev.copperbench.migration.ArmorTextureFolderMigration.migrate(retval);
 				LOG.info("Loaded workspace file {}", workspaceFile);
 				return retval;
 			} catch (UnsupportedGeneratorException | MissingGeneratorFeaturesException | RuntimeException exception) {

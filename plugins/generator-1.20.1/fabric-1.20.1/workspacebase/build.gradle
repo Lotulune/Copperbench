@@ -19,16 +19,6 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${generator.getGeneratorBuildFileVersion()}+${generator.getGeneratorMinecraftVersion()}"
 }
 
-// We need to do this because MCreator doesn't allow to split armor textures in multiple folders
-tasks.named('processResources', ProcessResources) {
-    doLast {
-        copy {
-            from(layout.buildDirectory.dir("resources/main/assets/${modid}/textures/entity/equipment/humanoid"))
-            into(layout.buildDirectory.dir("resources/main/assets/${modid}/textures/entity/equipment/humanoid_leggings"))
-        }
-    }
-}
-
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 17
 }

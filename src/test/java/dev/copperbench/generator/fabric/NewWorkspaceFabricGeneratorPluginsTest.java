@@ -400,6 +400,67 @@ class NewWorkspaceFabricGeneratorPluginsTest {
 		assertTrue(source.contains("cancellable = true"), template.toString());
 	}
 
+	/**
+	 * Minecraft before 1.21.2 reads worn armor from textures/models/armor. The templates of both tracks came from a later
+	 * generator whose textures/entity/equipment folder these versions never look in, so worn armor had no texture.
+	 */
+	@Test void fabric1201And1211KeepArmorTexturesWhereMinecraftReadsThem() throws Exception {
+		Path fabric1201 = FABRIC_TRACKS.get(0);
+		Path fabric1211 = FABRIC_TRACKS.get(1);
+		for (Path track : List.of(fabric1201, fabric1211)) {
+			String yaml = Files.readString(track.resolve("generator.yaml"));
+			assertTrue(yaml.contains("\narmor_textures_dir: \"@MODASSETSROOT/textures/models/armor\""), track.toString());
+			// ArmorTextureFolderMigration moves the textures of workspaces made before the fix out of this folder
+			assertTrue(yaml.contains("\nlegacy_armor_textures_dir: \"@MODASSETSROOT/textures/entity/equipment/humanoid\""),
+					track.toString());
+			assertFalse(Files.readString(track.resolve("workspacebase/build.gradle")).contains("equipment"), track.toString());
+		}
+		// 1.20.1 looks up a bare material name in the minecraft namespace; Fabric API resolves a namespaced one
+		assertTrue(Files.readString(fabric1201.resolve("templates/armor.java.ftl"))
+				.contains("return \"${modid}:${data.armorTextureFile}\";"));
+		assertTrue(Files.readString(fabric1211.resolve("templates/armor/armor.java.ftl")).contains(
+				"new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(${JavaModName}.MODID, \"${data.armorTextureFile}\"))"));
+
+		for (Path track : List.of(FABRIC_TRACKS.get(2), Path.of("plugins/generator-fabric-26.2/fabric-26.2"),
+				Path.of("plugins/generator-fabric-26.3/fabric-26.3"))) {
+			String yaml = Files.readString(track.resolve("generator.yaml"));
+			assertTrue(yaml.contains("\narmor_textures_dir: \"@MODASSETSROOT/textures/entity/equipment/humanoid\""), track.toString());
+			assertFalse(yaml.contains("legacy_armor_textures_dir"), track.toString());
+		}
+	}
+
+	/** The keys Minecraft builds itself: a block item uses its block's key, a game rule uses its id without the mod id. */
+	@Test void fabric1201And1211LanguageKeysMatchTheOnesMinecraftLooksUp() throws Exception {
+		// The id each track's template registers the rule under, as the language key names it
+		var ruleIds = Map.of(FABRIC_TRACKS.get(0), Map.entry("${gamerule.getModElement().getRegistryName()}", "@registryname"),
+				FABRIC_TRACKS.get(1), Map.entry("${StringUtils.lowercaseFirstLetter(gamerule.getModElement().getName())}", "@lc1_name"));
+		for (var track : ruleIds.entrySet()) {
+			String plant = Files.readString(track.getKey().resolve("plant.definition.yaml"));
+			assertTrue(plant.matches("(?s).*- key: block\\.@modid\\.@registryname\\R    mapto: name\\R.*"), track.getKey().toString());
+			assertFalse(plant.contains("key: item."), track.getKey().toString());
+
+			String id = track.getValue().getValue();
+			String rule = Files.readString(track.getKey().resolve("gamerule.definition.yaml"));
+			assertTrue(rule.matches("(?s).*- key: gamerule\\." + id + "\\R    mapto: displayName\\R.*"), track.getKey().toString());
+			assertTrue(rule.matches("(?s).*- key: gamerule\\." + id + "\\.description\\R    mapto: description\\R?.*"),
+					track.getKey().toString());
+			String template = Files.readString(track.getKey().resolve("templates/elementinits/gamerules.java.ftl"));
+			assertTrue(template.contains("GameRuleRegistry.register(\"" + track.getValue().getKey() + "\","), track.getKey().toString());
+		}
+	}
+
+	/** The block templates of both tracks register every tint, so the block editor has to offer the choice. */
+	@Test void fabric1201And1211OfferBlockTints() throws Exception {
+		for (Path track : FABRIC_TRACKS.subList(0, 2)) {
+			String definition = Files.readString(track.resolve("block.definition.yaml"));
+			String exclusions = definition.substring(definition.indexOf("\nfield_exclusions: ["));
+			assertFalse(exclusions.substring(0, exclusions.indexOf(']')).contains("tintType"), track.toString());
+			String template = Files.readString(track.resolve("templates/block/block.java.ftl"));
+			for (String tint : List.of("Grass", "Foliage", "Birch foliage", "Spruce foliage", "Default foliage", "Water", "Sky", "Fog"))
+				assertTrue(template.contains("data.tintType == \"" + tint + "\""), tint + " in " + track);
+		}
+	}
+
 	@Test void maintenance1201OverridesModernDatapackPathsAndFormat() throws Exception {
 		for (Path generator : List.of(
 				Path.of("plugins/generator-1.20.1/fabric-1.20.1"),

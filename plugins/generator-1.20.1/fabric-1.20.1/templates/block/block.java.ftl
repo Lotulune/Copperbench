@@ -624,7 +624,15 @@ public class ${getClassName()}Block extends ${getBlockClass()}
 			</#if>
 
 			<#if data.tintType != "No tint">
-				ColorProviderRegistry.BLOCK.register((bs, world, pos, index) -> world != null && pos != null ?
+				ColorProviderRegistry.BLOCK.register((bs, world, pos, index) ->
+					<#if data.tintType == "Default foliage">
+						FoliageColor.getDefaultColor()
+					<#elseif data.tintType == "Birch foliage">
+						FoliageColor.getBirchColor()
+					<#elseif data.tintType == "Spruce foliage">
+						FoliageColor.getEvergreenColor()
+					<#else>
+					world != null && pos != null ?
 					<#if data.tintType == "Grass">
 						BiomeColors.getAverageGrassColor(world, pos) : GrassColor.get(0.5D, 1.0D)
 					<#elseif data.tintType == "Foliage">
@@ -637,6 +645,7 @@ public class ${getClassName()}Block extends ${getBlockClass()}
 						Minecraft.getInstance().level.getBiome(pos).value().getFogColor() : 12638463
 					<#else>
 						Minecraft.getInstance().level.getBiome(pos).value().getWaterFogColor() : 329011
+					</#if>
 					</#if>, ${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()});
 
 
@@ -644,8 +653,12 @@ public class ${getClassName()}Block extends ${getBlockClass()}
 					ColorProviderRegistry.ITEM.register((stack, index) ->
 						<#if data.tintType == "Grass">
 							GrassColor.get(0.5D, 1.0D)
-						<#elseif data.tintType == "Foliage">
+						<#elseif data.tintType == "Foliage" || data.tintType == "Default foliage">
 							FoliageColor.getDefaultColor()
+						<#elseif data.tintType == "Birch foliage">
+							FoliageColor.getBirchColor()
+						<#elseif data.tintType == "Spruce foliage">
+							FoliageColor.getEvergreenColor()
 						<#elseif data.tintType == "Water">
 							3694022
 						<#elseif data.tintType == "Sky">

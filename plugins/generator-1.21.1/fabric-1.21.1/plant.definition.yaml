@@ -92,7 +92,7 @@ templates:
     name: "@MODASSETSROOT/blockstates/@registryname.json"
 
 localizationkeys:
-  - key: item.@modid.@registryname
+  - key: block.@modid.@registryname
     mapto: name
   - fromlist: data.getFixedSpecialInformation()
     key: block.@modid.@registryname.description_@item_index
