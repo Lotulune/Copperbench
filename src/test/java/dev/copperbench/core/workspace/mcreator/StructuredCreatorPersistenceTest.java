@@ -33,13 +33,14 @@ class StructuredCreatorPersistenceTest {
             assertTrue(workspace.getGenerator().generateBase());
             writeTexture(workspace);
             long revision = 0;
-            for (String type : List.of("tool", "livingentity", "specialentity")) {
+            for (String type : List.of("tool", "armor", "livingentity", "specialentity")) {
                 JsonObject contract = ElementFieldContract.discover(type, generator);
                 assertTrue(contract.get("complete").getAsBoolean(), contract.toString());
                 var payload = contract.getAsJsonObject("minimalExample").deepCopy();
                 JsonObject values = payload.getAsJsonObject("initialValues");
                 if (type.equals("livingentity")) values.addProperty("mobModelTexture", "creator_entity.png");
                 if (type.equals("specialentity")) values.addProperty("entityTexture", "creator_entity.png");
+                if (type.equals("armor")) values.addProperty("armorTextureFile", "creator_armor");
                 var result = session.uiEntry().execute(Command.of(UUID.randomUUID(), session.workspaceId(), revision,
                         Operation.CREATE_MOD_ELEMENT, payload)).result();
                 assertEquals("committed", result.status(), result.diagnostics().toString());
@@ -69,7 +70,7 @@ class StructuredCreatorPersistenceTest {
             assertEquals("committed", edited.status(), edited.diagnostics().toString());
         }
         try (Workspace reopened = Workspace.readFromFS(document.toFile(), null)) {
-            assertEquals(4, reopened.getModElements().size());
+            assertEquals(5, reopened.getModElements().size());
             Block block = (Block) reopened.getModElementByName("creator_lamp").getGeneratableElement();
             assertEquals(7, block.luminance.getFixedValue()); assertEquals(3, block.lightOpacity);
             assertTrue(reopened.getGenerator().generateBase());
@@ -84,10 +85,15 @@ class StructuredCreatorPersistenceTest {
              var session = MCreatorWorkspaceSession.attach(workspace,
                      store -> new InMemoryWorkspaceTaskGateway(Clock.systemUTC(), UUID::randomUUID), Clock.systemUTC(), UUID::randomUUID)) {
             assertTrue(workspace.getGenerator().generateBase());
-            for (String type : List.of("livingentity", "specialentity", "tool")) {
+            for (String type : List.of("livingentity", "specialentity", "tool", "armor")) {
                 JsonObject payload = new JsonObject(); payload.addProperty("elementType", type); payload.addProperty("name", "missing_" + type);
                 JsonObject values = new JsonObject();
-                String field = type.equals("tool") ? "texture" : type.equals("livingentity") ? "mobModelTexture" : "entityTexture";
+                String field = switch (type) {
+                    case "tool" -> "texture";
+                    case "armor" -> "armorTextureFile";
+                    case "livingentity" -> "mobModelTexture";
+                    default -> "entityTexture";
+                };
                 values.addProperty(field, ""); payload.add("initialValues", values);
                 var result = session.uiEntry().execute(Command.of(UUID.randomUUID(), session.workspaceId(), 0, Operation.CREATE_MOD_ELEMENT, payload)).result();
                 assertEquals("FIELD_REQUIRED", result.diagnostics().getFirst().code());
@@ -142,5 +148,10 @@ class StructuredCreatorPersistenceTest {
         var image = new java.awt.image.BufferedImage(128, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) image.setRGB(x, y, 0xffc47c32);
         javax.imageio.ImageIO.write(image, "png", texture.toFile());
+        for (var layer : workspace.getFolderManager().getArmorTextureFilesForName("creator_armor")) {
+            Files.createDirectories(layer.toPath().getParent());
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(64, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB),
+                    "png", layer);
+        }
     }
 }

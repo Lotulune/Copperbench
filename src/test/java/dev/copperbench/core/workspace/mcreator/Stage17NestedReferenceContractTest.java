@@ -31,16 +31,21 @@ class Stage17NestedReferenceContractTest {
         UUID workspaceId = UUID.randomUUID(); String itemId, guiId;
         try (Workspace workspace = Workspace.createWorkspace(document.toFile(), settings);
              MCreatorWorkspaceSession session = attach(workspace, workspaceId)) {
-            itemId = create(session, 0, "item", "reference_item", """
+            // A reference starts out valid; deleting its procedure is what leaves it dangling.
+            String property = create(session, 0, "procedure", "missing_property", "{}");
+            String click = create(session, 1, "procedure", "missing_click", "{}");
+            itemId = create(session, 2, "item", "reference_item", """
                     {"fields":{"customProperties":{"state":"missing_property"},"glowCondition":false}}
                     """);
-            guiId = create(session, 1, "gui", "reference_gui", """
+            guiId = create(session, 3, "gui", "reference_gui", """
                     {"components":[{"type":"button","data":{"name":"run","x":10,"y":10,
                     "width":60,"height":20,"text":"Run","onClick":"missing_click","displayCondition":null}},
                     {"type":"label","data":{"name":"fixed","x":10,"y":35,"color":-1,
                     "text":{"name":null,"fixedValue":"minecraft:stone"}}}]}
                     """);
-            assertReferences(session, itemId, guiId, 2);
+            delete(session, 4, property);
+            delete(session, 5, click);
+            assertReferences(session, itemId, guiId, 6);
         }
         Map<Path, byte[]> before = new LinkedHashMap<>();
         for (String name : List.of("reference_item", "reference_gui")) {
@@ -49,10 +54,10 @@ class Stage17NestedReferenceContractTest {
         }
         try (Workspace workspace = Workspace.readFromFS(document.toFile(), null);
              MCreatorWorkspaceSession session = attach(workspace, workspaceId)) {
-            assertReferences(session, itemId, guiId, 2);
+            assertReferences(session, itemId, guiId, 6);
             for (var entry : before.entrySet()) assertArrayEquals(entry.getValue(), Files.readAllBytes(entry.getKey()));
-            create(session, 2, "procedure", "missing_property", "{}");
-            create(session, 3, "procedure", "missing_click", "{}");
+            create(session, 6, "procedure", "missing_property", "{}");
+            create(session, 7, "procedure", "missing_click", "{}");
             JsonObject graph = query(session, Operation.GET_WORKSPACE_REFERENCES);
             assertEquals(0, graph.getAsJsonArray("diagnostics").size());
             assertEquals(3, graph.getAsJsonArray("edges").size());
@@ -64,7 +69,7 @@ class Stage17NestedReferenceContractTest {
         }
         try (Workspace workspace = Workspace.readFromFS(document.toFile(), null);
              MCreatorWorkspaceSession session = attach(workspace, workspaceId)) {
-            assertEquals(4, query(session, Operation.GET_WORKSPACE_REFERENCES).get("revision").getAsLong());
+            assertEquals(8, query(session, Operation.GET_WORKSPACE_REFERENCES).get("revision").getAsLong());
             assertEquals(0, query(session, Operation.GET_WORKSPACE_REFERENCES).getAsJsonArray("diagnostics").size());
         }
     }
@@ -90,6 +95,11 @@ class Stage17NestedReferenceContractTest {
         var result = session.uiEntry().execute(Command.of(UUID.randomUUID(), session.workspaceId(), revision, Operation.CREATE_MOD_ELEMENT, payload)).result();
         assertEquals("committed", result.status(), result.diagnostics().toString());
         return result.data().getAsJsonObject().getAsJsonObject("element").get("id").getAsString();
+    }
+    private static void delete(MCreatorWorkspaceSession session, long revision, String id) {
+        JsonObject payload = new JsonObject(); payload.addProperty("elementId", id);
+        var result = session.uiEntry().execute(Command.of(UUID.randomUUID(), session.workspaceId(), revision, Operation.DELETE_MOD_ELEMENT, payload)).result();
+        assertEquals("committed", result.status(), result.diagnostics().toString());
     }
     private static MCreatorWorkspaceSession attach(Workspace workspace, UUID id) throws Exception {
         return MCreatorWorkspaceSession.attach(workspace, id,

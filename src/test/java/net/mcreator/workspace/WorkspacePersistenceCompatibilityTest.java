@@ -1279,24 +1279,31 @@ class WorkspacePersistenceCompatibilityTest {
 		try (MCreatorWorkspaceSession session = MCreatorWorkspaceSession.attach(workspace, workspaceId,
 				new InMemoryWorkspaceTaskGateway(Clock.systemUTC(), ids), Clock.systemUTC(), ids)) {
 			Files.createDirectories(workspace.getGenerator().getSourceRoot().toPath());
+			// A valid element generates here, so the rejection below comes from the invalid one.
+			JsonObject valid = new JsonObject();
+			valid.addProperty("clientMutationId", ids.get().toString());
+			valid.addProperty("elementType", "item");
+			valid.addProperty("name", "valid_item");
+			valid.add("initialValues", new JsonObject());
+			var entry = session.headlessEntry(PermissionProfile.WORKSPACE);
+			var committed = entry.execute(
+					Command.of(ids.get(), workspaceId, 0, Operation.CREATE_MOD_ELEMENT, valid));
+			assertEquals("committed", committed.result().status(), committed.result().diagnostics().toString());
+
 			JsonObject payload = new JsonObject();
 			payload.addProperty("clientMutationId", ids.get().toString());
-			payload.addProperty("elementType", "armor");
-			payload.addProperty("name", "invalid_armor");
-			JsonObject values = new JsonObject();
-			values.addProperty("enableHelmet", true);
-			values.addProperty("enableBody", true);
-			values.addProperty("enableLeggings", true);
-			values.addProperty("enableBoots", true);
-			payload.add("initialValues", values);
+			// Passes the field checks, but its template needs a point of interest that has no default.
+			payload.addProperty("elementType", "villagerprofession");
+			payload.addProperty("name", "invalid_profession");
+			payload.add("initialValues", new JsonObject());
 
-			var outcome = session.headlessEntry(PermissionProfile.WORKSPACE).execute(
-					Command.of(ids.get(), workspaceId, 0, Operation.CREATE_MOD_ELEMENT, payload));
+			var outcome = entry.execute(
+					Command.of(ids.get(), workspaceId, 1, Operation.CREATE_MOD_ELEMENT, payload));
 
 			assertEquals("rejected", outcome.result().status());
 			assertEquals("WORKSPACE_PERSISTENCE_FAILED", outcome.result().diagnostics().getFirst().code());
-			assertFalse(workspace.containsModElement("invalid_armor"));
-			assertFalse(Files.exists(temporaryDirectory.resolve("elements/invalid_armor.mod.json")));
+			assertFalse(workspace.containsModElement("invalid_profession"));
+			assertFalse(Files.exists(temporaryDirectory.resolve("elements/invalid_profession.mod.json")));
 		}
 	}
 
@@ -1416,6 +1423,9 @@ class WorkspacePersistenceCompatibilityTest {
 				values.addProperty("texture" + piece, "minecraft:barrier");
 			for (String piece : List.of("helmet", "body", "leggings", "boots"))
 				values.addProperty(piece + "PiglinNeutral", false);
+			for (var layer : workspace.getFolderManager().getArmorTextureFilesForName("persistence_armor"))
+				writeTexture(layer.toPath(), 64, 32);
+			values.addProperty("armorTextureFile", "persistence_armor");
 		}
 		if (type.equals("villagerprofession")) {
 			values.addProperty("pointOfInterest", "Blocks.STONE");
@@ -1436,9 +1446,7 @@ class WorkspacePersistenceCompatibilityTest {
 		if (type.equals("livingentity") || type.equals("specialentity")) {
 			Path texture = workspace.getFolderManager().getTextureFile("persistence_entity",
 					net.mcreator.ui.workspace.resources.TextureType.ENTITY).toPath();
-			Files.createDirectories(texture.getParent());
-			javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(128, 64,
-					java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", texture.toFile());
+			writeTexture(texture, 128, 64);
 			values.addProperty(type.equals("livingentity") ? "mobModelTexture" : "entityTexture",
 					type.equals("livingentity") ? "persistence_entity.png" : "persistence_entity");
 		}
@@ -1447,6 +1455,12 @@ class WorkspacePersistenceCompatibilityTest {
 			values.addProperty("suspiciousStewEffect", "SPEED");
 		}
 		return values;
+	}
+
+	private static void writeTexture(Path file, int width, int height) throws java.io.IOException {
+		Files.createDirectories(file.getParent());
+		javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(width, height,
+				java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", file.toFile());
 	}
 
 	private void validatePersistenceFixture(ModElement element) throws Exception {

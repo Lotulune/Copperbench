@@ -60,7 +60,12 @@ class OverlayElementPersistenceTest {
 			values.add("gridSettings", grid(18));
 			values.add("components", components(120));
 
-			var created = session.uiEntry().execute(create(session.workspaceId(), values));
+			// The entity model component reads the entity this procedure returns.
+			var provider = session.uiEntry().execute(
+					create(session.workspaceId(), 0, "procedure", "entity_provider", new JsonObject()));
+			assertEquals("committed", provider.result().status());
+			var created = session.uiEntry().execute(
+					create(session.workspaceId(), 1, "overlay", "copper_hud", values));
 			assertEquals("committed", created.result().status());
 			UUID elementId = UUID.fromString(created.result().data().getAsJsonObject()
 					.getAsJsonObject("element").get("id").getAsString());
@@ -107,7 +112,7 @@ class OverlayElementPersistenceTest {
 			snapChange.addProperty("value", true);
 			changes.add(snapChange);
 			updatePayload.add("changes", changes);
-			var updated = session.uiEntry().execute(Command.of(uuid(32), session.workspaceId(), 1,
+			var updated = session.uiEntry().execute(Command.of(uuid(32), session.workspaceId(), 2,
 					Operation.UPDATE_MOD_ELEMENT, updatePayload));
 			assertEquals("committed", updated.result().status());
 
@@ -201,13 +206,13 @@ class OverlayElementPersistenceTest {
 		return component;
 	}
 
-	private static Command create(UUID workspaceId, JsonObject values) {
+	private static Command create(UUID workspaceId, long revision, String type, String name, JsonObject values) {
 		JsonObject payload = new JsonObject();
-		payload.addProperty("clientMutationId", uuid(10).toString());
-		payload.addProperty("elementType", "overlay");
-		payload.addProperty("name", "copper_hud");
+		payload.addProperty("clientMutationId", uuid(10 + revision).toString());
+		payload.addProperty("elementType", type);
+		payload.addProperty("name", name);
 		payload.add("initialValues", values);
-		return Command.of(uuid(20), workspaceId, 0, Operation.CREATE_MOD_ELEMENT, payload);
+		return Command.of(uuid(20 + revision), workspaceId, revision, Operation.CREATE_MOD_ELEMENT, payload);
 	}
 
 	private static UUID uuid(long suffix) {
