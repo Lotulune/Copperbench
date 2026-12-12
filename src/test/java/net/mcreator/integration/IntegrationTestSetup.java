@@ -76,6 +76,10 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 		}
 	}
 
+	// A run that opens no web view can leave Chromium out of the test JVM. On hosted Windows runners its
+	// software rendering warning fails the setup, and the JVM can then hang at exit in a Windows.Media destructor.
+	private static final boolean PRELOAD_CEF = !"false".equalsIgnoreCase(System.getenv("MCREATOR_TESTS_PRELOAD_CEF"));
+
 	private static Thread junitThread = null;
 	private static boolean failedInOtherThread = false;
 
@@ -181,7 +185,8 @@ public class IntegrationTestSetup implements BeforeAllCallback, AfterEachCallbac
 		ThemeManager.applySelectedTheme();
 
 		// preload CEF into RAM so it loads faster when needed
-		WebView.preload();
+		if (PRELOAD_CEF)
+			WebView.preload();
 
 		// preload help entries cache
 		HelpLoader.preloadCache();

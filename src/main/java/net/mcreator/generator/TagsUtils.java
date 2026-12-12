@@ -23,6 +23,9 @@ import net.mcreator.element.GeneratableElement;
 import net.mcreator.generator.mapping.NameMapper;
 import net.mcreator.generator.template.TemplateExpressionParser;
 import net.mcreator.generator.template.TemplateGeneratorException;
+import net.mcreator.minecraft.DataListEntry;
+import net.mcreator.minecraft.DataListLoader;
+import net.mcreator.minecraft.TagType;
 import net.mcreator.workspace.Workspace;
 import net.mcreator.workspace.elements.ModElement;
 import net.mcreator.workspace.elements.TagElement;
@@ -53,8 +56,8 @@ public class TagsUtils {
 					datamodel.put("tag", key);
 					datamodel.put("type", key.type().name().toLowerCase(Locale.ENGLISH));
 					datamodel.put("elements",
-							uniqueEntries.stream().map(e -> key.type().getMappableElementProvider().apply(workspace, e))
-									.toList());
+							uniqueEntries.stream().filter(e -> !isUnsupportedGameEvent(generator, workspace, key, e))
+									.map(e -> key.type().getMappableElementProvider().apply(workspace, e)).toList());
 					String json = generator.getTemplateGeneratorFromName("templates")
 							.generateFromTemplate(tagsSpecification.get("template").toString(), datamodel);
 
@@ -66,6 +69,22 @@ public class TagsUtils {
 			}
 		}
 		generator.generateFiles(toGenerate, true);
+	}
+
+	/**
+	 * The game event mappings have no fallback, so a vanilla event that this generator's Minecraft version does not have
+	 * would be written under its data list name, which is not a valid id, and Minecraft would then reject the whole tag.
+	 */
+	private static boolean isUnsupportedGameEvent(Generator generator, Workspace workspace, TagElement tag,
+			String entry) {
+		if (tag.type() != TagType.GAME_EVENTS)
+			return false;
+		DataListEntry gameEvent = DataListLoader.loadDataMap("gameevents").get(entry);
+		if (gameEvent == null || gameEvent.isSupportedInWorkspace(workspace))
+			return false;
+		generator.getLogger().warn("Leaving game event {} out of tag {}: this generator's Minecraft version does not have it",
+				entry, tag);
+		return true;
 	}
 
 	@Nullable public static File getTagFileFor(Workspace workspace, TagElement tagElement) {

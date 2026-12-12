@@ -27,9 +27,8 @@ package ${package}.client.renderer.item;
 			private final ResourceLocation texture = ResourceLocation.parse("<#if data.helmetModelTexture?has_content && data.helmetModelTexture != "From armor">${modid}:textures/entities/${data.helmetModelTexture}<#else>${modid}:textures/models/armor/${data.armorTextureFile}_layer_1.png</#if>");
 
 			@Override public void render(PoseStack poseStack, MultiBufferSource bufferSource, ItemStack stack, LivingEntity entity, EquipmentSlot slot, int light, HumanoidModel<LivingEntity> contextModel) {
-				HumanoidModel<LivingEntity> model = contextModel;
-				<#if helmetCustomModel>
 				if (armorModel == null) {
+					<#if helmetCustomModel>
 					armorModel = new HumanoidModel<>(new ModelPart(Collections.emptyList(), Map.of(
 						"head", new ${data.helmetModelName}(Minecraft.getInstance().getEntityModels().bakeLayer(${data.helmetModelName}.LAYER_LOCATION)).${data.helmetModelPart},
 						"hat", new ModelPart(Collections.emptyList(), Collections.emptyMap()),
@@ -39,11 +38,12 @@ package ${package}.client.renderer.item;
 						"right_leg", new ModelPart(Collections.emptyList(), Collections.emptyMap()),
 						"left_leg", new ModelPart(Collections.emptyList(), Collections.emptyMap())
 					)));
+					<#else>
+					armorModel = vanillaArmorModel(slot);
+					</#if>
 				}
 				contextModel.copyPropertiesTo(armorModel);
-				model = armorModel;
-				</#if>
-				renderPart(poseStack, bufferSource, light, stack, model, texture, ${data.helmetTranslucency?c});
+				renderPart(poseStack, bufferSource, light, stack, armorModel, texture, ${data.helmetTranslucency?c});
 			}
 		}, ${JavaModName}Items.${REGISTRYNAME}_HELMET);
 		</#if>
@@ -54,9 +54,8 @@ package ${package}.client.renderer.item;
 			private final ResourceLocation texture = ResourceLocation.parse("<#if data.bodyModelTexture?has_content && data.bodyModelTexture != "From armor">${modid}:textures/entities/${data.bodyModelTexture}<#else>${modid}:textures/models/armor/${data.armorTextureFile}_layer_1.png</#if>");
 
 			@Override public void render(PoseStack poseStack, MultiBufferSource bufferSource, ItemStack stack, LivingEntity entity, EquipmentSlot slot, int light, HumanoidModel<LivingEntity> contextModel) {
-				HumanoidModel<LivingEntity> model = contextModel;
-				<#if bodyCustomModel>
 				if (armorModel == null) {
+					<#if bodyCustomModel>
 					${data.bodyModelName} customModel = new ${data.bodyModelName}(Minecraft.getInstance().getEntityModels().bakeLayer(${data.bodyModelName}.LAYER_LOCATION));
 					armorModel = new HumanoidModel<>(new ModelPart(Collections.emptyList(), Map.of(
 						"body", customModel.${data.bodyModelPart},
@@ -67,11 +66,12 @@ package ${package}.client.renderer.item;
 						"right_leg", new ModelPart(Collections.emptyList(), Collections.emptyMap()),
 						"left_leg", new ModelPart(Collections.emptyList(), Collections.emptyMap())
 					)));
+					<#else>
+					armorModel = vanillaArmorModel(slot);
+					</#if>
 				}
 				contextModel.copyPropertiesTo(armorModel);
-				model = armorModel;
-				</#if>
-				renderPart(poseStack, bufferSource, light, stack, model, texture, ${data.bodyTranslucency?c});
+				renderPart(poseStack, bufferSource, light, stack, armorModel, texture, ${data.bodyTranslucency?c});
 			}
 		}, ${JavaModName}Items.${REGISTRYNAME}_CHESTPLATE);
 		</#if>
@@ -82,9 +82,8 @@ package ${package}.client.renderer.item;
 			private final ResourceLocation texture = ResourceLocation.parse("<#if data.leggingsModelTexture?has_content && data.leggingsModelTexture != "From armor">${modid}:textures/entities/${data.leggingsModelTexture}<#else>${modid}:textures/models/armor/${data.armorTextureFile}_layer_2.png</#if>");
 
 			@Override public void render(PoseStack poseStack, MultiBufferSource bufferSource, ItemStack stack, LivingEntity entity, EquipmentSlot slot, int light, HumanoidModel<LivingEntity> contextModel) {
-				HumanoidModel<LivingEntity> model = contextModel;
-				<#if leggingsCustomModel>
 				if (armorModel == null) {
+					<#if leggingsCustomModel>
 					${data.leggingsModelName} customModel = new ${data.leggingsModelName}(Minecraft.getInstance().getEntityModels().bakeLayer(${data.leggingsModelName}.LAYER_LOCATION));
 					armorModel = new HumanoidModel<>(new ModelPart(Collections.emptyList(), Map.of(
 						"left_leg", <#if data.leggingsModelPartL?has_content>customModel.${data.leggingsModelPartL}<#else>new ModelPart(Collections.emptyList(), Collections.emptyMap())</#if>,
@@ -95,11 +94,12 @@ package ${package}.client.renderer.item;
 						"right_arm", new ModelPart(Collections.emptyList(), Collections.emptyMap()),
 						"left_arm", new ModelPart(Collections.emptyList(), Collections.emptyMap())
 					)));
+					<#else>
+					armorModel = vanillaArmorModel(slot);
+					</#if>
 				}
 				contextModel.copyPropertiesTo(armorModel);
-				model = armorModel;
-				</#if>
-				renderPart(poseStack, bufferSource, light, stack, model, texture, ${data.leggingsTranslucency?c});
+				renderPart(poseStack, bufferSource, light, stack, armorModel, texture, ${data.leggingsTranslucency?c});
 			}
 		}, ${JavaModName}Items.${REGISTRYNAME}_LEGGINGS);
 		</#if>
@@ -110,9 +110,8 @@ package ${package}.client.renderer.item;
 			private final ResourceLocation texture = ResourceLocation.parse("<#if data.bootsModelTexture?has_content && data.bootsModelTexture != "From armor">${modid}:textures/entities/${data.bootsModelTexture}<#else>${modid}:textures/models/armor/${data.armorTextureFile}_layer_1.png</#if>");
 
 			@Override public void render(PoseStack poseStack, MultiBufferSource bufferSource, ItemStack stack, LivingEntity entity, EquipmentSlot slot, int light, HumanoidModel<LivingEntity> contextModel) {
-				HumanoidModel<LivingEntity> model = contextModel;
-				<#if bootsCustomModel>
 				if (armorModel == null) {
+					<#if bootsCustomModel>
 					${data.bootsModelName} customModel = new ${data.bootsModelName}(Minecraft.getInstance().getEntityModels().bakeLayer(${data.bootsModelName}.LAYER_LOCATION));
 					armorModel = new HumanoidModel<>(new ModelPart(Collections.emptyList(), Map.of(
 						"left_leg", customModel.${data.bootsModelPartL},
@@ -123,14 +122,45 @@ package ${package}.client.renderer.item;
 						"right_arm", new ModelPart(Collections.emptyList(), Collections.emptyMap()),
 						"left_arm", new ModelPart(Collections.emptyList(), Collections.emptyMap())
 					)));
+					<#else>
+					armorModel = vanillaArmorModel(slot);
+					</#if>
 				}
 				contextModel.copyPropertiesTo(armorModel);
-				model = armorModel;
-				</#if>
-				renderPart(poseStack, bufferSource, light, stack, model, texture, ${data.bootsTranslucency?c});
+				renderPart(poseStack, bufferSource, light, stack, armorModel, texture, ${data.bootsTranslucency?c});
 			}
 		}, ${JavaModName}Items.${REGISTRYNAME}_BOOTS);
 		</#if>
+	}
+
+	<#-- contextModel is the wearer's own model: rendered as armor, it would cover the whole body with the armor texture -->
+	private static HumanoidModel<LivingEntity> vanillaArmorModel(EquipmentSlot slot) {
+		HumanoidModel<LivingEntity> model = new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(
+				slot == EquipmentSlot.LEGS ? ModelLayers.PLAYER_INNER_ARMOR : ModelLayers.PLAYER_OUTER_ARMOR));
+		model.setAllVisible(false);
+		switch (slot) {
+			case HEAD -> {
+				model.head.visible = true;
+				model.hat.visible = true;
+			}
+			case CHEST -> {
+				model.body.visible = true;
+				model.rightArm.visible = true;
+				model.leftArm.visible = true;
+			}
+			case LEGS -> {
+				model.body.visible = true;
+				model.rightLeg.visible = true;
+				model.leftLeg.visible = true;
+			}
+			case FEET -> {
+				model.rightLeg.visible = true;
+				model.leftLeg.visible = true;
+			}
+			default -> {
+			}
+		}
+		return model;
 	}
 
 	private static void renderPart(PoseStack poseStack, MultiBufferSource bufferSource, int light, ItemStack stack, HumanoidModel<LivingEntity> model, ResourceLocation texture, boolean translucent) {
