@@ -3776,6 +3776,10 @@ language support instance actually installed on it.</div>
 <dd>&nbsp;</dd>
 <dt><a href="net/mcreator/ui/component/CollapsiblePanel.html#%3Cinit%3E(java.lang.String,javax.swing.JComponent,boolean)" class="member-name-link">CollapsiblePanel(String, JComponent, boolean)</a> - Constructor for class net.mcreator.ui.component.<a href="net/mcreator/ui/component/CollapsiblePanel.html" title="class in net.mcreator.ui.component">CollapsiblePanel</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="dev/copperbench/platform/OwnedProcessTree.html#collect()" class="member-name-link">collect()</a> - Method in class dev.copperbench.platform.<a href="dev/copperbench/platform/OwnedProcessTree.html" title="class in dev.copperbench.platform">OwnedProcessTree</a></dt>
+<dd>
+<div class="block">Records the owned processes in fresh descendant snapshots.</div>
+</dd>
 <dt><a href="net/mcreator/generator/FragmentsUtils.html#collectFragments(net.mcreator.generator.Generator,java.util.Map,java.util.Map)" class="member-name-link">collectFragments(Generator, Map, Map)</a> - Static method in class net.mcreator.generator.<a href="net/mcreator/generator/FragmentsUtils.html" title="class in net.mcreator.generator">FragmentsUtils</a></dt>
 <dd>
 <div class="block">Collects fragments defined in "fragments" lists of used mod element type definitions, used base type definitions
@@ -5408,6 +5412,10 @@ into the workspace's own namespace.</div>
 <dd>&nbsp;</dd>
 <dt><a href="net/mcreator/ui/workspace/WorkspacePanel.html#desc" class="member-name-link">desc</a> - Variable in class net.mcreator.ui.workspace.<a href="net/mcreator/ui/workspace/WorkspacePanel.html" title="class in net.mcreator.ui.workspace">WorkspacePanel</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="dev/copperbench/platform/OwnedProcessTree.html#descendants()" class="member-name-link">descendants()</a> - Method in class dev.copperbench.platform.<a href="dev/copperbench/platform/OwnedProcessTree.html" title="class in dev.copperbench.platform">OwnedProcessTree</a></dt>
+<dd>
+<div class="block">Returns the recorded descendants with their start instants, including those that have exited.</div>
+</dd>
 <dt><a href="dev/copperbench/gradle/GradleDownloadProgress.html#describe(java.lang.String,long,long,int,int)" class="member-name-link">describe(String, long, long, int, int)</a> - Static method in class dev.copperbench.gradle.<a href="dev/copperbench/gradle/GradleDownloadProgress.html" title="class in dev.copperbench.gradle">GradleDownloadProgress</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="dev/copperbench/generator/GameTestSupport.html#describe(java.nio.file.Path,com.google.gson.JsonObject)" class="member-name-link">describe(Path, JsonObject)</a> - Static method in class dev.copperbench.generator.<a href="dev/copperbench/generator/GameTestSupport.html" title="class in dev.copperbench.generator">GameTestSupport</a></dt>
@@ -18718,6 +18726,10 @@ it's created by and specific <code>listData</code> item index.</div>
 <dd>&nbsp;</dd>
 <dt><a href="net/mcreator/util/ListUtils.html#%3Cinit%3E()" class="member-name-link">ListUtils()</a> - Constructor for class net.mcreator.util.<a href="net/mcreator/util/ListUtils.html" title="class in net.mcreator.util">ListUtils</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="dev/copperbench/platform/OwnedProcessTree.html#liveDescendants()" class="member-name-link">liveDescendants()</a> - Method in class dev.copperbench.platform.<a href="dev/copperbench/platform/OwnedProcessTree.html" title="class in dev.copperbench.platform">OwnedProcessTree</a></dt>
+<dd>
+<div class="block">Returns the recorded descendants that still run as the same process.</div>
+</dd>
 <dt><a href="net/mcreator/element/types/LivingEntity.html" class="type-name-link" title="class in net.mcreator.element.types">LivingEntity</a> - Class in <a href="net/mcreator/element/types/package-summary.html">net.mcreator.element.types</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="net/mcreator/element/types/LivingEntity.html#%3Cinit%3E(net.mcreator.workspace.elements.ModElement)" class="member-name-link">LivingEntity(ModElement)</a> - Constructor for class net.mcreator.element.types.<a href="net/mcreator/element/types/LivingEntity.html" title="class in net.mcreator.element.types">LivingEntity</a></dt>
@@ -22536,6 +22548,15 @@ program assigned to that file type.</div>
 </dd>
 <dt><a href="net/mcreator/ui/wysiwyg/WYSIWYGEditor.html#ovst" class="member-name-link">ovst</a> - Variable in class net.mcreator.ui.wysiwyg.<a href="net/mcreator/ui/wysiwyg/WYSIWYGEditor.html" title="class in net.mcreator.ui.wysiwyg">WYSIWYGEditor</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="dev/copperbench/platform/OwnedProcessTree.html" class="type-name-link" title="class in dev.copperbench.platform">OwnedProcessTree</a> - Class in <a href="dev/copperbench/platform/package-summary.html">dev.copperbench.platform</a></dt>
+<dd>
+<div class="block">The processes that a process started by this JVM owns, and so may be terminated with it: the root and the
+descendants that <a href="dev/copperbench/platform/OwnedProcessTree.html#collect()"><code>OwnedProcessTree.collect()</code></a> records.</div>
+</dd>
+<dt><a href="dev/copperbench/platform/OwnedProcessTree.html#%3Cinit%3E(java.lang.Process)" class="member-name-link">OwnedProcessTree(Process)</a> - Constructor for class dev.copperbench.platform.<a href="dev/copperbench/platform/OwnedProcessTree.html" title="class in dev.copperbench.platform">OwnedProcessTree</a></dt>
+<dd>
+<div class="block">Creates the tree of a process this JVM has just started.</div>
+</dd>
 <dt><a href="net/mcreator/ui/help/HelpContextWithEntry.html#owner()" class="member-name-link">owner()</a> - Method in record class net.mcreator.ui.help.<a href="net/mcreator/ui/help/HelpContextWithEntry.html" title="class in net.mcreator.ui.help">HelpContextWithEntry</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>owner</code> record component.</div>
@@ -26375,6 +26396,10 @@ package map.</div>
 <dt><a href="dev/copperbench/assets/AssetHealthReport.Summary.html#safeUnusedAssets()" class="member-name-link">safeUnusedAssets()</a> - Method in record class dev.copperbench.assets.<a href="dev/copperbench/assets/AssetHealthReport.Summary.html" title="class in dev.copperbench.assets">AssetHealthReport.Summary</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>safeUnusedAssets</code> record component.</div>
+</dd>
+<dt><a href="dev/copperbench/platform/OwnedProcessTree.html#sameLiveProcess(java.lang.ProcessHandle,java.time.Instant)" class="member-name-link">sameLiveProcess(ProcessHandle, Instant)</a> - Static method in class dev.copperbench.platform.<a href="dev/copperbench/platform/OwnedProcessTree.html" title="class in dev.copperbench.platform">OwnedProcessTree</a></dt>
+<dd>
+<div class="block">Tells whether a handle still names the running process that started at the given instant.</div>
 </dd>
 <dt><a href="net/mcreator/element/types/Item.html#saturation" class="member-name-link">saturation</a> - Variable in class net.mcreator.element.types.<a href="net/mcreator/element/types/Item.html" title="class in net.mcreator.element.types">Item</a></dt>
 <dd>&nbsp;</dd>
