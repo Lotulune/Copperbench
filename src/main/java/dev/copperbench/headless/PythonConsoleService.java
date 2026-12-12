@@ -8,6 +8,8 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 
+import dev.copperbench.platform.OwnedProcessTree;
+
 /** Owns one persistent CPython worker per desktop workspace; never owns Core. */
 public final class PythonConsoleService implements AutoCloseable {
     private final Path workspaceFile;
@@ -16,6 +18,7 @@ public final class PythonConsoleService implements AutoCloseable {
     private final ExecutorService writes = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
     private final Deque<JsonObject> output = new ArrayDeque<>();
     private Process process;
+    private OwnedProcessTree processTree;
     private Writer input;
     private JsonObject pending;
     private long sequence;
@@ -85,6 +88,7 @@ public final class PythonConsoleService implements AutoCloseable {
         builder.environment().put("PYTHONIOENCODING", "utf-8");
         Process started = builder.start();
         process = started;
+        processTree = new OwnedProcessTree(started);
         input = new OutputStreamWriter(started.getOutputStream(), StandardCharsets.UTF_8);
         state = "starting";
         version = "";
@@ -207,9 +211,12 @@ public final class PythonConsoleService implements AutoCloseable {
 
     public void stop() {
         Process target;
+        OwnedProcessTree tree;
         synchronized (this) {
             target = process;
+            tree = processTree;
             process = null;
+            processTree = null;
             pending = null;
             lastResult = state.equals("running") || state.equals("starting") ? "cancelled" : "idle";
             lastError = "";
@@ -220,7 +227,10 @@ public final class PythonConsoleService implements AutoCloseable {
             if (target != null) append("system", "解释器已停止，变量已清空；已提交的工作区修改仍保留。\n");
         }
         if (target != null) {
-            List<ProcessHandle> children = target.descendants().toList();
+            // A snapshot of an exited interpreter can list unrelated processes on Windows. If it exited before stop(),
+            // processes it started are left running rather than risk terminating a process it does not own.
+            tree.collect();
+            List<ProcessHandle> children = tree.liveDescendants();
             children.forEach(ProcessHandle::destroy);
             target.destroy();
             try {

@@ -9,6 +9,7 @@
 
 package dev.copperbench.generator.fabric;
 import dev.copperbench.generator.GradleProcessRunner;
+import dev.copperbench.platform.OwnedProcessTree;
 import dev.copperbench.platform.RuntimePlatform;
 
 import java.io.BufferedReader;
@@ -136,6 +137,7 @@ import java.util.function.Supplier;
 			} catch (IOException exception) {
 				throw new GradleProcessRunner.ProcessStartException(command.getFirst(), workspaceRoot, exception);
 			}
+			OwnedProcessTree tree = new OwnedProcessTree(process);
 			try {
 			AtomicBoolean marker = new AtomicBoolean();
 			AtomicBoolean serverReady = new AtomicBoolean();
@@ -168,11 +170,11 @@ import java.util.function.Supplier;
 			while (process.isAlive() && (noTimeout || Instant.now().isBefore(deadline))) {
 				if (readFailure.get() != null) throw readFailure.get();
 				if (Thread.currentThread().isInterrupted()) {
-					destroy(process);
+					destroy(process, tree);
 					throw new InterruptedException("Fabric process was cancelled");
 				}
 				if (serverRun && serverFatal.get()) {
-					destroy(process);
+					destroy(process, tree);
 					reader.join(Duration.ofSeconds(10));
 					return new ProcessResult(1, false);
 				}
@@ -180,7 +182,7 @@ import java.util.function.Supplier;
 				if (serverRun && ready) {
 					if (serverReadyAt == null) serverReadyAt = Instant.now();
 					if (stabilityWindowSatisfied(serverReadyAt, Instant.now())) {
-						destroy(process);
+						destroy(process, tree);
 						reader.join(Duration.ofSeconds(10));
 						return new ProcessResult(0, !serverFatal.get());
 					}
@@ -188,7 +190,7 @@ import java.util.function.Supplier;
 				process.waitFor(200, TimeUnit.MILLISECONDS);
 			}
 			if (process.isAlive() && !noTimeout) {
-				destroy(process);
+				destroy(process, tree);
 				reader.join(Duration.ofSeconds(10));
 				return new ProcessResult(124, clientRun ? marker.get()
 						: serverRun && marker.get() && serverReady.get() && !serverFatal.get(), runtimeFailureCode.get());
@@ -205,7 +207,7 @@ import java.util.function.Supplier;
 			} finally {
 				// waitFor/join throw on cancellation before the loop can observe the interrupt flag.
 				// Keep cleanup on every exceptional path, including failures in the output consumer.
-				if (process.isAlive()) destroy(process);
+				if (process.isAlive()) destroy(process, tree);
 			}
 			} catch (InterruptedException exception) {
 				Thread.currentThread().interrupt();
@@ -223,28 +225,33 @@ import java.util.function.Supplier;
 			environment.put("GRADLE_USER_HOME", configured);
 		}
 
-		private static void destroy(Process process) {
-			List<ProcessHandle> descendants = process.descendants().toList();
+		static void destroy(Process process, OwnedProcessTree tree) {
+			tree.collect();
+			List<ProcessHandle> descendants = tree.liveDescendants();
 			boolean interrupted = Thread.interrupted();
 			try {
 				descendants.forEach(ProcessHandle::destroy);
 				process.destroy();
 				if (!waitForExit(process.toHandle(), descendants, Duration.ofSeconds(5))) {
-					// The Gradle wrapper can exit before its JavaExec/Minecraft child. Keep the original
-					// descendant handles and force every survivor instead of treating root exit as cleanup.
-					descendants.stream().filter(ProcessHandle::isAlive).forEach(ProcessHandle::destroyForcibly);
-					process.descendants().filter(ProcessHandle::isAlive).forEach(ProcessHandle::destroyForcibly);
-					if (process.isAlive()) process.destroyForcibly();
-					waitForExit(process.toHandle(), descendants, Duration.ofSeconds(5));
+					// The Gradle wrapper can exit before its JavaExec/Minecraft child. Keep the descendants recorded
+					// earlier, add what the survivors started since, and force every survivor instead of treating
+					// root exit as cleanup.
+					destroyForcibly(process, tree);
+					waitForExit(process.toHandle(), tree.liveDescendants(), Duration.ofSeconds(5));
 				}
 			} catch (InterruptedException exception) {
 				interrupted = true;
-				descendants.stream().filter(ProcessHandle::isAlive).forEach(ProcessHandle::destroyForcibly);
-				process.descendants().filter(ProcessHandle::isAlive).forEach(ProcessHandle::destroyForcibly);
-				if (process.isAlive()) process.destroyForcibly();
+				destroyForcibly(process, tree);
 			} finally {
 				if (interrupted) Thread.currentThread().interrupt();
 			}
+		}
+
+		/** Never lists descendants of an exited root: that snapshot can include unrelated processes on Windows. */
+		private static void destroyForcibly(Process process, OwnedProcessTree tree) {
+			tree.collect();
+			tree.liveDescendants().forEach(ProcessHandle::destroyForcibly);
+			if (process.isAlive()) process.destroyForcibly();
 		}
 
 		private static boolean waitForExit(ProcessHandle root, List<ProcessHandle> descendants, Duration timeout)

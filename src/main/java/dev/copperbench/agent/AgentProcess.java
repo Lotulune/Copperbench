@@ -10,14 +10,16 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+import dev.copperbench.platform.OwnedProcessTree;
+
 /** Owns exactly one CLI process tree. Prompts travel over stdin, never through a shell command. */
 final class AgentProcess implements AutoCloseable {
     static final int MAX_LINE = 2 * 1024 * 1024;
     final Process process;
     private final Writer input;
-    /** Owned descendants and their start instants; an entry stays after its parent exits, so it is still terminated. */
-    private final Map<ProcessHandle, Instant> descendants = new ConcurrentHashMap<>();
-    private final Optional<Instant> started;
+    /** Owns the launcher's descendants; an entry stays after its parent exits, so it is still terminated. */
+    private final OwnedProcessTree tree;
+    private final Map<ProcessHandle, Instant> descendants;
     private final Thread collector;
     private final AtomicBoolean closing = new AtomicBoolean();
     private final CountDownLatch closeFinished = new CountDownLatch(1);
@@ -30,7 +32,8 @@ final class AgentProcess implements AutoCloseable {
 
     AgentProcess(ProcessBuilder builder) throws IOException {
         process = builder.start();
-        started = process.toHandle().info().startInstant();
+        tree = new OwnedProcessTree(process);
+        descendants = tree.descendants();
         input = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8);
         collector = Thread.startVirtualThread(() -> {
             while (!closed) {
@@ -96,88 +99,10 @@ final class AgentProcess implements AutoCloseable {
         return process.waitFor(duration.toMillis(), TimeUnit.MILLISECONDS);
     }
 
-    private void collectChildren() {
-        // Without the launcher's start instant no parent link can be checked, so nothing beyond the launcher is owned.
-        if (started.isEmpty() || !process.isAlive()) return;
-        List<ProcessHandle> snapshot = process.descendants().toList();
-        // On Windows, descendants() matches recorded parent PIDs. It compares start instants to ignore a process
-        // whose dead parent's PID the launcher reused, but once the launcher has exited it cannot read the
-        // launcher's start instant and skips that check for direct children. Use only snapshots completed while
-        // the launcher was still alive.
-        if (!process.isAlive()) return;
-        owned(process.pid(), started.get(), snapshot, descendants, Lineage.PROCESSES).forEach(descendants::putIfAbsent);
-    }
+    private void collectChildren() { tree.collect(); }
 
-    /**
-     * Selects the processes in a {@link ProcessHandle#descendants()} snapshot that this launcher owns, and so may
-     * terminate. A process qualifies only if its start instant is known and not earlier than the launcher's, it is
-     * neither this JVM nor one of its ancestors, and its live parent is the launcher or an owned process that
-     * started no later than it did. A process with an unknown start instant or an unverifiable parent is left out:
-     * it is never terminated, and it is retried on the next snapshot.
-     *
-     * @param rootPid the launcher's PID
-     * @param rootStarted the launcher's start instant
-     * @param snapshot processes reported as the launcher's descendants
-     * @param known processes already owned, with their start instants
-     * @param lineage PIDs of this JVM and its ancestors, with their start instants when known
-     * @return the newly owned processes and their start instants
-     */
-    static Map<ProcessHandle, Instant> owned(long rootPid, Instant rootStarted, Collection<ProcessHandle> snapshot,
-            Map<ProcessHandle, Instant> known, Map<Long, Optional<Instant>> lineage) {
-        record Candidate(ProcessHandle process, Instant started, ProcessHandle parent) { }
-        List<Candidate> pending = new ArrayList<>();
-        for (ProcessHandle candidate : snapshot) {
-            if (known.containsKey(candidate)) continue;
-            Optional<Instant> startedAt = candidate.info().startInstant();
-            if (startedAt.isEmpty() || startedAt.get().isBefore(rootStarted) || inLineage(candidate.pid(), startedAt.get(), lineage)) continue;
-            candidate.parent().ifPresent(parent -> pending.add(new Candidate(candidate, startedAt.get(), parent)));
-        }
-        Map<ProcessHandle, Instant> accepted = new LinkedHashMap<>();
-        // Parents are usually listed before their children; repeat until no further process can be accepted.
-        for (boolean progress = true; progress; ) {
-            progress = false;
-            for (Iterator<Candidate> iterator = pending.iterator(); iterator.hasNext(); ) {
-                Candidate candidate = iterator.next();
-                Optional<Instant> parentStarted = candidate.parent().info().startInstant();
-                if (parentStarted.isEmpty()) { iterator.remove(); continue; }
-                long parentPid = candidate.parent().pid();
-                boolean ownedParent = parentPid == rootPid ? parentStarted.get().equals(rootStarted)
-                        : ownedAs(known, parentPid, parentStarted.get()) || ownedAs(accepted, parentPid, parentStarted.get());
-                if (!ownedParent) continue;
-                if (!candidate.started().isBefore(parentStarted.get())) accepted.put(candidate.process(), candidate.started());
-                iterator.remove(); progress = true;
-            }
-        }
-        return accepted;
-    }
-
-    private static boolean ownedAs(Map<ProcessHandle, Instant> owned, long pid, Instant started) {
-        return owned.entrySet().stream().anyMatch(entry -> entry.getKey().pid() == pid && entry.getValue().equals(started));
-    }
-
-    private static boolean inLineage(long pid, Instant started, Map<Long, Optional<Instant>> lineage) {
-        Optional<Instant> known = lineage.get(pid);
-        return known != null && (known.isEmpty() || known.get().equals(started));
-    }
-
-    /** PIDs of a process and its ancestors, with their start instants when known. */
-    static Map<Long, Optional<Instant>> lineage(ProcessHandle process) {
-        Map<Long, Optional<Instant>> result = new HashMap<>();
-        Optional<ProcessHandle> next = Optional.of(process);
-        while (next.isPresent() && result.size() < 256 && !result.containsKey(next.get().pid())) {
-            result.put(next.get().pid(), next.get().info().startInstant());
-            next = next.get().parent();
-        }
-        return Map.copyOf(result);
-    }
-
-    /** This JVM and its ancestors: never owned, whatever a recorded parent PID claims. */
-    private static final class Lineage {
-        static final Map<Long, Optional<Instant>> PROCESSES = lineage(ProcessHandle.current());
-    }
-
-    private boolean sameLiveProcess(ProcessHandle child, Instant started) {
-        return child.isAlive() && child.info().startInstant().filter(started::equals).isPresent();
+    private static boolean sameLiveProcess(ProcessHandle child, Instant started) {
+        return OwnedProcessTree.sameLiveProcess(child, started);
     }
 
     boolean hasLiveChildren() {
