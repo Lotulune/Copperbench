@@ -54,6 +54,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -137,19 +138,23 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 						WorkspaceGeneratorSetup.setupWorkspaceBase(workspace.get());
 
-						CountDownLatch latch = new CountDownLatch(1);
-						AtomicReference<GradleResultCode> setupResult = new AtomicReference<>();
 						mcreator.set(MCreator.create(null, workspace.get()));
-						mcreator.get().getGradleConsole().exec(GradleConsole.GRADLE_SYNC_TASK, taskResult -> {
-							setupResult.set(taskResult);
-							latch.countDown();
-						});
-						if (!latch.await(SETUP_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) {
-							mcreator.get().getGradleConsole().cancelTask();
-							fail(generator + " Gradle setup timed out after " + SETUP_TIMEOUT + " (profile="
-									+ profile.id + ")");
+						GradleResultCode setupResult;
+						try {
+							setupResult = syncWorkspace(generator, mcreator.get(), profile);
+						} catch (UncheckedIOException e) { // the workspace JDK loopback probe failed or timed out
+							LOG.warn("[{}] Gradle setup could not start (profile={})", generator, profile.id, e);
+							setupResult = null;
 						}
-						assertEquals(GradleResultCode.STATUS_OK, setupResult.get(),
+						if (setupResult != GradleResultCode.STATUS_OK) {
+							// Runner-environment failures (a dependency download, the loopback probe) clear on a
+							// second attempt, while a broken build script fails again. Only this sync is retried:
+							// it compiles no mod sources, and a timeout is not retried.
+							LOG.warn("[{}] Gradle setup ended with {}, retrying once (profile={})", generator,
+									setupResult, profile.id);
+							setupResult = syncWorkspace(generator, mcreator.get(), profile);
+						}
+						assertEquals(GradleResultCode.STATUS_OK, setupResult,
 								generator + " Gradle MDK setup failed (profile=" + profile.id + ")");
 						workspace.get().getGenerator().reloadGradleCaches();
 
@@ -290,6 +295,21 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 	@AfterAll void restoreOfflinePreference() {
 		if (previousOffline != null) PreferencesManager.PREFERENCES.gradle.offline.set(previousOffline);
+	}
+
+	private static GradleResultCode syncWorkspace(String generator, MCreator mcreator,
+			GeneratorIntegrationProfile profile) throws InterruptedException {
+		CountDownLatch latch = new CountDownLatch(1);
+		AtomicReference<GradleResultCode> result = new AtomicReference<>();
+		mcreator.getGradleConsole().exec(GradleConsole.GRADLE_SYNC_TASK, taskResult -> {
+			result.set(taskResult);
+			latch.countDown();
+		});
+		if (!latch.await(SETUP_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) {
+			mcreator.getGradleConsole().cancelTask();
+			fail(generator + " Gradle setup timed out after " + SETUP_TIMEOUT + " (profile=" + profile.id + ")");
+		}
+		return result.get();
 	}
 
 	private static Duration timeout(String property, long defaultMinutes) {

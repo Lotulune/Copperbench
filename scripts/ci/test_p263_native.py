@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from generator_sweep import supported_generators
 import nightly
 import p263_native
 
@@ -89,10 +90,9 @@ class ExactNativeEvidenceTest(unittest.TestCase):
                 p263_native.collect_raw([run], output)
 
     def test_every_exact_generator_has_an_independent_gate_and_new_routes_require_portable_evidence(self):
-        ids = {*nightly.GENERATORS, *nightly.NATIVE_GENERATORS}
-        self.assertEqual(10, len(ids))
-        self.assertEqual({f'{loader}-{version}' for loader in ['fabric', 'neoforge']
-                          for version in ['1.20.1', '1.21.1', '26.1.2', '26.2', '26.3']}, ids)
+        golden = {gate.removeprefix('golden-') for gate in nightly.GATES if gate.startswith('golden-')}
+        self.assertEqual(set(supported_generators()), golden)
+        self.assertLessEqual(set(nightly.NATIVE_GENERATORS), golden)
         for generator in nightly.NATIVE_GENERATORS:
             self.assertEqual(('backend', 'native', 'collect', 'offline'), nightly.GATES['generator-' + generator][1])
 

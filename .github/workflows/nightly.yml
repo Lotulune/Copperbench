@@ -93,7 +93,8 @@ jobs:
     name: UI regression
     if: inputs.scope != 'generator-sweep'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The full Chromium suite (570 tests on one worker) took 24 to 26 minutes in passing runs and hit 30 twice.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -246,6 +247,7 @@ jobs:
 
   stage9-generator-golden:
     name: Stage 9 generator golden (${{ matrix.generator }})
+    needs: supported-generators
     if: inputs.scope != 'generator-sweep'
     runs-on: windows-latest
     timeout-minutes: 90
@@ -253,17 +255,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        generator:
-          - fabric-26.3
-          - neoforge-26.3
-          - fabric-26.2
-          - neoforge-26.2
-          - fabric-26.1.2
-          - neoforge-26.1.2
-          - fabric-1.21.1
-          - neoforge-1.21.1
-          - fabric-1.20.1
-          - neoforge-1.20.1
+        generator: ${{ fromJSON(needs.supported-generators.outputs.generators) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -300,19 +292,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: golden
         run: >-
-          python scripts/ci/nightly.py run --output build/nightly-results/generator-${{ matrix.generator }}
+          python scripts/ci/nightly.py run --output build/nightly-results/golden-${{ matrix.generator }}
           --id golden -- ./gradlew.bat --no-daemon --no-build-cache test --tests dev.copperbench.generator.workspace.NewWorkspaceGeneratorGoldenBuildTest "-Dcopperbench.stage9.workspaceGeneratorBuild=true" "-Dcopperbench.stage9.workspaceGeneratorId=${{ matrix.generator }}"
       - name: Finalize evidence
         if: always()
         run: >-
-          python scripts/ci/nightly.py finalize --output build/nightly-results/generator-${{ matrix.generator }}
-          --gate generator-${{ matrix.generator }} --job-status "${{ job.status }}"
+          python scripts/ci/nightly.py finalize --output build/nightly-results/golden-${{ matrix.generator }}
+          --gate golden-${{ matrix.generator }} --job-status "${{ job.status }}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: nightly-gate-generator-${{ matrix.generator }}-${{ github.run_attempt }}
+          name: nightly-gate-golden-${{ matrix.generator }}-${{ github.run_attempt }}
           path: |
-            build/nightly-results/generator-${{ matrix.generator }}/
+            build/nightly-results/golden-${{ matrix.generator }}/
             build/test-results/test/
             build/reports/tests/test/
             build/stage9-workspace-generator-logs/
@@ -320,7 +312,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  generator-sweep-matrix:
+  # The generators VersionTrackCatalog marks SUPPORTED, for the golden builds and the compile sweeps.
+  supported-generators:
     name: Select supported generators
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -340,17 +333,17 @@ jobs:
   # GitHub Actions skips its dedicated-server phase, so this gate covers compilation only.
   generator-sweep:
     name: Generator compile sweep (${{ matrix.generator }})
-    needs: generator-sweep-matrix
+    needs: supported-generators
     runs-on: windows-latest
     timeout-minutes: 120
     # A failed report-only sweep (REPORT_ONLY in scripts/ci/generator_sweep.py) keeps its red job and evidence
     # without failing the run; the summary job applies the same list.
-    continue-on-error: ${{ contains(fromJSON(needs.generator-sweep-matrix.outputs.report_only), matrix.generator) }}
+    continue-on-error: ${{ contains(fromJSON(needs.supported-generators.outputs.report_only), matrix.generator) }}
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        generator: ${{ fromJSON(needs.generator-sweep-matrix.outputs.generators) }}
+        generator: ${{ fromJSON(needs.supported-generators.outputs.generators) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6

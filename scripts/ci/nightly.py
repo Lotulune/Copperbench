@@ -16,8 +16,6 @@ from datetime import datetime, timezone
 from generator_sweep import REPORT_ONLY, supported_generators
 
 ROOT = Path(__file__).resolve().parents[2]
-GENERATORS = ('fabric-26.2', 'neoforge-26.2', 'fabric-26.1.2', 'neoforge-26.1.2',
-              'fabric-1.21.1', 'neoforge-1.21.1', 'fabric-1.20.1', 'neoforge-1.20.1')
 NATIVE_GENERATORS = ('fabric-26.3', 'neoforge-26.3')
 GATES = {
     'sdk-windows': ('SDK regression (windows-latest)', ('harness', 'python', 'typescript', 'timeout-repeat')),
@@ -26,7 +24,8 @@ GATES = {
     'core': ('Core, Javadoc and scale regression', ('java-javadoc-scale', 'doctor-schema')),
     'mcp': ('MCP regression', ('conformance', 'status', 'documentation')),
     'wrapper': ('Wrapper integrity and cache gates', ('manifest', 'cache-matrix')),
-    **{f'generator-{name}': (f'Stage 9 generator golden ({name})', ('golden',)) for name in GENERATORS},
+    # Each gate id names one job and one evidence artifact (nightly-gate-<id>-<attempt>), so no two job kinds share one.
+    **{f'golden-{name}': (f'Stage 9 generator golden ({name})', ('golden',)) for name in supported_generators()},
     **{f'generator-{name}': (f'26.3 delivery ({name})', ('backend', 'native', 'collect', 'offline')) for name in NATIVE_GENERATORS},
     # Every element type, procedure block and trigger compiled for each supported generator (GeneratorsTest).
     **{f'generator-sweep-{name}': (f'Generator compile sweep ({name})', ('sweep',)) for name in supported_generators()},
