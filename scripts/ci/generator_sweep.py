@@ -17,7 +17,7 @@ import shutil
 CATALOG = Path(__file__).resolve().parents[2] / 'src/main/java/dev/copperbench/tracks/VersionTrackCatalog.java'
 # These generators' sweeps still run and report, but a failure does not fail the nightly while their templates do
 # not compile. Delete a generator from this set to make its sweep fail the nightly.
-REPORT_ONLY = frozenset({'fabric-26.2', 'neoforge-26.2', 'neoforge-1.20.1'})
+REPORT_ONLY = frozenset({'neoforge-1.20.1'})
 LOADER_STATUS = re.compile(r'new LoaderStatus\(\s*LoaderId\.\w+,\s*"([^"]+)",[^;]*?\bSupportStatus\.(\w+),')
 BUILD_PHASE = 'Testing workspace build with mod elements'
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
