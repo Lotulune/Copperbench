@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class GeneratorProfileVersionTest {
 
 	private static final Pattern BUILD_FILE_VERSION = Pattern.compile("(?m)^buildfileversion:\\s*(\\S+)\\s*$");
+	private static final Pattern SYNC_TASK = Pattern.compile("(?m)^\\s+sync_task:\\s*(\\S+)\\s*$");
 	private static final Pattern FABRIC_LOADER = Pattern.compile("net\\.fabricmc:fabric-loader:([^\"'\\s]+)");
 	private static final Pattern LOOM = Pattern.compile(
 			"id\\s+['\"](?:net\\.fabricmc\\.)?fabric-loom(?:-remap)?['\"]\\s+version\\s+['\"]([^'\"]+)['\"]");
@@ -42,6 +43,12 @@ class GeneratorProfileVersionTest {
 			String plugin = profile.modernDeferred() ? "net.neoforged.moddev" : "net.neoforged.gradle.userdev";
 			compare(mismatches, profile.generatorId(), plugin + " version (workspacebase/build.gradle)",
 					pluginVersion(workspaceBuild(generator), plugin), profile.moddevVersion());
+			// Only a sync through the IDE model runs ModDevGradle's Eclipse sync tasks. Plain Gradle runs (the agent
+			// path and the golden build) run just sync_task, so without it no Minecraft classes are indexed for imports.
+			String syncTask = first(SYNC_TASK, Files.readString(generator.resolve("generator.yaml")));
+			if (profile.modernDeferred() && !"createMinecraftArtifacts".equals(syncTask))
+				mismatches.add(profile.generatorId() + ": generator.yaml gradle.sync_task is " + syncTask
+						+ ", expected createMinecraftArtifacts");
 		}
 		assertTrue(mismatches.isEmpty(), String.join("\n", mismatches));
 	}
