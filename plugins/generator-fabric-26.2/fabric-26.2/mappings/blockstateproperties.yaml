@@ -1,0 +1,5 @@
+# Minecraft 26.2 names, checked against the 26.2 game jar (same as 26.3 where both exist).
+DRIPSTONE_THICKNESS:
+  - BlockStateProperties.SPELEOTHEM_THICKNESS
+  - thickness
+  - SpeleothemThickness
