@@ -295,11 +295,11 @@ import java.util.stream.Collectors;
 		if (isSign()) {
 			File texturesFolder = getModElement().getFolderManager().getTexturesFolder(TextureType.OTHER);
 			String registryName = getModElement().getRegistryName();
-			// Since Minecraft 26.3, signs are rendered as block models with a 32x32 block texture and the standing
+			// Since Minecraft 26.2, signs are rendered as block models with a 32x32 block texture and the standing
 			// sign edit screen uses a separate GUI texture, so the entity texture is converted to these formats
 			if (ModuleDescriptor.Version.parse(
 							getModElement().getGeneratorConfiguration().getGeneratorMinecraftVersion())
-					.compareTo(ModuleDescriptor.Version.parse("26.3")) >= 0) {
+					.compareTo(ModuleDescriptor.Version.parse("26.2")) >= 0) {
 				try {
 					BufferedImage entityTexture = ImageIO.read(signEntityTexture.toFile(TextureType.ENTITY));
 					if ("Sign".equals(blockBase)) {
