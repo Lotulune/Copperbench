@@ -9,11 +9,13 @@
 
 package dev.copperbench.generator.fabric;
 
+import dev.copperbench.platform.OwnedProcessTree;
 import dev.copperbench.platform.RuntimePlatform;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -196,6 +198,30 @@ class Fabric1211ProcessRunnerTest {
 		assertTrue(Fabric1211ProcessRunner.isClientRun(List.of("runClient")));
 		assertTrue(Fabric1211ProcessRunner.isClientRun(List.of(":packloader:runClient")));
 		assertFalse(Fabric1211ProcessRunner.isClientRun(List.of("build")));
+	}
+
+	@Test void destroyTerminatesTheRunningTreeItOwns() throws Exception {
+		boolean windows = RuntimePlatform.current().operatingSystem() == RuntimePlatform.OperatingSystem.WINDOWS;
+		Process root = new ProcessBuilder(windows ? List.of("cmd.exe", "/d", "/c", "ping", "-n", "30", "127.0.0.1")
+				: List.of("sh", "-c", "sleep 30; :")).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+				.redirectError(ProcessBuilder.Redirect.DISCARD).start();
+		List<ProcessHandle> children = List.of();
+		try {
+			OwnedProcessTree tree = new OwnedProcessTree(root);
+			String sleeper = windows ? "ping" : "sleep";
+			for (long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10); System.nanoTime() < deadline
+					&& children.stream().noneMatch(child -> child.info().command().orElse("").toLowerCase(java.util.Locale.ROOT)
+							.contains(sleeper)); Thread.sleep(50))
+				children = root.descendants().toList();
+			assertFalse(children.isEmpty(), "the shell did not start its child");
+			Fabric1211ProcessRunner.SystemProcessRunner.destroy(root, tree);
+			// Windows termination is asynchronous: wait for it rather than sampling isAlive() once.
+			assertTrue(root.waitFor(10, TimeUnit.SECONDS));
+			for (ProcessHandle child : children) child.onExit().get(10, TimeUnit.SECONDS);
+		} finally {
+			children.forEach(ProcessHandle::destroyForcibly);
+			root.destroyForcibly();
+		}
 	}
 
 	@Test void requiresTheFullServerStabilityWindow() {

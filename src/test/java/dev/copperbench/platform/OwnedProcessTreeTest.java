@@ -1,17 +1,21 @@
-package dev.copperbench.agent;
+package dev.copperbench.platform;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.*;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Which reported descendants an agent launcher may terminate. */
-class AgentProcessOwnershipTest {
+/** Which reported descendants a launched process owns, and so may terminate. */
+class OwnedProcessTreeTest {
     private static final Instant ROOT_STARTED = Instant.parse("2026-12-11T17:29:00Z");
     private final FakeProcess root = new FakeProcess(1000, ROOT_STARTED, null);
 
@@ -66,16 +70,81 @@ class AgentProcessOwnershipTest {
         ProcessHandle self = ProcessHandle.current();
         ProcessHandle parent = self.parent().orElseThrow();
         Instant parentStarted = parent.info().startInstant().orElseThrow();
-        Map<Long, Optional<Instant>> lineage = AgentProcess.lineage(self);
+        Map<Long, Optional<Instant>> lineage = OwnedProcessTree.lineage(self);
         assertTrue(lineage.containsKey(self.pid()) && lineage.containsKey(parent.pid()));
-        assertEquals(Set.of(self), AgentProcess.owned(parent.pid(), parentStarted, List.of(self), Map.of(), Map.of()).keySet(),
+        assertEquals(Set.of(self), OwnedProcessTree.owned(parent.pid(), parentStarted, List.of(self), Map.of(), Map.of()).keySet(),
                 "Control: start and parent checks alone accept this JVM under its own parent");
-        assertEquals(Map.of(), AgentProcess.owned(parent.pid(), parentStarted, List.of(self), Map.of(), lineage));
+        assertEquals(Map.of(), OwnedProcessTree.owned(parent.pid(), parentStarted, List.of(self), Map.of(), lineage));
+    }
+
+    @Test void afterTheRootExitsProcessesStartedByAnOwnedSurvivorAreOwned(@TempDir Path directory) throws Exception {
+        Process root = Fixture.command("root", directory).start();
+        OwnedProcessTree tree = new OwnedProcessTree(root);
+        try {
+            long child = awaitPid(directory.resolve("child.pid"));
+            tree.collect();
+            assertTrue(pids(tree.liveDescendants()).contains(child), "child of the running root");
+            Files.writeString(directory.resolve("root.exit"), "");
+            assertTrue(root.waitFor(20, TimeUnit.SECONDS));
+            Files.writeString(directory.resolve("child.spawn"), "");
+            long grandchild = awaitPid(directory.resolve("grandchild.pid"));
+            tree.collect();
+            Set<Long> live = pids(tree.liveDescendants());
+            assertTrue(live.containsAll(Set.of(child, grandchild)), "survivor and its later child: " + live);
+            assertFalse(pids(tree.descendants().keySet()).contains(ProcessHandle.current().pid()));
+        } finally {
+            tree.liveDescendants().forEach(ProcessHandle::destroyForcibly);
+            root.destroyForcibly();
+            for (ProcessHandle process : tree.descendants().keySet()) process.onExit().get(20, TimeUnit.SECONDS);
+        }
+    }
+
+    private static long awaitPid(Path file) throws Exception {
+        for (long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30); !Files.exists(file); Thread.sleep(50))
+            if (System.nanoTime() > deadline) fail("fixture did not write " + file.getFileName());
+        return Long.parseLong(Files.readString(file).trim());
+    }
+
+    private static Set<Long> pids(Collection<ProcessHandle> processes) {
+        return processes.stream().map(ProcessHandle::pid).collect(Collectors.toSet());
+    }
+
+    /** Runs as its own JVM: a root that starts a child, a child that starts a grandchild on request, a sleeper. */
+    public static final class Fixture {
+        public static void main(String[] args) throws Exception {
+            Path directory = Path.of(args[1]);
+            switch (args[0]) {
+                case "root" -> { start("child", directory, "child.pid"); await(directory.resolve("root.exit")); }
+                case "child" -> { await(directory.resolve("child.spawn")); start("sleep", directory, "grandchild.pid"); Thread.sleep(60_000); }
+                default -> Thread.sleep(60_000);
+            }
+        }
+
+        static ProcessBuilder command(String mode, Path directory) throws Exception {
+            // Fixture JVMs get only the test classes, so use nothing from the main source set here.
+            String java = Path.of(System.getProperty("java.home"), "bin",
+                    System.getProperty("os.name").startsWith("Windows") ? "java.exe" : "java").toString();
+            String classes = Path.of(Fixture.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
+            return new ProcessBuilder(java, "-cp", classes, Fixture.class.getName(), mode, directory.toString())
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD);
+        }
+
+        private static void start(String mode, Path directory, String pidFile) throws Exception {
+            Process process = command(mode, directory).start();
+            Path temporary = directory.resolve(pidFile + ".tmp");
+            Files.writeString(temporary, Long.toString(process.pid()));
+            Files.move(temporary, directory.resolve(pidFile), StandardCopyOption.ATOMIC_MOVE);
+        }
+
+        private static void await(Path file) throws InterruptedException {
+            for (long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60); !Files.exists(file) && System.nanoTime() < deadline; )
+                Thread.sleep(50);
+        }
     }
 
     private Map<ProcessHandle, Instant> owned(List<ProcessHandle> snapshot, Map<ProcessHandle, Instant> known,
             Map<Long, Optional<Instant>> lineage) {
-        return AgentProcess.owned(root.pid(), ROOT_STARTED, snapshot, known, lineage);
+        return OwnedProcessTree.owned(root.pid(), ROOT_STARTED, snapshot, known, lineage);
     }
 
     private static Instant at(long seconds) { return ROOT_STARTED.plusSeconds(seconds); }
