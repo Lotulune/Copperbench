@@ -2,6 +2,7 @@
 import contextlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -46,6 +47,15 @@ class NightlyEvidenceTest(unittest.TestCase):
         self.assertEqual('failed', states.pop('sdk-windows'))
         self.assertEqual(23, len(states))
         self.assertEqual({'passed'}, set(states.values()))
+
+    def test_each_workflow_job_kind_writes_its_own_gate_and_artifact(self):
+        # The 26.3 golden and delivery jobs once shared both, so one job's evidence stood in for the other's.
+        workflow = (Path(nightly.ROOT)/'.github/workflows/nightly.yml').read_text(encoding='utf-8')
+        gates = re.findall(r'--gate (\S+)', workflow)
+        artifacts = re.findall(r'name: (nightly-gate-\S+)-\$\{\{ github\.run_attempt \}\}', workflow)
+        self.assertEqual(len(gates), len(set(gates)), gates)
+        self.assertEqual(len(artifacts), len(set(artifacts)), artifacts)
+        self.assertEqual(len(nightly.GATES), len(set(name for name, _ in nightly.GATES.values())))
 
     def test_generator_sweep_scope_accounts_for_the_sweeps_only(self):
         jobs = self.populate(failed='generator-sweep-fabric-26.3')
