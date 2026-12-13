@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Development has stopped.** Copperbench 0.x is frozen at 0.2.0 and will get no new features, fixes or releases. The source code and published releases stay available under GPL-3.0-only. A successor is being developed in a new repository; a link will be added here once it is public.
+
 <div align="center">
   <img src="assets/branding/copperbench-icon-source.png" alt="Copperbench" width="96">
   <h1>Copperbench</h1>
