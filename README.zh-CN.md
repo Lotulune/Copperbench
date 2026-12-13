@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **本项目已停止开发。** Copperbench 0.x 冻结在 0.2.0，不再增加功能、修复问题或发布新版本。源码和已发布的版本继续按 GPL-3.0-only 公开。后续产品在新仓库中开发，公开后会在这里补上链接。
+
 <div align="center">
   <img src="assets/branding/copperbench-icon-source.png" alt="Copperbench" width="96">
   <h1>Copperbench</h1>
